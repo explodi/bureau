@@ -954,12 +954,25 @@ void View::layoutTree() {
           YGNodeFreeRecursive(content.yoga);
           return;
         }
+        // The header stands at the top of the view as its content moves, and
+        // the content is clipped below it, so a record scrolling up passes
+        // under the header rather than being drawn and hit over it.
+        PlacementSpace bodySpace = childSpace;
         for (const Built& child : built.children) {
           const Node* item = node(child.id);
           const bool header = item != nullptr && flag(*item, "__scrollHeader");
-          // The header stands at the top of the view as its content moves.
-          collect(child, left - scrollX * scale,
-                  top - (header ? 0 : scrollY) * scale, childSpace);
+          if (!header) {
+            collect(child, left - scrollX * scale, top - scrollY * scale,
+                    bodySpace);
+            continue;
+          }
+          collect(child, left - scrollX * scale, top, childSpace);
+          const float headerBottom =
+              top + (YGNodeLayoutGetTop(child.yoga) +
+                     YGNodeLayoutGetHeight(child.yoga)) * scale;
+          const float clipBottom = bodySpace.clip.y + bodySpace.clip.height;
+          bodySpace.clip.y = std::clamp(headerBottom, bodySpace.clip.y, clipBottom);
+          bodySpace.clip.height = clipBottom - bodySpace.clip.y;
         }
       };
 
