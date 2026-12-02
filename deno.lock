@@ -29,6 +29,7 @@
     "npm:@vitejs/plugin-react@^6.1.1": "6.2.1_@rolldown+plugin-babel@0.2.4_babel-plugin-react-compiler@1.0.0_vite@8.3.5_@babel+core@7.29.7_rolldown@1.2.16",
     "npm:@webgpu/glslang@0.0.15": "0.0.15",
     "npm:babel-plugin-react-compiler@1": "1.0.0",
+    "npm:marked@17.0.1": "17.0.1",
     "npm:react-reconciler@0.34.0": "0.34.0_react@19.3.0",
     "npm:react@19.3.0": "19.3.0",
     "npm:vite@8": "8.3.5",
@@ -642,6 +643,10 @@
         "yallist"
       ]
     },
+    "marked@17.0.1": {
+      "integrity": "sha512-boeBdiS0ghpWcSwoNm/jJBwdpFaMnZWRzjA6SkUMYb40SVaN1x7mmfGKp0jvexGcx+7y2La5zRZsYFZI6Qpypg==",
+      "bin": true
+    },
     "ms@2.1.3": {
       "integrity": "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA=="
     },
@@ -815,6 +820,7 @@
         "npm:@types/react@^19.3.0",
         "npm:@vitejs/plugin-react@^6.1.1",
         "npm:babel-plugin-react-compiler@1",
+        "npm:marked@17.0.1",
         "npm:react-reconciler@0.34.0",
         "npm:react@19.3.0",
         "npm:vite@^8.3.3"

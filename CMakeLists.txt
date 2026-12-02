@@ -214,4 +214,16 @@ if(BUREAU_BUILD_TESTS)
       "${bureau_hermes_framework_dir}")
     add_test(NAME bureau_ui_tests COMMAND bureau_ui_tests)
   endif()
+
+  # The website's pictures: Bureau draws its own kit through the Metal backend
+  # (site/specimens/render.mm, run by `deno task site:pictures`).
+  if(TARGET bureau_js AND TARGET bureau_metal)
+    add_executable(bureau_specimens site/specimens/render.mm)
+    target_compile_options(bureau_specimens PRIVATE -fobjc-arc)
+    target_link_libraries(bureau_specimens PRIVATE bureau_js bureau_metal
+      "-framework Foundation" "-framework CoreGraphics" "-framework ImageIO"
+      "-framework UniformTypeIdentifiers")
+    set_target_properties(bureau_specimens PROPERTIES BUILD_RPATH
+      "${bureau_hermes_framework_dir}")
+  endif()
 endif()

@@ -217,3 +217,13 @@ deno task test
 
 The first configure fetches the pinned commits in
 `third_party/dependencies.cmake`.
+
+The website in `site/` shows every component as a picture Bureau draws of
+itself. Each picture is a specimen in `site/specimens/`: a function that
+renders the component, and the words the library sets beside it.
+
+```sh
+deno task site:pictures          # every picture, through the Metal backend (a Mac)
+deno task site:pictures button   # one, by its id
+deno task site                   # the pages, into site/dist/
+```
