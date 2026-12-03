@@ -21,6 +21,7 @@
     "@types/react-reconciler": "^0.34.0",
     "@vitejs/plugin-react": "^6.1.1",
     "babel-plugin-react-compiler": "^1.0.0",
+    "marked": "17.0.1",
     "vite": "^8.3.3"
   }
 }
