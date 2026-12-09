@@ -28,7 +28,9 @@ export type MarkName =
   | "rotate-left"
   | "rotate-right"
   | "hammer"
-  | "info";
+  | "info"
+  | "shift"
+  | "backspace";
 
 /**
  * The marks that point right. A key's mark stands on the side it points, so
@@ -114,6 +116,18 @@ const MARK_ART: Record<MarkName, readonly (readonly Point[])[]> = {
     [10.5, 8],
     [8.5, 6],
   ]],
+  // A keyboard's Shift: an arrow up on a stem, as one outline.
+  shift: [[
+    [10, 3],
+    [17, 10],
+    [13, 10],
+    [13, 17],
+    [7, 17],
+    [7, 10],
+    [3, 10],
+  ]],
+  // A keyboard's Backspace: a tag pointing left, the way the text goes.
+  backspace: [[[3, 10], [8, 4], [17, 4], [17, 16], [8, 16]]],
   // A lower-case i: its dot over a stem with a foot.
   info: [
     [[8.5, 3.5], [11.5, 3.5], [11.5, 6.5], [8.5, 6.5]],

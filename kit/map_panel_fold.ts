@@ -3,7 +3,9 @@
  * (the iPad, iPhone and Android editions), one of them folds: the legend into
  * an "i" key, the instrument into its header. Pressing the folded one opens
  * it and folds the other. A view with only one of them never folds it, and
- * every view with both opens on its instrument.
+ * every view with both opens on its instrument. An instrument at work, a view
+ * pushed on its stack, holds the screen: it stands open, and the legend folds
+ * with no key, which would fold the instrument mid-task.
  */
 import { useCallback, useLayoutEffect, useSyncExternalStore } from "react";
 import { platform } from "platform";
@@ -17,15 +19,24 @@ export type MapPanels = {
   instruments: number;
   /** The panel that stands open while both are up. */
   open: MapPanel;
+  /** Instruments showing a view pushed on their stack. */
+  working: number;
 };
 
 /** Whether `panel` stands folded among `panels`. */
 export function isFolded(panel: MapPanel, panels: MapPanels): boolean {
   const bothUp = panels.legends > 0 && panels.instruments > 0;
-  return panels.folds && bothUp && panels.open !== panel;
+  const open = panels.working > 0 ? "instrument" : panels.open;
+  return panels.folds && bothUp && open !== panel;
+}
+
+/** Whether a folded panel shows the key that opens it. */
+export function showsKey(panels: MapPanels): boolean {
+  return panels.working === 0;
 }
 
 const mounted = { legend: 0, instrument: 0 };
+let working = 0;
 let open: MapPanel = "instrument";
 const listeners = new Set<() => void>();
 
@@ -38,13 +49,14 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-function folded(panel: MapPanel): boolean {
-  return isFolded(panel, {
+function panelsNow(): MapPanels {
+  return {
     folds: platform.capabilities.foldsMapPanels,
     legends: mounted.legend,
     instruments: mounted.instrument,
     open,
-  });
+    working,
+  };
 }
 
 /**
@@ -54,7 +66,7 @@ function folded(panel: MapPanel): boolean {
 export function useMapPanelFold(
   panel: MapPanel,
   takesPart = true,
-): { folded: boolean; unfold: () => void } {
+): { folded: boolean; hasKey: boolean; unfold: () => void } {
   useLayoutEffect(() => {
     if (!takesPart) return;
     mounted[panel]++;
@@ -67,11 +79,25 @@ export function useMapPanelFold(
   }, [panel, takesPart]);
   const isPanelFolded = useSyncExternalStore(
     subscribe,
-    () => takesPart && folded(panel),
+    () => takesPart && isFolded(panel, panelsNow()),
   );
+  const hasKey = useSyncExternalStore(subscribe, () => showsKey(panelsNow()));
   const unfold = useCallback(() => {
     open = panel;
     changed();
   }, [panel]);
-  return { folded: isPanelFolded, unfold };
+  return { folded: isPanelFolded, hasKey, unfold };
+}
+
+/** An instrument at work while `atWork`: a view is pushed on its stack. */
+export function useMapPanelWork(atWork: boolean): void {
+  useLayoutEffect(() => {
+    if (!atWork) return;
+    working++;
+    changed();
+    return () => {
+      working--;
+      changed();
+    };
+  }, [atWork]);
 }

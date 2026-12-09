@@ -22,6 +22,7 @@ import type { ScrollOffset } from "bureau/primitives";
 import { playKitSound } from "./sounds.ts";
 import { useGamepadFrame, usePadSet } from "./input/useGamepad.ts";
 import { INSTRUMENT_PAD_PRIORITY } from "./instrument_pad.ts";
+import { useMapPanelWork } from "./map_panel_fold.ts";
 
 /** The pop of every instrument that has a view pushed, latest last. */
 const openStacks: Array<() => void> = [];
@@ -95,6 +96,7 @@ export function useInstrumentStack<View>(
   const [memory] = useState(createViewMemories);
 
   const hasPushedView = depth > 0;
+  useMapPanelWork(hasPushedView);
   useEffect(() => {
     if (!hasPushedView) return;
     return registerInstrumentBack(pop);

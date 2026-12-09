@@ -937,6 +937,12 @@ export const LOOKS = {
   },
   // A heading ruled on the ground it stands on.
   ruled: { rest: { surface: "ruled" } },
+  // A form's section that a pad walks to, lit while focus is inside it.
+  "pad-stop": { rest: {}, focusWithin: { fill: "row-hover" } },
+  "ruled-pad-stop": {
+    rest: { surface: "ruled" },
+    focusWithin: { fill: "row-hover" },
+  },
   speech: { rest: { surface: "speech", fill: "paper", ink: "ink" } },
   // A toast that opens something lifts its face under the pointer.
   "toast-pressable": {

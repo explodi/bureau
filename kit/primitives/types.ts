@@ -179,6 +179,12 @@ export interface BoxProps extends Layout, Access {
    * it stands in its new place at once.
    */
   glideMs?: number;
+  /**
+   * The primary pointer let go where the box it went down on still answers
+   * it, wherever it wandered between: over the face and its `hitSlop`, and
+   * for a finger within 24px of those. Only another gesture takes a press: a
+   * drag a box hears (`onDrag`), or a finger's scroll.
+   */
   onPress?: (press: Press) => void;
   /** The secondary button (a right click) let go over the box: a context
    * menu's. The innermost box that has one hears it. */
@@ -188,7 +194,9 @@ export interface BoxProps extends Layout, Access {
   /**
    * The press as it is held: true when the primary pointer, Space or Enter
    * goes down on the box, false when it lets go there or the press is lost
-   * (`released` says which), for a key that acts while it is held.
+   * (`released` says which), for a key that acts while it is held. A pointer
+   * that slides off the box loses the hold and takes it again on coming
+   * back, as the held look does.
    */
   onHoldChange?: (held: boolean, released: boolean) => void;
   /**

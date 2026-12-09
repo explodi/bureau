@@ -99,7 +99,8 @@ declare global {
 export type InputMode = "mouse" | "gamepad" | "touch";
 /** A Steam Deck is a pad in hand from the first frame, unless turned off. */
 const defaultInputMode = (): InputMode => {
-  if (platform.shell.identity?.platform === "ios") return "touch";
+  const shell = platform.shell.identity?.platform;
+  if (shell === "ios" || shell === "tvos") return "touch";
   const deckPadOn = platform.shell.isSteamDeck &&
     getGamepadSelection().mode !== "off";
   return deckPadOn ? "gamepad" : "mouse";

@@ -357,7 +357,7 @@ export function InstrumentBody(
  * list row and the details under it — ruled like titled ones.
  */
 export function InstrumentSection(
-  { title, flush, ruled, related, last, children }: {
+  { title, flush, ruled, related, last, marksFocus, children }: {
     title?: string;
     flush?: boolean;
     /** Ruled off from what follows though untitled: a map's colour key
@@ -368,6 +368,9 @@ export function InstrumentSection(
     related?: boolean;
     /** The body's last section, with no rule under it. */
     last?: boolean;
+    /** A stop on a pad's walk through a form: the section lights while
+     *  focus is inside it. */
+    marksFocus?: boolean;
     children: ReactNode;
   },
 ) {
@@ -388,7 +391,7 @@ export function InstrumentSection(
       direction="column"
       gap={gap}
       padding={padding}
-      look={hasRule ? "ruled" : undefined}
+      look={sectionLook(hasRule, Boolean(marksFocus))}
     >
       {title
         ? (
@@ -406,6 +409,11 @@ export function InstrumentSection(
         : children}
     </Box>
   );
+}
+
+function sectionLook(hasRule: boolean, marksFocus: boolean) {
+  if (marksFocus) return hasRule ? "ruled-pad-stop" : "pad-stop";
+  return hasRule ? "ruled" : undefined;
 }
 
 /**

@@ -3,97 +3,132 @@ import { useTranslation } from "./i18n/i18n.ts";
 import { platform } from "platform";
 import { getFocusedNode, host, type HostNode } from "bureau/host";
 import { Box, Field, Layer, Scroll, Text } from "bureau/primitives";
-import { SUPPORTED_LANGS, type SupportedLanguage } from "./i18n/language.ts";
 import { normalizeLanguage } from "./i18n/language.ts";
 import {
+  createDpadStepper,
   GamepadPriority,
   useGamepadFrame,
-  useGamepadSpatialNavigation,
   usePadContext,
 } from "./input/useGamepad.ts";
 import {
-  ACCENT_KEYS,
   appendHangul,
   changeLastKana,
   deleteHangul,
-  HANGUL_KEYS,
   hiragana,
-  KANA_KEYS,
   katakana,
-  LATIN_KEYS,
   PAD_LANGUAGE_NAMES,
+  type PadKeyboard,
+  padKeyboards,
   shiftedKey,
-  SYMBOL_KEYS,
 } from "./input/pad_text.ts";
+import {
+  type Direction,
+  type KeyPlace,
+  keySpan,
+  nextKey,
+  type PadKey,
+  type PadKeyboardPage,
+  type PadKeyRow,
+  padKeyRows,
+} from "./input/pad_keyboard.ts";
 import { Button } from "./Bureau.tsx";
-import { Select } from "./Select.tsx";
 import { InputPrompt } from "./InputPrompt.tsx";
+import type { MarkName } from "./Mark.tsx";
 import { markPopoverOpen } from "./popoverState.ts";
 
 interface GamepadKeyboardProps {
   initialValue?: string;
   maxLength?: number;
   capitalize?: boolean;
+  /** Only ASCII fits the field (a city's name): ABC is its one keyboard. */
+  ascii?: boolean;
   title?: string;
   onSubmit: (value: string) => void;
   onCancel: () => void;
 }
 
-type Mode = "latin" | "pinyin" | "hiragana" | "katakana" | "hangul";
 type Readings = Record<"zh" | "zh-TW" | "ja", Record<string, string>>;
 let readingsRequest: Promise<Readings> | undefined;
 const CANDIDATES_PER_PAGE = 8;
-const navigation = { navigationGrid: "keyboard", navigable: true } as const;
-const defaultMode = (language: SupportedLanguage): Mode =>
-  language === "zh" || language === "zh-TW"
-    ? "pinyin"
-    : language === "ja"
-    ? "hiragana"
-    : language === "ko"
-    ? "hangul"
-    : "latin";
+/** A letter key's width with the gap after it, and the gap. */
+const KEY_PITCH = 44;
+const KEY_GAP = 4;
+const DIRECTIONS = [
+  ["menu_up", "up"],
+  ["menu_down", "down"],
+  ["menu_left", "left"],
+  ["menu_right", "right"],
+] as const satisfies readonly (readonly [string, Direction])[];
+/** What the page key back to the letters says, per keyboard. */
+const LETTERS_LABEL: Record<PadKeyboard, string> = {
+  abc: "ABC",
+  accents: "ABC",
+  pinyin: "ABC",
+  cyrillic: "АБВ",
+  hiragana: "あいう",
+  katakana: "アイウ",
+  hangul: "한글",
+};
+/** A phone's two keys whose words would not fit: drawn, not written. */
+const KEY_MARKS: Partial<Record<PadKey["kind"], MarkName>> = {
+  shift: "shift",
+  backspace: "backspace",
+};
+const SCRIPT_TITLE = {
+  pinyin: "keyboardPinyin",
+  hiragana: "keyboardKana",
+  katakana: "keyboardKatakana",
+  hangul: "keyboardHangul",
+} as const;
 
-/** Native keyboards own full IMEs; this fallback offers scripts and character conversion. */
+/**
+ * A phone's keyboard for a pad: the game's language picks the keyboards, its
+ * own first, and LT and RT cycle them with ABC. The D-pad walks the keys row
+ * by row (pad_keyboard.ts), A types, Y erases, Start enters and B cancels.
+ * Native keyboards own full IMEs; this offers scripts and character
+ * conversion.
+ */
 export function GamepadKeyboard({
   initialValue = "",
   maxLength = 256,
   capitalize = false,
+  ascii = false,
   title,
   onSubmit,
   onCancel,
 }: GamepadKeyboardProps) {
   const { t } = useTranslation("titlescreen");
   const { t: controllerText, i18n } = useTranslation("controller");
-  const initialLanguage = normalizeLanguage(
-    i18n.resolvedLanguage ?? i18n.language,
-  );
-  const [language, setLanguage] = useState<SupportedLanguage>(initialLanguage);
-  const [mode, setMode] = useState<Mode>(defaultMode(initialLanguage));
+  const language = normalizeLanguage(i18n.resolvedLanguage ?? i18n.language);
+  const keyboards: PadKeyboard[] = ascii ? ["abc"] : padKeyboards(language);
+  const [keyboard, setKeyboard] = useState(keyboards[0]!);
+  const [page, setPage] = useState<PadKeyboardPage>("letters");
   const [text, setText] = useState(initialValue);
   const [composition, setComposition] = useState("");
   const [shift, setShift] = useState(false);
-  const [symbols, setSymbols] = useState(false);
-  const [accents, setAccents] = useState(false);
   const [readings, setReadings] = useState<Readings | null>(null);
   const [readingsFailed, setReadingsFailed] = useState(false);
   const [candidatePage, setCandidatePage] = useState(0);
-  const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
-  const firstKey = useRef<HostNode | null>(null);
+  const nodes = useRef(new Map<string, HostNode>());
+  // The key to stand on when the focused one goes, as a reading's
+  // candidates do once one is chosen.
+  const homeKey = useRef("key:0:0");
   const previousFocus = useRef(getFocusedNode());
-  const isKana = mode === "hiragana" || mode === "katakana";
-  const converting = isKana || mode === "pinyin";
+  const dpad = useRef(createDpadStepper()).current;
+  const isKana = keyboard === "hiragana" || keyboard === "katakana";
+  const composes = isKana || keyboard === "pinyin";
+  const converting = composes && page === "letters";
   const characters = Array.from(text);
-  const full = characters.length >= maxLength;
 
   usePadContext("menu", true, GamepadPriority.MODAL + 10);
   useEffect(() => markPopoverOpen(), []);
   useLayoutEffect(() => {
     const previous = previousFocus.current;
-    host.focus(firstKey.current);
+    host.focus(nodes.current.get(homeKey.current) ?? null);
     return () => host.focus(previous);
   }, []);
   useEffect(() => {
-    if (!converting) return;
+    if (!composes) return;
     let active = true;
     readingsRequest ??= platform.assets.text("/keyboards/readings.json").then(
       (data) => {
@@ -121,7 +156,7 @@ export function GamepadKeyboard({
     return () => {
       active = false;
     };
-  }, [converting, language]);
+  }, [composes]);
 
   const insert = (value: string): boolean => {
     if (Array.from(text + value).length > maxLength) return false;
@@ -130,20 +165,21 @@ export function GamepadKeyboard({
     setCandidatePage(0);
     return true;
   };
-  const handleKeyPress = (key: string) => {
-    if (converting && !symbols) {
+  const type = (char: string) => {
+    setShift(false);
+    if (converting) {
       if (composition.length >= 24) return;
-      setComposition(composition + key);
+      setComposition(composition + char);
       setCandidatePage(0);
       return;
     }
-    if (mode === "hangul" && !symbols) {
-      const value = appendHangul(text, key);
+    if (keyboard === "hangul" && page === "letters") {
+      const value = appendHangul(text, char);
       if (Array.from(value).length <= maxLength) setText(value);
       return;
     }
     const startsWord = text === "" || /[ .-]$/.test(text);
-    const value = capitalize && startsWord ? shiftedKey(key, language) : key;
+    const value = capitalize && startsWord ? shiftedKey(char, language) : char;
     insert(composition + value);
   };
   const backspace = () => {
@@ -153,77 +189,33 @@ export function GamepadKeyboard({
       return;
     }
     setText(
-      mode === "hangul" ? deleteHangul(text) : characters.slice(0, -1).join(""),
+      keyboard === "hangul"
+        ? deleteHangul(text)
+        : characters.slice(0, -1).join(""),
     );
   };
   const submit = () => {
     if (composition) insert(composition);
     else onSubmit(text);
   };
-  const chooseLanguage = (value: SupportedLanguage) => {
+  const chooseKeyboard = (value: PadKeyboard) => {
     if (composition && !insert(composition)) return;
     setReadingsFailed(false);
-    setLanguage(value);
-    setMode(defaultMode(value));
+    setKeyboard(value);
+    setPage("letters");
     setShift(false);
-    setSymbols(false);
-    setAccents(false);
   };
-  const chooseMode = (value: Mode) => {
-    if (composition && !insert(composition)) return;
-    setReadingsFailed(false);
-    setMode(value);
-    setSymbols(false);
-    setAccents(false);
+  const cycleKeyboard = (step: 1 | -1) => {
+    const at = keyboards.indexOf(keyboard);
+    chooseKeyboard(
+      keyboards[(at + step + keyboards.length) % keyboards.length]!,
+    );
   };
 
-  useGamepadSpatialNavigation({
-    gridId: "keyboard",
-    enabled: !languagePickerOpen,
-    onCancel,
-    priority: GamepadPriority.MODAL + 10,
-  });
-  useGamepadFrame((input) => {
-    if (!input.connected) return;
-    if (input.wasPressed("menu_tertiary")) backspace();
-    if (input.wasPressed("menu_start")) submit();
-  }, { enabled: !languagePickerOpen, priority: GamepadPriority.MODAL + 10 });
-
-  const modes: Mode[] = language === "ja"
-    ? ["hiragana", "katakana", "latin"]
-    : language === "zh" || language === "zh-TW"
-    ? ["pinyin", "latin"]
-    : language === "ko"
-    ? ["hangul", "latin"]
-    : ["latin"];
-  const modeTitle: Record<Mode, string> = {
-    latin: "keyboardLatin",
-    pinyin: "keyboardPinyin",
-    hiragana: "keyboardKana",
-    katakana: "keyboardKatakana",
-    hangul: "keyboardHangul",
-  };
-  const rows = symbols
-    ? SYMBOL_KEYS
-    : accents
-    ? ACCENT_KEYS[language] ?? LATIN_KEYS
-    : isKana
-    ? KANA_KEYS
-    : mode === "hangul"
-    ? HANGUL_KEYS
-    : LATIN_KEYS;
-  const keyLabel = (key: string) =>
-    mode === "pinyin" && key === "v" && !symbols
-      ? "ü"
-      : mode === "katakana" && !symbols
-      ? katakana(key)
-      : shift && mode !== "pinyin"
-      ? shiftedKey(key, language)
-      : key;
-  const query = mode === "pinyin"
+  const query = keyboard === "pinyin"
     ? composition.toLowerCase().replaceAll("ü", "v")
     : hiragana(composition);
-  const readingLanguage = mode !== "pinyin"
+  const readingLanguage = keyboard !== "pinyin"
     ? "ja"
     : language === "zh-TW"
     ? "zh-TW"
@@ -233,10 +225,180 @@ export function GamepadKeyboard({
     1,
     Math.ceil(candidates.length / CANDIDATES_PER_PAGE),
   );
-  const page = Math.min(candidatePage, pageCount - 1);
+  const shownPage = Math.min(candidatePage, pageCount - 1);
   const pageCandidates = candidates.slice(
-    page * CANDIDATES_PER_PAGE,
-    (page + 1) * CANDIDATES_PER_PAGE,
+    shownPage * CANDIDATES_PER_PAGE,
+    (shownPage + 1) * CANDIDATES_PER_PAGE,
+  );
+  const turns: PadKey[] = [{ kind: "turn", step: -1 }, {
+    kind: "turn",
+    step: 1,
+  }];
+  const candidateRow: PadKeyRow | null = composition
+    ? {
+      indent: 0,
+      keys: [
+        { kind: "commit" },
+        ...pageCandidates.map((char): PadKey => ({ kind: "candidate", char })),
+        ...(pageCount > 1 ? turns : []),
+      ],
+    }
+    : null;
+  const keyRows = padKeyRows(keyboard, page, language);
+  // What the D-pad walks: a reading's candidates over the keys.
+  const rows = candidateRow ? [candidateRow, ...keyRows] : keyRows;
+  const firstKeyRow = candidateRow ? 1 : 0;
+  const idOf = (row: number, col: number) =>
+    row < firstKeyRow ? `candidate:${col}` : `key:${row - firstKeyRow}:${col}`;
+
+  const placeOfFocus = (): KeyPlace | null => {
+    const focused = getFocusedNode();
+    for (let row = 0; row < rows.length; row++) {
+      for (let col = 0; col < rows[row]!.keys.length; col++) {
+        if (nodes.current.get(idOf(row, col)) === focused) return { row, col };
+      }
+    }
+    return null;
+  };
+  const move = (direction: Direction) => {
+    const at = placeOfFocus();
+    const to = at ? nextKey(rows, at, direction) : { row: 0, col: 0 };
+    host.focus(nodes.current.get(idOf(to.row, to.col)) ?? null);
+  };
+  // Focus starts on the first key and comes back to the last one typed
+  // whenever the key it stood on goes.
+  useLayoutEffect(() => {
+    const focused = getFocusedNode();
+    if (focused && host.connected(focused)) return;
+    host.focus(
+      nodes.current.get(homeKey.current) ?? nodes.current.get("key:0:0") ??
+        null,
+    );
+  });
+
+  useGamepadFrame((input) => {
+    if (!input.connected) return;
+    for (const [action, direction] of DIRECTIONS) {
+      if (dpad(input, action, direction)) move(direction);
+    }
+    const focused = getFocusedNode();
+    if (input.wasPressed("menu_confirm") && focused && placeOfFocus()) {
+      host.press(focused);
+    }
+    if (input.wasPressed("menu_back")) onCancel();
+    if (input.wasPressed("menu_tertiary")) backspace();
+    if (input.wasPressed("menu_start")) submit();
+    if (input.wasPressed("menu_keyboard_previous")) cycleKeyboard(-1);
+    if (input.wasPressed("menu_keyboard_next")) cycleKeyboard(1);
+  }, { priority: GamepadPriority.MODAL + 10 });
+
+  const charLabel = (char: string) => {
+    if (keyboard === "pinyin" && page === "letters" && char === "v") return "ü";
+    if (keyboard === "katakana" && page === "letters") return katakana(char);
+    return shift ? shiftedKey(char, language) : char;
+  };
+  const keyLabel = (key: PadKey): string => {
+    switch (key.kind) {
+      case "char":
+        return charLabel(key.char);
+      case "candidate":
+        return key.char;
+      case "page":
+        return key.page === "letters"
+          ? LETTERS_LABEL[keyboard]
+          : key.page === "numbers"
+          ? "123"
+          : "#+=";
+      case "shift":
+      case "backspace":
+        return "";
+      case "space":
+        return t("keyboard.space");
+      case "enter":
+        return t("keyboard.enter");
+      case "voicing":
+        return "゛゜";
+      case "small":
+        return "ぁあ";
+      case "commit":
+        return controllerText("keyboardCommit");
+      case "turn":
+        return controllerText(
+          key.step < 0 ? "keyboardPrevious" : "keyboardNext",
+        );
+    }
+  };
+  const pressKey = (key: PadKey, id: string) => {
+    switch (key.kind) {
+      case "char":
+        homeKey.current = id;
+        return type(charLabel(key.char));
+      case "candidate":
+        return insert(key.char);
+      case "page":
+        setShift(false);
+        return setPage(key.page);
+      case "shift":
+        return setShift(!shift);
+      case "backspace":
+        return backspace();
+      case "space":
+        return insert(composition + " ");
+      case "enter":
+        return submit();
+      case "voicing":
+      case "small":
+        setComposition(changeLastKana(composition, key.kind === "small"));
+        return setCandidatePage(0);
+      case "commit":
+        return insert(composition);
+      case "turn":
+        return setCandidatePage(shownPage + key.step);
+    }
+  };
+  const keyboardName = (value: PadKeyboard) =>
+    value === "abc"
+      ? "ABC"
+      : value === "accents" || value === "cyrillic"
+      ? PAD_LANGUAGE_NAMES[language]
+      : controllerText(SCRIPT_TITLE[value]);
+
+  const renderRow = (row: number) => (
+    <Box key={idOf(row, 0)} gap={KEY_GAP}>
+      {rows[row]!.indent > 0 && (
+        <Box width={rows[row]!.indent * KEY_PITCH - KEY_GAP} shrink={0} />
+      )}
+      {rows[row]!.keys.map((key, col) => {
+        const id = idOf(row, col);
+        const isWord = key.kind !== "char" && key.kind !== "candidate";
+        const mark = KEY_MARKS[key.kind];
+        return (
+          <Box
+            key={id}
+            width={keySpan(key) * KEY_PITCH - KEY_GAP}
+            shrink={0}
+          >
+            <Button
+              fill
+              flush
+              mark={mark}
+              pressed={key.kind === "shift" && shift}
+              ref={(node) => {
+                if (node) nodes.current.set(id, node);
+                else nodes.current.delete(id);
+              }}
+              onPress={() => pressKey(key, id)}
+            >
+              {!mark && (
+                <Text typeStyle={isWord ? "ui-12-solid" : "ui-18-solid"}>
+                  {keyLabel(key)}
+                </Text>
+              )}
+            </Button>
+          </Box>
+        );
+      })}
+    </Box>
   );
 
   return (
@@ -262,6 +424,23 @@ export function GamepadKeyboard({
           <Text typeStyle="ui-20-solid" align="center" role="heading">
             {title ?? controllerText("textEntry")}
           </Text>
+          {keyboards.length > 1 && (
+            <Box justify="center" align="center" gap={8}>
+              <InputPrompt action="menu_keyboard_previous" device="gamepad" />
+              {keyboards.map((value) => (
+                <Button
+                  key={value}
+                  size="compact"
+                  tabStop={false}
+                  pressed={value === keyboard}
+                  onPress={() => chooseKeyboard(value)}
+                >
+                  {keyboardName(value)}
+                </Button>
+              ))}
+              <InputPrompt action="menu_keyboard_next" device="gamepad" />
+            </Box>
+          )}
           <Scroll
             direction="column"
             gap={8}
@@ -269,35 +448,6 @@ export function GamepadKeyboard({
             minHeight={0}
             scrollbar="auto"
           >
-            <Box align="center" justify="center" gap={8} wrap>
-              <Text typeStyle="ui-14-solid">
-                {controllerText("keyboardLanguage")}
-              </Text>
-              <Box width={180}>
-                <Select
-                  navigationGrid="keyboard"
-                  onOpenChange={setLanguagePickerOpen}
-                  value={language}
-                  onChange={chooseLanguage}
-                  options={SUPPORTED_LANGS.map((value) => ({
-                    value,
-                    label: PAD_LANGUAGE_NAMES[value],
-                  }))}
-                  fill
-                />
-              </Box>
-              {modes.map((value) => (
-                <Button
-                  key={value}
-                  size="compact"
-                  pressed={mode === value}
-                  onPress={() => chooseMode(value)}
-                  {...navigation}
-                >
-                  {controllerText(modeTitle[value])}
-                </Button>
-              ))}
-            </Box>
             {/* This field is already inside the keyboard: activating it must not open another one. */}
             <Field
               value={text}
@@ -320,7 +470,7 @@ export function GamepadKeyboard({
                 </Text>
               )}
             </Box>
-            {converting && (
+            {composition && (
               <Box
                 direction="column"
                 gap={4}
@@ -332,187 +482,46 @@ export function GamepadKeyboard({
                   <Text typeStyle="ui-14-solid">
                     {controllerText("keyboardReading")}
                   </Text>
-                  <Text typeStyle="ui-20-solid">{composition || " "}</Text>
-                  <Button
-                    size="compact"
-                    disabled={!composition ||
-                      Array.from(text + composition).length > maxLength}
-                    onPress={() => insert(composition)}
-                    {...navigation}
-                  >
-                    {controllerText("keyboardCommit")}
-                  </Button>
+                  <Text typeStyle="ui-20-solid">{composition}</Text>
                 </Box>
-                {composition && (
-                  <Box gap={4} align="center" wrap>
-                    {pageCandidates.map((value, index) => (
-                      <Button
-                        key={index}
-                        size="compact"
-                        disabled={full}
-                        onPress={() => {
-                          insert(value);
-                          host.focus(firstKey.current);
-                        }}
-                        {...navigation}
-                      >
-                        <Text typeStyle="ui-20-solid">{value}</Text>
-                      </Button>
-                    ))}
-                    {candidates.length === 0 && (
-                      <Text typeStyle="ui-14-solid">
-                        {controllerText(
-                          readingsFailed
-                            ? "keyboardUnavailable"
-                            : readings
-                            ? "keyboardNoCandidates"
-                            : "keyboardLoading",
-                        )}
-                      </Text>
+                {renderRow(0)}
+                {candidates.length === 0 && (
+                  <Text typeStyle="ui-14-solid">
+                    {controllerText(
+                      readingsFailed
+                        ? "keyboardUnavailable"
+                        : readings
+                        ? "keyboardNoCandidates"
+                        : "keyboardLoading",
                     )}
-                    {pageCount > 1 && (
-                      <>
-                        <Button
-                          size="compact"
-                          disabled={page === 0}
-                          onPress={() => setCandidatePage(page - 1)}
-                          {...navigation}
-                        >
-                          {controllerText("keyboardPrevious")}
-                        </Button>
-                        <Text typeStyle="ui-12-solid">
-                          {page + 1}/{pageCount}
-                        </Text>
-                        <Button
-                          size="compact"
-                          disabled={page + 1 === pageCount}
-                          onPress={() => setCandidatePage(page + 1)}
-                          {...navigation}
-                        >
-                          {controllerText("keyboardNext")}
-                        </Button>
-                      </>
-                    )}
-                  </Box>
+                  </Text>
                 )}
               </Box>
             )}
-            <Box direction="column" gap={4}>
-              {rows.map((row, rowIndex) => (
-                <Box key={rowIndex} justify="center" gap={4}>
-                  {Array.from(
-                    row,
-                    (key, index) => (
-                      <Box key={key} width={40} shrink={0}>
-                        <Button
-                          fill
-                          flush
-                          ref={rowIndex === 0 && index === 0
-                            ? (node) => {
-                              firstKey.current = node;
-                            }
-                            : undefined}
-                          onPress={() => handleKeyPress(keyLabel(key))}
-                          {...navigation}
-                        >
-                          <Text typeStyle="ui-18-solid">{keyLabel(key)}</Text>
-                        </Button>
-                      </Box>
-                    ),
-                  )}
-                </Box>
-              ))}
-              <Box justify="center" gap={6} wrap>
-                {(mode === "latin" || mode === "hangul") && (
-                  <Button
-                    size="compact"
-                    pressed={shift}
-                    onPress={() => setShift(!shift)}
-                    {...navigation}
-                  >
-                    {controllerText("keyboardShift")}
-                  </Button>
-                )}
-                <Button
-                  size="compact"
-                  disabled={full}
-                  onPress={() => insert(composition + " ")}
-                  {...navigation}
-                >
-                  {t("keyboard.space")}
-                </Button>
-                <Button
-                  size="compact"
-                  pressed={symbols}
-                  onPress={() => setSymbols(!symbols)}
-                  {...navigation}
-                >
-                  {controllerText("keyboardSymbols")}
-                </Button>
-                {mode === "latin" && ACCENT_KEYS[language] && (
-                  <Button
-                    size="compact"
-                    pressed={accents}
-                    onPress={() => {
-                      setAccents(!accents);
-                      setSymbols(false);
-                    }}
-                    {...navigation}
-                  >
-                    {controllerText("keyboardAccents")}
-                  </Button>
-                )}
-                {isKana && (
-                  <>
-                    <Button
-                      size="compact"
-                      disabled={!composition}
-                      onPress={() => {
-                        setComposition(changeLastKana(composition, false));
-                        setCandidatePage(0);
-                      }}
-                      {...navigation}
-                    >
-                      ゛ / ゜
-                    </Button>
-                    <Button
-                      size="compact"
-                      disabled={!composition}
-                      onPress={() => {
-                        setComposition(changeLastKana(composition, true));
-                        setCandidatePage(0);
-                      }}
-                      {...navigation}
-                    >
-                      ぁ / あ
-                    </Button>
-                  </>
-                )}
+            {/* Rows start at their indents, the block centred. */}
+            <Box justify="center">
+              <Box direction="column" gap={KEY_GAP}>
+                {keyRows.map((_, index) => renderRow(firstKeyRow + index))}
               </Box>
             </Box>
           </Scroll>
           <Box justify="center" gap={8} wrap>
             <Button
               size="compact"
+              tabStop={false}
               onPress={backspace}
               disabled={!text && !composition}
-              {...navigation}
             >
               <InputPrompt action="menu_tertiary" device="gamepad" />
               {t("keyboard.backspace")}
             </Button>
-            <Button
-              size="compact"
-              isDefault
-              onPress={submit}
-              {...navigation}
-            >
+            <Button size="compact" tabStop={false} isDefault onPress={submit}>
               <InputPrompt action="menu_start" device="gamepad" />
               {composition
                 ? controllerText("keyboardCommit")
                 : t("keyboard.enter")}
             </Button>
-            <Button size="compact" onPress={onCancel} {...navigation}>
+            <Button size="compact" tabStop={false} onPress={onCancel}>
               <InputPrompt action="menu_back" device="gamepad" />
               {t("cancel")}
             </Button>

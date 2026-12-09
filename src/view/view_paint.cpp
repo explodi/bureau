@@ -316,7 +316,10 @@ void View::paintNode(int id, PaintState& parent) {
       if (!live.animationHeld) {
         repaintAtMs_ = std::min(repaintAtMs_, nowMs_ + sample->untilChangeMs);
       }
-      if (sample->hidden) return;
+      if (sample->hidden) {
+        paintedShifts_[id].hidden = true;
+        return;
+      }
       animated = sample;
       if (sample->ink) state.ink = tokens_.ink(*sample->ink, chromeOf(id));
       state.dx += sample->translateX +

@@ -1,6 +1,11 @@
 import { platform } from "platform";
-import { GamepadPriority, useGamepadFrame } from "./input/useGamepad.ts";
+import {
+  GamepadPriority,
+  useGamepadFrame,
+  useHintDevice,
+} from "./input/useGamepad.ts";
 import { GamepadKeyboard } from "./GamepadKeyboard.tsx";
+import { InputPrompt } from "./InputPrompt.tsx";
 import { getFocusedNode, host, type HostNode } from "bureau/host";
 /**
  * TextField — the one editable cell of the mayor's computer.
@@ -59,6 +64,8 @@ export type TextFieldProps = {
   maxWidth?: number;
   /** Capitalizes each word of the value as it shows: a city's name. */
   capitalize?: true;
+  /** Only ASCII fits (a city's name): a pad's keyboard offers ABC alone. */
+  ascii?: true;
   /** Unit chrome printed inside the cell — "$" before, "%" after. */
   prefix?: React.ReactNode;
   suffix?: React.ReactNode;
@@ -103,6 +110,7 @@ export const TextField = React.forwardRef<HostNode, TextFieldProps>(
       width,
       maxWidth,
       capitalize,
+      ascii,
       prefix,
       suffix,
       invalid,
@@ -127,6 +135,9 @@ export const TextField = React.forwardRef<HostNode, TextFieldProps>(
     };
     const inputRef = useRef<HostNode | null>(null);
     const [keyboardOpen, setKeyboardOpen] = useState(false);
+    const [focused, setFocused] = useState(false);
+    const hintDevice = useHintDevice();
+    const padInHand = hintDevice === "gamepad";
     const keyboardPending = useRef(false);
     const nativeKeyboardOpen = useRef(false);
     const mounted = useRef(true);
@@ -153,7 +164,8 @@ export const TextField = React.forwardRef<HostNode, TextFieldProps>(
       const alternative = input.wasPressed("menu_tertiary");
       if (!confirm && !alternative) return;
       host.press(node);
-      // A tablet's own keyboard opens for the focused field.
+      // A tablet's own keyboard opens for the focused field. The Apple
+      // TV's ("tvos") opens for UIKit's fields alone, so it takes this one.
       const shell = platform.shell.identity?.platform;
       const tabletKeyboard = shell === "ios" || shell === "android";
       if (tabletKeyboard) return;
@@ -245,17 +257,24 @@ export const TextField = React.forwardRef<HostNode, TextFieldProps>(
               !isDigitEditKey(key)}
             onFocusChange={(focused) => {
               if (!focused) dismissNativeKeyboard();
+              setFocused(focused);
               showHint(focused);
               onFocusChange?.(focused);
             }}
           />
           {suffix !== undefined && affix(suffix)}
+          {
+            // The pad's button that opens a keyboard for the field.
+            padInHand && focused && type !== "number" && !disabled &&
+            !field.readOnly && <InputPrompt action="menu_confirm" />
+          }
         </Box>
         {keyboardOpen && (
           <GamepadKeyboard
             initialValue={String(value)}
             maxLength={field.maxLength}
             capitalize={Boolean(capitalize)}
+            ascii={Boolean(ascii)}
             onSubmit={(next) => {
               setKeyboardOpen(false);
               onValueChange?.(next);

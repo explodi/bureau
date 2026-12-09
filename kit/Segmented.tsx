@@ -12,7 +12,8 @@ import { CONTROL_METRICS, SEGMENT_METRICS } from "./tokens.ts";
  */
 
 import type React from "react";
-import { useContext } from "react";
+import { useContext, useRef, useState } from "react";
+import type { HostNode } from "bureau/host";
 import { playKitSound } from "./sounds.ts";
 import {
   useGamepad,
@@ -22,17 +23,25 @@ import {
 import { InputPrompt } from "./InputPrompt.tsx";
 import { INSTRUMENT_PAD_PRIORITY } from "./instrument_pad.ts";
 import { InstrumentPlace } from "./instrument_place.ts";
-import { Box, Text } from "bureau/primitives";
+import { Box, Image, type PixelSource, Text } from "bureau/primitives";
 import { Mark, type MarkName } from "./Mark.tsx";
+import { useOptionalHintActions } from "./hint_context.tsx";
 
 /** 0.4em of the 13px label, less the 4px of air in the mark's box. */
 const MARK_GAP = 0.4 * 13 - 4;
+/** An icon key's art, drawn at its own pixels beside the 13px labels. */
+const ICON_SIDE = 16;
+/** An unchosen icon stands back as an unchosen label's dark ink does. */
+const RESTING_ICON_OPACITY = 0.55;
 
 export type Segment<Id extends string> = {
   id: Id;
   label: React.ReactNode;
   /** The mark cut beside the label: a sort key's direction. */
   mark?: MarkName;
+  /** Drawn instead of the label, for a strip whose words do not fit in every
+   *  language; the label, a string, then names the key in its tooltip. */
+  icon?: PixelSource;
 };
 
 type SegmentedProps<Id extends string> = {
@@ -92,6 +101,19 @@ export function Segmented<Id extends string>(
   const showEndGlyphs = inInstrument && showGamepadHints;
   const skippedByPad = gamepadConnected && !padNavigable;
 
+  // An icon key says its name in a tooltip, on hover or the pad's focus.
+  const hints = useOptionalHintActions();
+  const nodes = useRef(new Map<Id, HostNode>());
+  const [hoveredId, setHoveredId] = useState<Id | null>(null);
+  const showName = (segment: Segment<Id>, shown: boolean) => {
+    setHoveredId(shown ? segment.id : null);
+    const node = nodes.current.get(segment.id);
+    const named = segment.icon && typeof segment.label === "string";
+    if (!hints || !node || !named) return;
+    if (shown) hints.showTooltipAtNode(node, segment.label);
+    else hints.hideTooltip();
+  };
+
   return (
     <Box
       look="segment-track"
@@ -102,7 +124,18 @@ export function Segmented<Id extends string>(
     >
       {segments.map((segment, index) => {
         const isActive = segment.id === activeId;
-        const label = typeof segment.label === "string"
+        const isLit = isActive || segment.id === hoveredId;
+        const label = segment.icon
+          ? (
+            <Image
+              source={segment.icon}
+              width={ICON_SIDE}
+              height={ICON_SIDE}
+              integerScale
+              opacity={isLit ? undefined : RESTING_ICON_OPACITY}
+            />
+          )
+          : typeof segment.label === "string"
           ? (
             <Text
               typeStyle="ui-13-segment-solid"
@@ -116,6 +149,12 @@ export function Segmented<Id extends string>(
         return (
           <Box
             key={segment.id}
+            nodeRef={(node) => {
+              if (node) nodes.current.set(segment.id, node);
+              else nodes.current.delete(segment.id);
+            }}
+            onHoverChange={(inside) => showName(segment, inside)}
+            onFocusChange={(focused) => showName(segment, focused)}
             label={typeof segment.label === "string"
               ? segment.label
               : undefined}

@@ -19,14 +19,41 @@ export const PAD_LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
   "zh-TW": "繁體中文",
 };
 
-export const LATIN_KEYS = [
-  "1234567890",
-  "qwertyuiop",
-  "asdfghjkl",
-  "zxcvbnm",
-  "-.'",
-];
-export const SYMBOL_KEYS = ["!@#$%^&*()", "_+=/\\|[]{}", ';:"?<>~`,'];
+/**
+ * The keyboards a pad types with, in the order LT and RT cycle them: the
+ * language's own first, then ABC (ANSI's QWERTY), which every language has.
+ */
+export type PadKeyboard =
+  | "accents"
+  | "cyrillic"
+  | "pinyin"
+  | "hiragana"
+  | "katakana"
+  | "hangul"
+  | "abc";
+
+export function padKeyboards(language: SupportedLanguage): PadKeyboard[] {
+  const own: PadKeyboard[] = language === "ja"
+    ? ["hiragana", "katakana"]
+    : language === "zh" || language === "zh-TW"
+    ? ["pinyin"]
+    : language === "ko"
+    ? ["hangul"]
+    : CYRILLIC_KEYS[language]
+    ? ["cyrillic"]
+    : ACCENT_KEYS[language]
+    ? ["accents"]
+    : [];
+  return [...own, "abc"];
+}
+
+/** ABC's letters, laid out as a phone's: the third row sits between Shift
+ * and Backspace. Pinyin spells its readings with them. */
+export const LETTER_KEYS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+/** The 123 page's, and the #+= page's: a phone's, with the punctuation a
+ * name takes on the third row. */
+export const NUMBER_KEYS = ["1234567890", '-/:;()$&@"', ".,?!'"];
+export const SYMBOL_KEYS = ["[]{}#%^*+=", "_\\|~<>€£¥•", ".,?!'"];
 export const KANA_KEYS = [
   "あいうえおかきくけこ",
   "さしすせそたちつてと",
@@ -39,8 +66,9 @@ export const HANGUL_KEYS = [
   "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ",
   "ㅋㅌㅊㅍㅠㅜㅡ",
 ];
+/** A language's own letters, in rows over ABC's. */
 export const ACCENT_KEYS: Partial<Record<SupportedLanguage, string[]>> = {
-  es: ["áéíóúüñ", "¿¡"],
+  es: ["áéíóúüñ¿¡"],
   fr: ["àâæçéèêë", "îïôœùûüÿ"],
   pl: ["ąćęłńóśźż"],
   de: ["äöüß"],
@@ -49,6 +77,9 @@ export const ACCENT_KEYS: Partial<Record<SupportedLanguage, string[]>> = {
   it: ["àèéìíòóùú"],
   fi: ["åäöšž"],
   nl: ["áéëïóöüèê"],
+};
+/** Letters in place of ABC's. */
+export const CYRILLIC_KEYS: Partial<Record<SupportedLanguage, string[]>> = {
   ru: ["йцукенгшщзхъ", "фывапролджэ", "ячсмитьбюё"],
   uk: ["йцукенгшщзхї", "фівапролджє", "ячсмитьбюґ"],
 };

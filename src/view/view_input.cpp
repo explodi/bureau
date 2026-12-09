@@ -10,8 +10,12 @@
 namespace bureau {
 namespace {
 
-/** Travel past this is a drag, so letting go is not also a press. */
+/** Travel past this goes to a drag or a finger's scroll, where one may take
+ * the pointer: letting go is then not also a press. */
 constexpr float kDragSlop = 8;
+/** How far past a key's edge a finger still holds it. A fingertip rolls as
+ * it lifts and covers the key it presses, so it cannot aim its release. */
+constexpr float kFingerReach = 24;
 // Long enough that a finger starting a scroll has passed the slop by then,
 // and a tap has lifted: a finger still down and unmoved is resting.
 constexpr double kFingerRestMs = 250;
@@ -87,6 +91,7 @@ int View::hitTest(float x, float y) const {
     if (placed == places_.end()) return 0;
     const Place& place = *placed->second;
     const PaintedShift painted = paintedShiftOf(id);
+    if (painted.hidden) return 0;
     const bool inClip =
         place.clip.contains(x - painted.clipDx, y - painted.clipDy);
     if (place.clipped && !inClip) {
@@ -290,27 +295,61 @@ void View::setFocus(int id, bool visible) {
   call(0, "__focus", Json::array({id}));
 }
 
+View::ScrollRoom View::scrollRoom(int id) const {
+  const Node* found = node(id);
+  const auto placed = places_.find(id);
+  if (found == nullptr || placed == places_.end()) return {};
+  const Place& place = *placed->second;
+  const std::string axis = textProp(*found, "axis");
+  const bool vertical = axis != "horizontal";
+  const bool horizontal = axis == "horizontal" || axis == "both";
+  const UiRect own = inOwnPixels(place.rect, place.scale);
+  const float pastX = std::max(0.0f, place.contentWidth - own.width);
+  const float pastY = std::max(0.0f, place.contentHeight - own.height);
+  return {horizontal ? pastX : 0, vertical ? pastY : 0};
+}
+
 int View::scrollTarget(int from, float dx, float dy) const {
   for (int current = from; current > 0; current = placedParent(current)) {
     const Node* found = node(current);
     if (found == nullptr || found->type != kScroll) continue;
-    const auto placed = places_.find(current);
-    if (placed == places_.end()) continue;
-    const Place& place = *placed->second;
+    if (!places_.contains(current)) continue;
+    const ScrollRoom room = scrollRoom(current);
     const Live& live = live_[current];
-    const std::string axis = textProp(*found, "axis");
-    const bool vertical = axis != "horizontal";
-    const bool horizontal = axis == "horizontal" || axis == "both";
-    const UiRect own = inOwnPixels(place.rect, place.scale);
-    const float maxY = place.contentHeight - own.height;
-    const float maxX = place.contentWidth - own.width;
-    const bool canY = vertical && ((dy > 0 && live.scrollY < maxY - 0.5f) ||
-                                   (dy < 0 && live.scrollY > 0.5f));
-    const bool canX = horizontal && ((dx > 0 && live.scrollX < maxX - 0.5f) ||
-                                     (dx < 0 && live.scrollX > 0.5f));
+    const bool canY = (dy > 0 && live.scrollY < room.y - 0.5f) ||
+                      (dy < 0 && live.scrollY > 0.5f);
+    const bool canX = (dx > 0 && live.scrollX < room.x - 0.5f) ||
+                      (dx < 0 && live.scrollX > 0.5f);
     if (canX || canY) return current;
   }
   return 0;
+}
+
+bool View::pressReaches(const Press& press, float x, float y) const {
+  const Node* found = node(press.node);
+  const auto placed = places_.find(press.node);
+  if (found == nullptr || placed == places_.end()) return false;
+  const float slop = std::max(0.0f, number(*found, "hitSlop", 0));
+  const float reach = slop + (press.touch ? kFingerReach : 0);
+  const UiRect& rect = placed->second->rect;
+  // The box as painted: an animation or a pressed key's travel moves it.
+  const PaintedShift painted = paintedShiftOf(press.node);
+  const float atX = x - painted.dx;
+  const float atY = y - painted.dy;
+  return atX >= rect.x - reach && atX <= rect.x + rect.width + reach &&
+         atY >= rect.y - reach && atY <= rect.y + rect.height + reach;
+}
+
+void View::holdPress(int id, bool held, bool released) {
+  const Node* found = node(id);
+  Live& live = live_[id];
+  const bool changes = live.held != held;
+  if (changes) paintDirty_ = true;
+  live.held = held;
+  if (found == nullptr || !flag(*found, "onHoldChange")) return;
+  if (changes || released) {
+    call(id, "onHoldChange", Json::array({held, released}));
+  }
 }
 
 void View::scrollTo(int id, float x, float y, bool notify) {
@@ -320,12 +359,10 @@ void View::scrollTo(int id, float x, float y, bool notify) {
   if (axis == "horizontal") y = 0;
   if (axis != "horizontal" && axis != "both") x = 0;
   Live& live = live_[id];
-  const auto placed = places_.find(id);
-  if (placed != places_.end()) {
-    const Place& place = *placed->second;
-    const UiRect own = inOwnPixels(place.rect, place.scale);
-    x = std::clamp(x, 0.0f, std::max(0.0f, place.contentWidth - own.width));
-    y = std::clamp(y, 0.0f, std::max(0.0f, place.contentHeight - own.height));
+  if (places_.contains(id)) {
+    const ScrollRoom room = scrollRoom(id);
+    x = std::clamp(x, 0.0f, room.x);
+    y = std::clamp(y, 0.0f, room.y);
   }
   if (x == live.scrollX && y == live.scrollY) return;
   live.scrollX = x;
@@ -542,6 +579,21 @@ void View::pointer(const PointerEvent& event) {
       cancel.y = press_.startY * uiScale_;
       pointer(cancel);
     }
+    // Quick hands land the next finger before the last has lifted. A key
+    // still held then is pressed as if its finger had lifted where it is,
+    // and the new finger takes the controls: neither tap is lost. A finger
+    // that may be scrolling or dragging keeps the controls, as before.
+    const Node* tapped = uiTouch_ ? node(press_.node) : nullptr;
+    const bool tapsKey = tapped != nullptr && tapped->type == kBox &&
+                         press_.scroll == 0 && press_.drag == 0;
+    if (begins && tapsKey && !resting) {
+      PointerEvent lift = event;
+      lift.kind = PointerEvent::Kind::Up;
+      lift.id = *uiTouch_;
+      lift.x = pointerX_ * uiScale_;
+      lift.y = pointerY_ * uiScale_;
+      pointer(lift);
+    }
     if (begins && !uiTouch_) uiTouch_ = event.id;
     if (!uiTouch_ || *uiTouch_ != event.id) return;
     if (ends) uiTouch_.reset();
@@ -614,7 +666,23 @@ void View::pointer(const PointerEvent& event) {
     if (press_.node != 0 || press_.drag != 0 || press_.scroll != 0) {
       const float travelX = x - press_.startX;
       const float travelY = y - press_.startY;
-      if (std::hypot(travelX, travelY) > kDragSlop) press_.moved = true;
+      // A finger in a Scroll sets off only along an axis the Scroll has more
+      // to show on: across a list, it is still a finger on a row.
+      const bool onlyScrolls =
+          press_.touch && press_.scroll != 0 && press_.drag == 0;
+      const ScrollRoom room = scrollRoom(press_.scroll);
+      const bool acrossX = onlyScrolls && room.x == 0;
+      const bool acrossY = onlyScrolls && room.y == 0;
+      const float counted =
+          std::hypot(acrossX ? 0 : travelX, acrossY ? 0 : travelY);
+      if (counted > kDragSlop) press_.moved = true;
+      // The held look follows the pointer off the key and back, and is gone
+      // for good once a scroll or a drag has the pointer.
+      const Node* held = node(press_.node);
+      if (held != nullptr && held->type == kBox) {
+        const bool holds = !press_.givenUp() && pressReaches(press_, x, y);
+        holdPress(press_.node, holds, false);
+      }
       if (press_.drag != 0) {
         const float scale = scaleOf(press_.drag);
         call(press_.drag, "onDrag",
@@ -674,7 +742,11 @@ void View::pointer(const PointerEvent& event) {
       chain.push_back(current);
       const Node* found = node(current);
       const bool isScroll = found != nullptr && found->type == kScroll;
-      if (event.touch && fingerScroll == 0 && isScroll) fingerScroll = current;
+      if (!event.touch || fingerScroll != 0 || !isScroll) continue;
+      // A Scroll that shows all it holds has nothing to scroll: a finger
+      // on it is a finger on its keys, or on the Scroll around it.
+      const ScrollRoom room = scrollRoom(current);
+      if (room.x > 0 || room.y > 0) fingerScroll = current;
     }
     // A finger inside a Scroll may be starting a scroll, so it hovers and
     // focuses only once settleFinger rules that out. The last tap's hover
@@ -744,11 +816,7 @@ void View::pointer(const PointerEvent& event) {
     if (press_.node != 0) {
       const Node* pressed = node(press_.node);
       if (pressed != nullptr && pressed->type == kBox) {
-        live_[press_.node].held = true;
-        paintDirty_ = true;
-        if (flag(*pressed, "onHoldChange")) {
-          call(press_.node, "onHoldChange", Json::array({true, false}));
-        }
+        holdPress(press_.node, true, false);
       }
       if (pressed != nullptr && pressed->type == kField &&
           textProp(*pressed, "kind") == "range") {
@@ -805,27 +873,15 @@ void View::pointer(const PointerEvent& event) {
     }
     const Node* found = node(pressed.node);
     if (found != nullptr && found->type == kBox) {
-      live_[pressed.node].held = false;
-      paintDirty_ = true;
-      const auto placed = places_.find(pressed.node);
-      const float slop = std::max(0.0f, number(*found, "hitSlop", 0));
-      bool inside = false;
-      if (placed != places_.end()) {
-        const UiRect& rect = placed->second->rect;
-        // The box as painted: an animation or a pressed key's travel moves it.
-        const PaintedShift painted = paintedShiftOf(pressed.node);
-        const float atX = x - painted.dx;
-        const float atY = y - painted.dy;
-        inside = atX >= rect.x - slop && atX <= rect.x + rect.width + slop &&
-                 atY >= rect.y - slop && atY <= rect.y + rect.height + slop;
-      }
       const bool interactive =
           !flag(*found, "disabled") && !flag(*found, "passThrough");
+      // Let go where the box still answers the pointer, however far the
+      // pointer wandered on the way: the press, unless a scroll or a drag
+      // took it.
+      const bool reached = pressReaches(pressed, x, y);
       const bool released =
-          !cancelled && interactive && inside && !pressed.moved;
-      if (flag(*found, "onHoldChange")) {
-        call(pressed.node, "onHoldChange", Json::array({false, released}));
-      }
+          !cancelled && interactive && reached && !pressed.givenUp();
+      holdPress(pressed.node, false, released);
       if (released) {
         const std::string feedback = textProp(*found, "feedback");
         if (!feedback.empty() && feedback != "none") {
@@ -835,8 +891,10 @@ void View::pointer(const PointerEvent& event) {
       }
     }
     if (surface_ != 0) {
+      // A press that began on a control and slid off over the surface is no
+      // click on the surface: only its own presses come up on it.
       const bool overCity = overSurface(hitTest(x, y));
-      if (overCity) surfaceEvent("up", event, surface);
+      if (overCity && surfaceDrag_) surfaceEvent("up", event, surface);
       surfaceEvent("upAnywhere", event, surface);
       surfaceDrag_ = false;
     }

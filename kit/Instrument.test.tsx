@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect } from "react";
 import { installPlatform, testPlatform } from "platform";
 import { type PlotCommand, type ScrollOffset, Text } from "bureau/primitives";
 import {
@@ -274,6 +274,52 @@ Deno.test("on a tablet, an instrument given a place counts as no map panel", () 
         </Instrument>
       </>,
       shows("legend open"),
+    ),
+    true,
+  );
+});
+
+/** A legend that says whether it shows the key that opens it. */
+function LegendKey() {
+  const { hasKey } = useMapPanelFold("legend");
+  return <Text>{hasKey ? "legend key" : "no legend key"}</Text>;
+}
+
+/** An instrument that opens on a view pushed on its stack, as the transport
+ * panel growing a line. */
+function InstrumentAtWork() {
+  const { push } = useInstrumentStack<string>();
+  useLayoutEffect(() => push("grow"), [push]);
+  return (
+    <Instrument>
+      <InstrumentHeader heading="Add first station" />
+    </Instrument>
+  );
+}
+
+Deno.test("on a tablet, an instrument at its root keeps the legend's key", () => {
+  assertEquals(
+    drawnOnATablet(
+      <>
+        <LegendKey />
+        <Instrument>
+          <InstrumentHeader heading="Transport" />
+        </Instrument>
+      </>,
+      shows("legend key"),
+    ),
+    true,
+  );
+});
+
+Deno.test("on a tablet, an instrument at work hides the legend's key", () => {
+  assertEquals(
+    drawnOnATablet(
+      <>
+        <LegendKey />
+        <InstrumentAtWork />
+      </>,
+      shows("no legend key"),
     ),
     true,
   );
