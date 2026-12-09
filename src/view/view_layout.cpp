@@ -850,26 +850,27 @@ void View::layoutTree() {
         PlacementSpace childSpace = space;
         float scrollX = 0;
         float scrollY = 0;
+        // The content's extent: the children's farthest edges and the
+        // padding after them. A Scroll scrolls through it; any other box
+        // reports it, for a program fitting what it shows to its room.
+        float right = 0;
+        float bottom = 0;
+        for (const Built& child : built.children) {
+          right = std::max(right, YGNodeLayoutGetLeft(child.yoga) +
+                                      YGNodeLayoutGetWidth(child.yoga) +
+                                      YGNodeLayoutGetMargin(child.yoga,
+                                                            YGEdgeRight));
+          bottom = std::max(bottom, YGNodeLayoutGetTop(child.yoga) +
+                                        YGNodeLayoutGetHeight(child.yoga) +
+                                        YGNodeLayoutGetMargin(child.yoga,
+                                                              YGEdgeBottom));
+        }
+        right += YGNodeLayoutGetPadding(built.yoga, YGEdgeRight);
+        bottom += YGNodeLayoutGetPadding(built.yoga, YGEdgeBottom);
+        placed.contentWidth = right;
+        placed.contentHeight = bottom;
         if (found->type == kScroll) {
           Live& state = live_[built.id];
-          // The content's extent: the children's farthest edges and the
-          // padding after them.
-          float right = 0;
-          float bottom = 0;
-          for (const Built& child : built.children) {
-            right = std::max(right, YGNodeLayoutGetLeft(child.yoga) +
-                                        YGNodeLayoutGetWidth(child.yoga) +
-                                        YGNodeLayoutGetMargin(child.yoga,
-                                                              YGEdgeRight));
-            bottom = std::max(bottom, YGNodeLayoutGetTop(child.yoga) +
-                                          YGNodeLayoutGetHeight(child.yoga) +
-                                          YGNodeLayoutGetMargin(child.yoga,
-                                                                YGEdgeBottom));
-          }
-          right += YGNodeLayoutGetPadding(built.yoga, YGEdgeRight);
-          bottom += YGNodeLayoutGetPadding(built.yoga, YGEdgeBottom);
-          placed.contentWidth = right;
-          placed.contentHeight = bottom;
           const std::string bar = textProp(*found, "scrollbar");
           const std::string axis = textProp(*found, "axis");
           const bool vertical = axis != "horizontal";
@@ -924,13 +925,17 @@ void View::layoutTree() {
           childSpace.scrollport.width -= (paddingLeft + paddingRight) * scale;
           childSpace.scrollport.height -= (paddingTop + paddingBottom) * scale;
         }
+        // A Scroll contains all it scrolls through; any other box only itself.
+        const bool scrolls = found->type == kScroll;
+        const float containingWidth =
+            scrolls ? std::max(width, placed.contentWidth) : width;
+        const float containingHeight =
+            scrolls ? std::max(height, placed.contentHeight) : height;
         childSpace.containing = UiRect{
             left + (paddingLeft - scrollX) * scale,
             top + (paddingTop - scrollY) * scale,
-            (std::max(width, placed.contentWidth) - paddingLeft - paddingRight) *
-                scale,
-            (std::max(height, placed.contentHeight) - paddingTop - paddingBottom) *
-                scale};
+            (containingWidth - paddingLeft - paddingRight) * scale,
+            (containingHeight - paddingTop - paddingBottom) * scale};
         if (const auto design = scaleBelow(*found)) {
           // What it holds lays out alone in its content box, made as much
           // larger as it is drawn smaller.

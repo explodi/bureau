@@ -4107,6 +4107,25 @@ TEST_CASE("the wheel scrolls a Scroll inside a scaled box by the distance it tra
   CHECK(fixture.view.contentExtent(2)["contentHeight"] == 1000);
 }
 
+TEST_CASE("a box reports the content that overflows it") {
+  Fixture fixture;
+  fixture.commit(Stream()
+    .create(1, "bureau-box", {{"direction", "row"}, {"width", 100}, {"height", 20}})
+    .create(2, "bureau-box", {{"width", 80}, {"height", 20}, {"shrink", 0}})
+    .create(3, "bureau-box", {{"width", 80}, {"height", 20}, {"shrink", 0}})
+    .append(1, 2).append(1, 3).append(0, 1));
+  CHECK(fixture.view.contentExtent(1)["contentWidth"] == 160);
+}
+
+TEST_CASE("a box with room to spare reports its own width") {
+  Fixture fixture;
+  fixture.commit(Stream()
+    .create(1, "bureau-box", {{"direction", "row"}, {"width", 100}, {"height", 20}})
+    .create(2, "bureau-box", {{"width", 30}, {"height", 20}})
+    .append(1, 2).append(0, 1));
+  CHECK(fixture.view.contentExtent(1)["contentWidth"] == 100);
+}
+
 TEST_CASE("an SVG picture lays out at its own size and draws at its device pixels") {
   Fixture fixture(2);
   fixture.commit(Stream()

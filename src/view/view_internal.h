@@ -35,8 +35,8 @@ struct View::Place {
   /** UI pixels on the screen per pixel the node lays out in: below 1 inside
    * a box that scales what it holds down (`scaleBelow`). */
   float scale = 1;
-  /** A Scroll's content, from its padding box's corner, unscrolled, in its
-   * own pixels. */
+  /** A box's content, from its padding box's corner, unscrolled, in its
+   * own pixels: what a Scroll scrolls through, and what overflows a box. */
   float contentWidth = 0;
   float contentHeight = 0;
   bool barVertical = false;
