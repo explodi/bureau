@@ -57,6 +57,10 @@ export const MENU_PAD_ACTIONS = {
   menu_tertiary: padButton("menu", "Additional action", [GamepadButton.Y]),
   menu_tab_previous: padButton("menu", "Previous tab", [GamepadButton.LB]),
   menu_tab_next: padButton("menu", "Next tab", [GamepadButton.RB]),
+  menu_keyboard_previous: padButton("menu", "Previous keyboard", [
+    GamepadButton.LT,
+  ]),
+  menu_keyboard_next: padButton("menu", "Next keyboard", [GamepadButton.RT]),
   menu_scroll: padAnalog("menu", "Scroll", [
     GamepadAxis.RIGHT_X,
     GamepadAxis.RIGHT_Y,

@@ -268,7 +268,7 @@ TEST_CASE("a finger presses beside a palm resting on the controls") {
   CHECK(fixture.handled("onPress").front().node == 2);
 }
 
-TEST_CASE("a second finger during a tap leaves the tap its press") {
+TEST_CASE("a second finger landing during a tap presses both keys in turn") {
   Fixture fixture;
   fixture.commit(twoPressableBoxes());
   fixture.view.frame(0);
@@ -277,8 +277,142 @@ TEST_CASE("a second finger during a tap leaves the tap its press") {
   fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 2, 10, 60));
   fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Up, 2, 10, 60));
   fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Up, 1, 10, 10));
+  REQUIRE(fixture.handled("onPress").size() == 2);
+  CHECK(fixture.handled("onPress").front().node == 1);
+  CHECK(fixture.handled("onPress").back().node == 2);
+}
+
+TEST_CASE("the first key is pressed as the second finger lands, not when its own lifts") {
+  Fixture fixture;
+  fixture.commit(twoPressableBoxes());
+  fixture.view.frame(0);
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 10, 10));
+  fixture.view.frame(100);
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 2, 10, 60));
   REQUIRE(fixture.handled("onPress").size() == 1);
   CHECK(fixture.handled("onPress").front().node == 1);
+}
+
+TEST_CASE("a finger that rolls on a key and lifts on it presses it") {
+  Fixture fixture;
+  fixture.commit(pressableBox());
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 10, 10));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Move, 1, 30, 25));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Up, 1, 30, 25));
+  CHECK(fixture.handled("onPress").size() == 1);
+}
+
+TEST_CASE("a mouse that travels on a key and lets go on it presses it") {
+  Fixture fixture;
+  fixture.commit(pressableBox());
+  fixture.view.pointer({bureau::PointerEvent::Kind::Down, 10, 10});
+  fixture.view.pointer({bureau::PointerEvent::Kind::Move, 30, 25});
+  fixture.view.pointer({bureau::PointerEvent::Kind::Up, 30, 25});
+  CHECK(fixture.handled("onPress").size() == 1);
+}
+
+TEST_CASE("a finger lifting 15 points off a key's edge presses it") {
+  Fixture fixture;
+  fixture.commit(pressableBox());
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 20, 20));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Move, 1, 55, 20));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Up, 1, 55, 20));
+  CHECK(fixture.handled("onPress").size() == 1);
+}
+
+TEST_CASE("a finger lifting 40 points off a key's edge presses nothing") {
+  Fixture fixture;
+  fixture.commit(pressableBox());
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 20, 20));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Move, 1, 80, 20));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Up, 1, 80, 20));
+  CHECK(fixture.handled("onPress").empty());
+}
+
+TEST_CASE("a mouse let go 5 points off a key's edge presses nothing") {
+  Fixture fixture;
+  fixture.commit(pressableBox());
+  fixture.view.pointer({bureau::PointerEvent::Kind::Down, 20, 20});
+  fixture.view.pointer({bureau::PointerEvent::Kind::Move, 45, 20});
+  fixture.view.pointer({bureau::PointerEvent::Kind::Up, 45, 20});
+  CHECK(fixture.handled("onPress").empty());
+}
+
+/** A 40-point box at the top-left corner that hears its press and its hold. */
+Stream holdableBox() {
+  return Stream()
+      .create(1, "bureau-box",
+              {{"width", 40}, {"height", 40}, {"onPress", true},
+               {"onHoldChange", true}})
+      .append(0, 1);
+}
+
+TEST_CASE("a key lets go as its finger slides off and takes hold as it comes back") {
+  Fixture fixture;
+  fixture.commit(holdableBox());
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 20, 20));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Move, 1, 100, 20));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Move, 1, 20, 20));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Up, 1, 20, 20));
+  const auto holds = fixture.handled("onHoldChange");
+  REQUIRE(holds.size() == 4);
+  CHECK(holds[0].args == Json::array({true, false}));
+  CHECK(holds[1].args == Json::array({false, false}));
+  CHECK(holds[2].args == Json::array({true, false}));
+  CHECK(holds[3].args == Json::array({false, true}));
+  CHECK(fixture.handled("onPress").size() == 1);
+}
+
+TEST_CASE("a key hears once that the finger that slid off it lifted elsewhere") {
+  Fixture fixture;
+  fixture.commit(holdableBox());
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 20, 20));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Move, 1, 100, 20));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Up, 1, 100, 20));
+  const auto holds = fixture.handled("onHoldChange");
+  REQUIRE(holds.size() == 2);
+  CHECK(holds[1].args == Json::array({false, false}));
+}
+
+TEST_CASE("a finger moving within a key it holds tells its hold nothing more") {
+  Fixture fixture;
+  fixture.commit(holdableBox());
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 10, 10));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Move, 1, 30, 30));
+  CHECK(fixture.handled("onHoldChange").size() == 1);
+}
+
+TEST_CASE("a drag past the slop on a box that hears drags is no press of it") {
+  Fixture fixture;
+  fixture.commit(Stream()
+                     .create(1, "bureau-box",
+                             {{"width", 40}, {"height", 40}, {"onPress", true},
+                              {"onDrag", true}})
+                     .append(0, 1));
+  fixture.view.pointer({bureau::PointerEvent::Kind::Down, 10, 10});
+  fixture.view.pointer({bureau::PointerEvent::Kind::Move, 30, 10});
+  fixture.view.pointer({bureau::PointerEvent::Kind::Up, 30, 10});
+  CHECK(fixture.handled("onPress").empty());
+}
+
+TEST_CASE("a press that slides off a control onto the surface is no click on the surface") {
+  Fixture fixture;
+  fixture.commit(Stream()
+                     .create(1, "bureau-box", {{"direction", "row"}})
+                     .create(2, "bureau-box", {{"width", 200}, {"height", 100}})
+                     .create(3, "bureau-box",
+                             {{"width", 100}, {"height", 100}, {"onPress", true}})
+                     .append(1, 2)
+                     .append(1, 3)
+                     .append(0, 1));
+  fixture.view.setSurface(2);
+  std::vector<std::string> heard;
+  fixture.view.setSurfaceListener(
+      [&](const std::string& kind, const bureau::PointerEvent&) { heard.push_back(kind); });
+  fixture.view.pointer({bureau::PointerEvent::Kind::Down, 250, 50});
+  fixture.view.pointer({bureau::PointerEvent::Kind::Move, 50, 50});
+  fixture.view.pointer({bureau::PointerEvent::Kind::Up, 50, 50});
+  CHECK(heard == std::vector<std::string>{"move", "upAnywhere"});
 }
 
 TEST_CASE("a finger dragging a control keeps it from a second finger") {
@@ -2162,6 +2296,71 @@ TEST_CASE("a click lands on a box where its animation draws it") {
   CHECK(fixture.handled("onPress").size() == 1);
 }
 
+TEST_CASE("a click passes a key inside a box its animation hides") {
+  Fixture fixture;
+  fixture.commit(Stream()
+                     .create(1, "bureau-box",
+                             {{"position", "absolute"},
+                              {"inset", {{"left", 200}, {"top", 0}}},
+                              {"animation", "bureau-dock-away"}})
+                     .create(2, "bureau-box",
+                             {{"width", 100}, {"height", 40}, {"onPress", true}})
+                     .append(1, 2)
+                     .append(0, 1));
+  REQUIRE(fixture.view.frame(0));
+  fixture.view.pointer(pointer(bureau::PointerEvent::Kind::Down, 250, 20));
+  fixture.view.pointer(pointer(bureau::PointerEvent::Kind::Up, 250, 20));
+  CHECK(fixture.handled("onPress").empty());
+}
+
+TEST_CASE("a click reaches the key behind a box its animation hides") {
+  Fixture fixture;
+  const Json place = {{"left", 200}, {"top", 0}};
+  fixture.commit(Stream()
+                     .create(1, "bureau-box",
+                             {{"position", "absolute"},
+                              {"inset", place},
+                              {"width", 100},
+                              {"height", 40},
+                              {"onPress", true}})
+                     .create(2, "bureau-box",
+                             {{"position", "absolute"},
+                              {"inset", place},
+                              {"width", 100},
+                              {"height", 40},
+                              {"onPress", true},
+                              {"animation", "bureau-dock-away"}})
+                     .append(0, 1)
+                     .append(0, 2));
+  REQUIRE(fixture.view.frame(0));
+  fixture.view.pointer(pointer(bureau::PointerEvent::Kind::Down, 250, 20));
+  fixture.view.pointer(pointer(bureau::PointerEvent::Kind::Up, 250, 20));
+  const auto presses = fixture.handled("onPress");
+  REQUIRE(presses.size() == 1);
+  CHECK(presses[0].node == 1);
+}
+
+TEST_CASE("a key takes clicks again once its box's animation shows it") {
+  Fixture fixture;
+  fixture.commit(Stream()
+                     .create(1, "bureau-box",
+                             {{"position", "absolute"},
+                              {"inset", {{"left", 200}, {"top", 0}}},
+                              {"animation", "bureau-dock-away"}})
+                     .create(2, "bureau-box",
+                             {{"width", 100}, {"height", 40}, {"onPress", true}})
+                     .append(1, 2)
+                     .append(0, 1));
+  REQUIRE(fixture.view.frame(0));
+  fixture.commit(Stream().props(1, {{"animation", "bureau-dock-show"}}));
+  REQUIRE(fixture.view.frame(1000));
+  // The slide back is long over.
+  REQUIRE(fixture.view.frame(60000));
+  fixture.view.pointer(pointer(bureau::PointerEvent::Kind::Down, 250, 20));
+  fixture.view.pointer(pointer(bureau::PointerEvent::Kind::Up, 250, 20));
+  CHECK(fixture.handled("onPress").size() == 1);
+}
+
 namespace {
 
 /** A 10 by 10 black box at `left`, that glides for 100 ms. */
@@ -2965,6 +3164,62 @@ TEST_CASE("a finger's small tremble while it lands is still a touch") {
   fixture.view.pointer(finger(bureau::PointerEvent::Kind::Up, 47));
   CHECK(fixture.handled("onHoverChange").size() == 1);
   CHECK(fixture.handled("onPress").size() == 1);
+}
+
+TEST_CASE("a finger that wanders across a row, not along its list, presses the row") {
+  Fixture fixture;
+  fixture.commit(listOfRows());
+  fixture.view.frame(0);
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 30, 50));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Move, 1, 60, 50));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Up, 1, 60, 50));
+  REQUIRE(fixture.handled("onPress").size() == 1);
+  CHECK(fixture.handled("onPress").front().node == 3);
+}
+
+TEST_CASE("a row lets go of its hold the moment its finger sets off along the list") {
+  Fixture fixture;
+  fixture.commit(Stream()
+    .create(1, "bureau-scroll", {{"width", 100}, {"height", 100},
+                                {"direction", "column"}})
+    .create(2, "bureau-box", {{"height", 1000}, {"onPress", true},
+                             {"onHoldChange", true}})
+    .append(1, 2).append(0, 1));
+  fixture.view.frame(0);
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 30, 80));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Move, 1, 30, 60));
+  const auto holds = fixture.handled("onHoldChange");
+  REQUIRE(holds.size() == 2);
+  CHECK(holds[1].args == Json::array({false, false}));
+}
+
+/** A 100-point list that shows the one 40-point row it holds. */
+Stream listThatFits() {
+  return Stream()
+      .create(1, "bureau-scroll", {{"width", 100}, {"height", 100},
+                                   {"direction", "column"}})
+      .create(2, "bureau-box", {{"height", 40}, {"shrink", 0},
+                                {"onHoverChange", true}, {"onPress", true}})
+      .append(1, 2).append(0, 1);
+}
+
+TEST_CASE("a finger travelling on a row of a list with nothing to scroll presses the row") {
+  Fixture fixture;
+  fixture.commit(listThatFits());
+  fixture.view.frame(0);
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 30, 10));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Move, 1, 30, 30));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Up, 1, 30, 30));
+  CHECK(fixture.handled("onPress").size() == 1);
+}
+
+TEST_CASE("a finger landing on a list with nothing to scroll hovers at once") {
+  Fixture fixture;
+  fixture.commit(listThatFits());
+  fixture.view.frame(0);
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 30, 10));
+  REQUIRE(fixture.handled("onHoverChange").size() == 1);
+  CHECK(fixture.handled("onHoverChange").front().args == Json::array({true}));
 }
 
 TEST_CASE("a finger stopping a coasting list taps and hovers nothing") {

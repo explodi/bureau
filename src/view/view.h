@@ -288,8 +288,21 @@ class View {
   bool dispatchKeyChain(int from, const KeyEvent& event);
   void editField(int id, const KeyEvent& event);
   void setFocus(int id, bool visible);
+  /** How far a Scroll's content runs past its window along each axis it
+   * scrolls, in its own pixels: nothing along one where it all fits. */
+  struct ScrollRoom {
+    float x = 0;
+    float y = 0;
+  };
+  ScrollRoom scrollRoom(int id) const;
   int scrollTarget(int from, float dx, float dy) const;
   void scrollTo(int id, float x, float y, bool notify);
+  struct Press;
+  /** The pointer is where the pressed box still answers it: over its face
+   * as painted and its hitSlop, and for a finger within reach of those. */
+  bool pressReaches(const Press& press, float x, float y) const;
+  /** Shows the pressed box held or let go, and tells its onHoldChange. */
+  void holdPress(int id, bool held, bool released);
   void coastScroll(double elapsedMs);
   struct Scrollbar;
   Scrollbar scrollbar(int id, bool horizontal) const;
@@ -353,11 +366,13 @@ class View {
   std::unordered_map<int, std::unique_ptr<Place>> places_;
   /** How far the last paint drew a node from its place (an animation's
    * translation, a pressed box's travel): its clip by its parent's shift,
-   * its box by its own. Hit testing reads it so the pointer meets what it
-   * sees. Unshifted nodes are absent. */
+   * its box by its own; or that it drew none of it (an animation's hidden
+   * frame). Hit testing reads it so the pointer meets what it sees. Nodes
+   * drawn in place are absent. */
   struct PaintedShift {
     float clipDx = 0, clipDy = 0;
     float dx = 0, dy = 0;
+    bool hidden = false;
   };
   std::unordered_map<int, PaintedShift> paintedShifts_;
   PaintedShift paintedShiftOf(int id) const;
@@ -402,8 +417,11 @@ class View {
     int drag = 0;
     float startX = 0;
     float startY = 0;
+    /** The pointer travelled past the slop: for a finger in a Scroll, along
+     * an axis the Scroll has more to show on. */
     bool moved = false;
     bool touch = false;
+    /** The Scroll a finger moves: the innermost under it with more to show. */
     int scroll = 0;
     float scrollStartX = 0;
     float scrollStartY = 0;
@@ -419,6 +437,13 @@ class View {
     bool settled = false;
     /** A finger inside a Scroll that may yet be starting a scroll. */
     bool undecided() const { return touch && scroll != 0 && !moved && !settled; }
+    /** Another gesture took the pointer from the pressed box: a drag a box
+     * hears, or a finger's scroll. Travel alone gives up no press, so a
+     * finger that rolls on a key still presses it. */
+    bool givenUp() const {
+      const bool competing = drag != 0 || (touch && scroll != 0);
+      return moved && competing;
+    }
   } press_;
   struct ScrollCoast {
     int node = 0;

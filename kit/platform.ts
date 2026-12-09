@@ -31,7 +31,8 @@ export interface KitPlatform {
   readonly clipboard: { writeText(value: string): Promise<void> };
   readonly assets: { text(path: string): Promise<string | null> };
   readonly shell: {
-    /** Where the game runs; `platform: "ios"` opens with touch prompts. */
+    /** Where the game runs; `platform: "ios"` or `"tvos"` opens with touch
+     * prompts. */
     readonly identity: { readonly platform: string } | undefined;
     /** A pad in hand from the first frame. */
     readonly isSteamDeck: boolean | undefined;

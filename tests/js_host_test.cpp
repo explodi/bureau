@@ -33,7 +33,7 @@ bureau::js::Host::Options literal_options() {
   bureau::js::Host::Options options;
   options.install = [](facebook::jsi::Runtime& runtime) {
     // The reconciler's platform reads startup directives, and the store's
-    // achievements (none here), when its bundle loads.
+    // achievements and the cloud saves (none here), when its bundle loads.
     facebook::jsi::Object native(runtime);
     native.setProperty(runtime, "startupQuery",
         facebook::jsi::Function::createFromHostFunction(runtime,
@@ -42,14 +42,15 @@ bureau::js::Host::Options literal_options() {
                 const facebook::jsi::Value*, size_t) -> facebook::jsi::Value {
               return facebook::jsi::String::createFromAscii(runtime, "");
             }));
-    native.setProperty(runtime, "storeAchievements",
-        facebook::jsi::Function::createFromHostFunction(runtime,
-            facebook::jsi::PropNameID::forAscii(runtime, "storeAchievements"),
-            0,
-            [](facebook::jsi::Runtime&, const facebook::jsi::Value&,
-                const facebook::jsi::Value*, size_t) -> facebook::jsi::Value {
-              return facebook::jsi::Value::null();
-            }));
+    for (const char* none : {"storeAchievements", "cloudSaves"}) {
+      native.setProperty(runtime, none,
+          facebook::jsi::Function::createFromHostFunction(runtime,
+              facebook::jsi::PropNameID::forAscii(runtime, none), 0,
+              [](facebook::jsi::Runtime&, const facebook::jsi::Value&,
+                  const facebook::jsi::Value*, size_t) -> facebook::jsi::Value {
+                return facebook::jsi::Value::null();
+              }));
+    }
     runtime.global().setProperty(runtime, "__native", std::move(native));
   };
   return options;
