@@ -726,8 +726,11 @@ export const BEVELS = {
     { side: "outer-ring", width: 3, color: "db32-green" },
   ],
   // A notebook's page: the rule every tab is cut against, and a plate's sides.
+  // The rule lies just above the page, as an instrument's frame rings its
+  // paper, so it ends on the page's own top edge, where an open tab's foot
+  // does at every scale.
   "notebook-page": [
-    { side: "top", width: 1, color: "ring" },
+    { side: "drop", x: 0, y: -1, color: "ring" },
     { side: "right", width: 1, color: "mid" },
     { side: "left", width: 1, color: "shade" },
     { side: "bottom", width: 1, color: "mid" },
@@ -1340,8 +1343,9 @@ export const LOOKS = {
   "dock-frame-last": { rest: { surface: "dock-frame-last" } },
   // A group box's etched frame, laid over whatever ground the box sits on.
   groupbox: { rest: { surface: "groupbox" } },
-  // A focused folder tab's dotted ring, four pixels inside the card.
-  "tab-focus-mark": { rest: { ring: -4 } },
+  // A folder tab's dotted ring, four pixels inside the card, worn while the
+  // host shows the tab's focus: the keyboard's or the pad's, never a click's.
+  "tab-focus-mark": { rest: {}, focused: { ring: -4 } },
   // A folder tab: its ring is the mark above, cut to the card.
   tab: { rest: {}, focusRing: "none" },
   // The design catalog's specimens of a key in a state play shows only for a

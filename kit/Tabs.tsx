@@ -22,9 +22,13 @@ import { getFocusedNode, host, type HostNode } from "bureau/host";
  * does. The open tab lies over both of its neighbours, and each card behind it
  * over the one further from it, so only the open tab stands in front.
  *
- * THE PAGE'S RULE, the line along its top, parts the page from every card
- * filed behind it: the strip's foot lies on the rule, the open tab's face
- * covers it and a filed card ends a pixel above it.
+ * THE PAGE'S RULE, the line just above its top edge, parts the page from
+ * every card filed behind it. Every card reaches the strip's foot, which is
+ * the page's top edge: the rule lies over a filed card's foot, and the open
+ * tab alone stands above the page and covers it. The rule and the open
+ * tab's foot end on that one edge, so they meet at every scale: where a
+ * pixel is not a whole number of the screen's, a pixel's overlap can round
+ * to one screen pixel less than the rule is wide.
  *
  * Every tab is a standard control's height, and that whole box takes the
  * pointer. The card filed behind the page is drawn shorter at the box's foot,
@@ -73,8 +77,6 @@ const INTERLOCK = -(SLANT * 2) + 2;
 const TAB_HEIGHT = CONTROL_METRICS.standard.height;
 /** The open tab stands 4px taller than the card filed behind it. */
 const FILED_CARD_DROP = 4;
-/** The page's rule, which a filed card ends above and the open tab covers. */
-const RULE = 1;
 
 const BADGE_TILES = {
   alert: { fill: "fill-alert", ink: "knockout-alert" },
@@ -85,11 +87,17 @@ const BADGE_TILES = {
  * The focus mark of a tab, cut to its card: the dotted rectangle four pixels
  * inside the tab, or the pad's band lining it, shows only inside the slanted
  * ends, which is its top run between the slants and its sides below where
- * they cross the slants.
+ * they cross the slants. It is open at the foot, as the card is, so the open
+ * tab runs into its page unbroken. The host shows it by its one rule for
+ * focus (the tab's look leaves its mark to what the tab holds): a click
+ * shows none, the keyboard and the pad do.
  */
 function TabFocusMark({ height }: { height: number }) {
   const topRunInset = SLANT - 1;
   const sidesFrom = Math.ceil(height * 0.65);
+  // The sides' rectangle reaches past the foot, so its bottom run, the band's
+  // included, falls outside the card.
+  const sidesHeight = height + EFFECTS.padFocus.backing;
   return (
     <>
       <Box
@@ -115,7 +123,7 @@ function TabFocusMark({ height }: { height: number }) {
         <Box
           position="absolute"
           inset={{ top: -sidesFrom, left: 0, right: 0 }}
-          height={height}
+          height={sidesHeight}
           look="tab-focus-mark"
         />
       </Box>
@@ -131,13 +139,6 @@ type TabGround = "face" | "paper";
 
 /** What a filed tab lifts to under the pointer, a step off its ground. */
 const LIFTED: Record<TabGround, Ink> = { face: "face-light", paper: "face" };
-
-/**
- * The strip's bottom margin, which lays its foot on the page's rule. A
- * notebook's page rules its own top row, so the strip hangs over it; an
- * instrument's frame is a ring outside its paper, where the foot already is.
- */
-const FOOT_MARGIN: Record<TabGround, number> = { face: -RULE, paper: 0 };
 
 function TabKey(
   {
@@ -168,9 +169,7 @@ function TabKey(
 ) {
   const setStatus = useStatus();
   const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
   const drop = selected ? 0 : FILED_CARD_DROP;
-  const foot = selected ? 0 : RULE;
   // Card filed behind the page lifts under the pointer; the open tab never
   // changes at all.
   const face: Ink = hovered && !selected ? LIFTED[ground] : ground;
@@ -180,6 +179,10 @@ function TabKey(
       nodeRef={nodeRef}
       id={`${stripId}-${tab.id}`}
       selected={selected}
+      // The open tab alone stands above the page that follows the strip, so
+      // its face covers the page's rule and the rule covers every filed foot.
+      // A sticky box with no inset never moves.
+      position={selected ? "sticky" : undefined}
       // The name is spelled out even without a badge: the bumper glyphs are
       // pictures with names of their own, which would join the tab's.
       focusable
@@ -201,23 +204,18 @@ function TabKey(
         if (hint) setStatus(inside ? hint : "");
       }}
       onFocusChange={(inside) => {
-        setFocused(inside);
         if (hint) setStatus(inside ? hint : "");
       }}
     >
       <Box
         position="absolute"
-        inset={{ top: drop, left: 0, right: 0, bottom: foot }}
+        inset={{ top: drop, left: 0, right: 0, bottom: 0 }}
         slant={SLANT}
         fill={face}
         surface="tab-top"
         passThrough
       >
-        {
-          // Any focus, not only one the keyboard moved: a bumper moves focus
-          // from code, and the tab it lands on must show it.
-          focused && <TabFocusMark height={TAB_HEIGHT - drop - foot} />
-        }
+        <TabFocusMark height={TAB_HEIGHT - drop} />
       </Box>
       {leadingGlyph}
       <Text typeStyle="ui-14-tab-solid" nowrap>{tab.label}</Text>
@@ -343,17 +341,8 @@ export function Tabs<Id extends string>(
   const afterFarthestFirst = after
     .map((tab, index) => key(tab, selectedIndex + 1 + index))
     .reverse();
-  // The strip paints over the page after it, so the open tab covers the
-  // page's rule: a sticky box stands above what follows it, and with no inset
-  // it never moves.
   return (
-    <Box
-      id={id}
-      position="sticky"
-      align="end"
-      shrink={0}
-      margin={[0, 0, FOOT_MARGIN[ground], 0]}
-    >
+    <Box id={id} align="end" shrink={0}>
       {before.map((tab, index) => key(tab, index))}
       {open && (
         <Box direction="row-reverse" align="end" shrink={0}>
@@ -374,9 +363,9 @@ export function Tabs<Id extends string>(
  * form says so: filed card in front of the page it is filed in.
  *
  * The strip sits on a ground one step darker than the page, so the page reads
- * as lifted and the unselected card as behind it. The page's top rule is the
- * line every tab is cut against; the strip hangs a pixel over it, so the open
- * tab's face covers the rule and the card behind it ends above it.
+ * as lifted and the unselected card as behind it. The page's rule, just above
+ * its top edge, is the line every tab is cut against: the open tab's face
+ * covers it and it covers the foot of every card behind.
  */
 export function Notebook<Id extends string>(
   { id, tabs, activeId, onSelect, children }:

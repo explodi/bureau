@@ -359,7 +359,6 @@ Deno.test("Bureau tokens add no second name for a value", () => {
   ]);
   assertEquals(sameValues(LOOKS), [
     ["segment-track", "well"],
-    ["pad-cursor", "tab-focus-mark"],
   ]);
 });
 

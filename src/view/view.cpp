@@ -452,7 +452,14 @@ View::BoxState View::stateOf(int id) const {
   state.hover = !state.disabled &&
                 std::find(hoverChain_.begin(), hoverChain_.end(), id) !=
                     hoverChain_.end();
-  state.focused = focusMarkOf(id) != FocusMark::None;
+  // A box that leaves its focus mark to what it holds (a folder tab) lends
+  // them its focused state on its own mark's rule: shown for the keyboard
+  // and the pad, never for a click.
+  const bool heldMarkShown = focused_ != 0 && focused_ != id &&
+                             focusMarkOf(focused_) != FocusMark::None &&
+                             leavesFocusToContent(focused_) &&
+                             contains(focused_, id);
+  state.focused = focusMarkOf(id) != FocusMark::None || heldMarkShown;
   state.focusWithin = focused_ != 0 && contains(id, focused_);
   return state;
 }
@@ -462,6 +469,14 @@ View::FocusMark View::focusMarkOf(int id) const {
   if (!hasFocus) return FocusMark::None;
   if (gamepadConnected_) return FocusMark::Band;
   return focusVisible_ ? FocusMark::Dotted : FocusMark::None;
+}
+
+bool View::leavesFocusToContent(int id) const {
+  const Node* found = node(id);
+  if (found == nullptr) return false;
+  const std::string name = textProp(*found, "look");
+  const style::Look* look = name.empty() ? nullptr : tokens_.look(name);
+  return look != nullptr && look->focusRingNone;
 }
 
 namespace {
