@@ -25,6 +25,7 @@ import { holdsOnlyIcons } from "./icon_only.ts";
 import { Glyph } from "./Glyph.tsx";
 import { KeyStripContext } from "./key_strip.ts";
 import { InstrumentPlace } from "./instrument_place.ts";
+import { MAP_PANELS_AT_EDGE, MapPanelTop } from "./map_panel_fold.ts";
 import { TabbedGround } from "./window_ground.ts";
 import { DeadGroup } from "./dead_group.ts";
 import { useOptionalHintActions } from "./hint_context.tsx";
@@ -1500,6 +1501,7 @@ export const Panel = React.forwardRef<
     children?: React.ReactNode;
   }
 >(function Panel({ chrome, legend, layout, children, ...access }, ref) {
+  const top = useContext(MapPanelTop);
   const panel = (
     <Box
       {...access}
@@ -1518,7 +1520,7 @@ export const Panel = React.forwardRef<
   if (!legend) return panel;
   return (
     <Layer
-      anchor={{ kind: "screen", top: 60, left: 10 }}
+      anchor={{ kind: "screen", top, left: MAP_PANELS_AT_EDGE }}
       stacking="hud"
       passThrough
     >

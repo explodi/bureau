@@ -58,22 +58,26 @@ import { Button, type Tone } from "./Bureau.tsx";
 import { Mark } from "./Mark.tsx";
 import { GlitchText } from "./GlitchText.tsx";
 import { INSTRUMENT_PAD_PRIORITY } from "./instrument_pad.ts";
-import { useMapPanelFold } from "./map_panel_fold.ts";
+import {
+  MAP_PANELS_AT_EDGE,
+  MapPanelTop,
+  useMapPanelFold,
+} from "./map_panel_fold.ts";
 import { InstrumentPlace } from "./instrument_place.ts";
 import type { ViewMemory } from "./instrument_stack.ts";
 import { useNodeHint } from "./useNodeHint.ts";
 import { INSTRUMENT_FOOTER_HEIGHT, WIDGET_WIDTH } from "./tokens.ts";
 
-const PANEL_TOP = 60;
-const PANEL_RIGHT = 10;
+const PANEL_RIGHT = MAP_PANELS_AT_EDGE;
 /** How much of the screen's right edge an instrument covers, in UI points:
  * the city framed beside it stays left of this. */
 export const INSTRUMENT_RIGHT_INSET = WIDGET_WIDTH + PANEL_RIGHT;
 /** The room the bottom controls keep: an xlarge HUD key (56), its margin
  * (8) and a group's gap (12). */
 const PANEL_BOTTOM = 56 + 8 + 12;
-/** The top-right corner every map view's instrument shares. */
-const MAP_CORNER = { top: PANEL_TOP, right: PANEL_RIGHT, bottom: PANEL_BOTTOM };
+/** The top-right corner every map view's instrument shares, at the map
+ *  panels' top (MapPanelTop). */
+const MAP_CORNER = { right: PANEL_RIGHT, bottom: PANEL_BOTTOM };
 
 /** A list body's height, about twelve rows: a long list scrolls in it
  *  instead of running the panel down the screen. */
@@ -118,6 +122,7 @@ export function Instrument(
 ) {
   const isMapPanel = !inline && !anchor;
   const { folded, unfold } = useMapPanelFold("instrument", isMapPanel);
+  const top = useContext(MapPanelTop);
   const [headerHeight, setHeaderHeight] = useState<number>(
     HEADER_HEIGHT.compact,
   );
@@ -150,7 +155,7 @@ export function Instrument(
     <Layer
       stacking="instrument"
       pinned
-      anchor={{ kind: "screen", ...(anchor ?? MAP_CORNER) }}
+      anchor={{ kind: "screen", ...(anchor ?? { ...MAP_CORNER, top }) }}
       passThrough
     >
       {shell}

@@ -7,8 +7,22 @@
  * pushed on its stack, holds the screen: it stands open, and the legend folds
  * with no key, which would fold the instrument mid-task.
  */
-import { useCallback, useLayoutEffect, useSyncExternalStore } from "react";
+import {
+  createContext,
+  useCallback,
+  useLayoutEffect,
+  useSyncExternalStore,
+} from "react";
 import { platform } from "platform";
+
+/** Where the map's panels stand below a program's top bar, in UI points. */
+export const MAP_PANELS_BELOW_BAR = 60;
+/** Where they stand with no bar above them: as far from the top edge as from
+ *  the side. */
+export const MAP_PANELS_AT_EDGE = 10;
+/** How far below the screen's top edge the map's panels stand: the legend,
+ *  its folded key and the instruments. */
+export const MapPanelTop = createContext(MAP_PANELS_BELOW_BAR);
 
 export type MapPanel = "legend" | "instrument";
 

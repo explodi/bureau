@@ -15,7 +15,7 @@ import {
   InstrumentScoreHeader,
 } from "./Instrument.tsx";
 import { ListRow } from "./List.tsx";
-import { useMapPanelFold } from "./map_panel_fold.ts";
+import { MapPanelTop, useMapPanelFold } from "./map_panel_fold.ts";
 import { useInstrumentStack } from "./instrument_stack.ts";
 
 /** Renders one element, reads what it drew, then clears it away. */
@@ -209,6 +209,20 @@ Deno.test("an instrument with no place stands in the map views' corner", () => {
       layerAnchor,
     ),
     { kind: "screen", top: 60, right: 10, bottom: 76 },
+  );
+});
+
+Deno.test("with no bar above the map, an instrument rises to its top", () => {
+  assertEquals(
+    drawn(
+      <MapPanelTop.Provider value={10}>
+        <Instrument>
+          <InstrumentHeader heading="Police" />
+        </Instrument>
+      </MapPanelTop.Provider>,
+      layerAnchor,
+    ),
+    { kind: "screen", top: 10, right: 10, bottom: 76 },
   );
 });
 

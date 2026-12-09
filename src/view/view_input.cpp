@@ -298,7 +298,8 @@ void View::setFocus(int id, bool visible) {
 View::ScrollRoom View::scrollRoom(int id) const {
   const Node* found = node(id);
   const auto placed = places_.find(id);
-  if (found == nullptr || placed == places_.end()) return {};
+  if (found == nullptr || found->type != kScroll) return {};
+  if (placed == places_.end()) return {};
   const Place& place = *placed->second;
   const std::string axis = textProp(*found, "axis");
   const bool vertical = axis != "horizontal";

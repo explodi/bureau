@@ -232,17 +232,14 @@ Json View::contentExtent(int id) {
                 {"contentHeight", 0}};
   }
   const Place& place = *placed->second;
-  const Node* found = node(id);
-  const bool scroll = found != nullptr && found->type == kScroll;
   const float bar = tokens_.effects().scrollbar;
   const UiRect own = inOwnPixels(place.rect, place.scale);
   const float width = own.width - (place.barVertical ? bar : 0);
   const float height = own.height - (place.barHorizontal ? bar : 0);
   return Json{{"width", width},
               {"height", height},
-              {"contentWidth", scroll ? std::max(width, place.contentWidth) : width},
-              {"contentHeight",
-               scroll ? std::max(height, place.contentHeight) : height}};
+              {"contentWidth", std::max(width, place.contentWidth)},
+              {"contentHeight", std::max(height, place.contentHeight)}};
 }
 
 void View::placeLayer(int id, float x, float y) {
