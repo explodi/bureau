@@ -1,0 +1,26 @@
+/** The library's sections, in the order the page shows them. */
+import type { SpecimenGroup } from "./specimen.ts";
+import { WINDOWS } from "./windows.tsx";
+import { CONTROLS } from "./controls.tsx";
+import { DATA } from "./data.tsx";
+import { METERS } from "./meters.tsx";
+import { INSTRUMENTS } from "./instruments.tsx";
+import { INPUT } from "./input.tsx";
+import { SHOWCASE } from "./showcase.tsx";
+
+export { SHOWCASE };
+
+export const GROUPS: SpecimenGroup[] = [
+  WINDOWS,
+  CONTROLS,
+  DATA,
+  METERS,
+  INSTRUMENTS,
+  INPUT,
+];
+
+/** Every picture the website shows: the library's, then the other pages'. */
+export const EVERY_SPECIMEN = [
+  ...GROUPS.flatMap((group) => group.specimens),
+  ...SHOWCASE.specimens,
+];

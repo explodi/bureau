@@ -1,0 +1,131 @@
+/**
+ * The frame around every page of the website: the document, the menu bar
+ * along its top and the footer. Links are relative, so the site works at any
+ * address; only 404.html, served at any address, carries a `<base>`.
+ */
+import * as posix from "@std/path/posix";
+import { type Html, html, type Part } from "./html.ts";
+
+export const REPOSITORY = Deno.env.get("SITE_REPOSITORY_URL") ??
+  "https://github.com/explodi/bureau";
+
+export type Section = "home" | "library" | "foundations" | "docs" | "none";
+
+export interface Page {
+  /** Its path in the built site, such as `docs/integrating.html`. */
+  path: string;
+  title: string;
+  description: string;
+  section: Section;
+  body: Html;
+  /** Scripts the page runs, as paths in the built site. */
+  scripts?: string[];
+  /** A `<base href>`, for a page served at any address. */
+  base?: string;
+}
+
+/** `to`, a path in the built site, as seen from the page at `from`. */
+export function href(from: string, to: string): string {
+  const [path, fragment] = to.split("#") as [string, string | undefined];
+  let relative = path === ""
+    ? ""
+    : posix.relative(posix.dirname(from), path) || posix.basename(path);
+  if (relative.endsWith("index.html") && relative !== "index.html") {
+    relative = relative.slice(0, -"index.html".length);
+  }
+  return fragment === undefined ? relative : `${relative}#${fragment}`;
+}
+
+const NAVIGATION: { section: Section; label: string; path: string }[] = [
+  { section: "library", label: "Library", path: "library.html" },
+  { section: "foundations", label: "Foundations", path: "foundations.html" },
+  { section: "docs", label: "Guide", path: "docs/integrating.html" },
+];
+
+function menuBar(page: Page): Html {
+  return html`
+    <header class="menubar">
+      <nav class="menubar-row" aria-label="Site">
+        <a class="wordmark" href="${href(
+          page.path,
+          "index.html",
+        )}" ${page.section === "home"
+          ? html`
+            aria-current="page"
+          `
+          : ""}>Bureau</a>
+        <ul class="menubar-links">
+          ${NAVIGATION.map((item) =>
+            html`<li><a href="${href(page.path, item.path)}"${
+              item.section === page.section
+                ? html`
+                  aria-current="page"
+                `
+                : ""
+            }>${item.label}</a></li>`
+          )}
+          <li><a href="${REPOSITORY}">GitHub</a></li>
+        </ul>
+      </nav>
+    </header>
+  `;
+}
+
+function footer(page: Page): Html {
+  return html`<footer class="footer">
+  <div class="footer-row">
+    <p>
+      Bureau is MIT licensed. It is the UI technology of
+      <a href="https://microlandia.city">Microlandia</a>.
+    </p>
+    <p>
+      Every picture of the kit on this site was drawn by Bureau through its
+      Metal backend, from the TSX shown beside it.
+      Type: Jersey 25, Bold Pixels by YukiPixels (CC BY-SA 4.0), IBM Plex Serif
+      and Diffusion, all shipped in
+      <a href="${REPOSITORY}/tree/main/assets/fonts">assets/fonts</a>;
+      see <a href="${REPOSITORY}/blob/main/THIRD_PARTY_NOTICES.md">the notices</a>.
+    </p>
+    <ul class="footer-links">
+      <li><a href="${href(page.path, "index.html")}">Home</a></li>
+      <li><a href="${href(page.path, "library.html")}">Library</a></li>
+      <li><a href="${href(page.path, "foundations.html")}">Foundations</a></li>
+      <li><a href="${href(page.path, "docs/integrating.html")}">Guide</a></li>
+      <li><a href="${REPOSITORY}">Source</a></li>
+    </ul>
+  </div>
+</footer>`;
+}
+
+export function documentOf(page: Page): string {
+  const scripts: Part = (page.scripts ?? []).map((script) =>
+    html`<script src="${href(page.path, script)}" defer></script>`
+  );
+  return `<!doctype html>\n` + html`
+    <html lang="en">
+      <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    ${page.base ? html`<base href="${page.base}">` : ""}
+    <title>${page.title}</title>
+    <meta name="description" content="${page.description}">
+    <meta property="og:title" content="${page.title}">
+    <meta property="og:description" content="${page.description}">
+    <link rel="icon" type="image/svg+xml" href="${href(
+      page.path,
+      "favicon.svg",
+    )}">
+    <link rel="stylesheet" href="${href(page.path, "style.css")}">
+    ${scripts}
+      </head>
+      <body class="page-${page.section}">
+    <a class="skip" href="#main">Skip to the content</a>
+    ${menuBar(page)}
+    <main id="main">
+    ${page.body}
+    </main>
+    ${footer(page)}
+      </body>
+    </html>
+  `.value;
+}

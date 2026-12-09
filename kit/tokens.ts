@@ -3837,7 +3837,7 @@ export const ANIMATIONS = {
     tempo: "fill",
     easing: "linear",
     fill: "forwards",
-    frames: [{ at: [100], scaleX: 1 }],
+    frames: [{ at: [0], scaleX: 0 }, { at: [100], scaleX: 1 }],
   },
   "bureau-keycap-blink": {
     cycleMs: 480,

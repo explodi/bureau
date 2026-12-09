@@ -32,7 +32,9 @@
     "bundle": "deno run -A tools/bundle.ts",
     "bundle:tests": "deno task bundle tests/bundles/literal_entry.tsx bundles/literal && deno task bundle tests/bundles/closure_entry.tsx bundles/closure && deno task bundle tests/bundles/unicode_entry.tsx bundles/unicode && deno task bundle tests/bundles/hello_entry.tsx bundles/hello",
     "tokens": "deno run --allow-read --allow-write tools/tokens.ts",
-    "check": "deno check kit tools tests/bundles",
+    "check": "deno check kit tools tests/bundles site",
+    "site:pictures": "deno run -A site/pictures.ts",
+    "site": "deno run --allow-read --allow-write --allow-env site/build.ts",
     "test": "deno test --allow-all --no-check --sanitize-ops --sanitize-resources kit tools"
   },
   "lint": {

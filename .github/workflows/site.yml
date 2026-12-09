@@ -1,0 +1,124 @@
+# The website: Bureau draws the pictures of its own kit on a Mac (Metal), then
+# the pages are built around them and published to GitHub Pages. The
+# repository's Pages settings must use "GitHub Actions" as the source.
+#
+# A pull request that touches the site, the kit or the docs builds it all and
+# publishes nothing, so a change that would break a picture shows before it is
+# merged. Only main is published, whatever starts the run.
+name: Website
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "site/**"
+      - "kit/**"
+      - "docs/**"
+      - "src/**"
+      - "include/**"
+      - "assets/**"
+      - "tools/**"
+      - "CMakeLists.txt"
+      - "deno.json"
+      - "deno.lock"
+      - "package.json"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push waits instead of cancelling one in progress.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pictures:
+    name: Draw the pictures
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.6
+
+      - name: Dependencies
+        run: |
+          brew install ninja
+          deno install --frozen
+
+      - name: Keep the pinned Hermes between runs
+        uses: actions/cache@v4
+        with:
+          path: third_party/hermes
+          key: hermes-${{ runner.os }}-${{ hashFiles('third_party/hermes.pin.json') }}
+
+      - name: Hermes
+        run: deno task hermes
+
+      - name: Pictures
+        run: deno task site:pictures
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: build/site/pictures
+          if-no-files-found: error
+
+  build:
+    name: Build the website
+    needs: pictures
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.6
+
+      - run: deno install --frozen
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: pictures
+          path: pictures
+
+      - id: pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+
+      - name: Pages
+        run: deno task site
+        env:
+          SITE_PICTURES: pictures
+          # The path the site is served under, such as /bureau, for 404.html.
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -6,3 +6,4 @@
 /compile_commands.json
 node_modules
 .DS_Store
+/site/dist/
