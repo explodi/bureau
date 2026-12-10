@@ -17,12 +17,11 @@ const LEDGERS = [
   { id: "loans", label: "Loans" },
 ];
 
-function drawnStrip(ground?: "face" | "paper") {
+function drawnStrip() {
   const root = createNativeRoot(() => {});
   root.renderSync(
     <Tabs
       id="sheets"
-      ground={ground}
       tabs={SHEETS}
       activeId="general"
       onSelect={() => {}}
@@ -75,22 +74,28 @@ Deno.test("a filed tab's card stands 4px lower than the open one's", () => {
   );
 });
 
-Deno.test("a filed tab's card ends a pixel above the strip's foot, where the page's rule is, and the open one reaches it", () => {
+Deno.test("every tab's card reaches the strip's foot, where the page's rule lies", () => {
   const cards = drawnStrip().filter((node) => node.props.slant !== undefined);
   assertEquals(
     cards.map((card) => (card.props.inset as { bottom: number }).bottom),
-    [1, 0],
+    [0, 0],
   );
 });
 
-Deno.test("a strip in a notebook hangs a pixel over its page, whose top row is the rule", () => {
-  const strip = drawnStrip("face").find((node) => node.props.id === "sheets");
-  assertEquals(strip?.props.margin, [0, 0, -1, 0]);
+Deno.test("the open tab alone stands above the page, over its rule", () => {
+  const standing = drawnStrip().filter((node) =>
+    node.props.position === "sticky"
+  );
+  assertEquals(standing.map((node) => node.props.id), ["sheets-general"]);
 });
 
-Deno.test("a strip on an instrument's paper stands on its frame, which rings the paper from outside", () => {
-  const strip = drawnStrip("paper").find((node) => node.props.id === "sheets");
-  assertEquals(strip?.props.margin, [0, 0, 0, 0]);
+// The host shows a mark by its one rule for focus: a click's shows none.
+Deno.test("both tabs hold their marks with neither focused, for the host to show", () => {
+  const marks = drawnStrip().filter((node) =>
+    node.props.look === "tab-focus-mark"
+  );
+  // Each mark is two pieces: its top run and its sides.
+  assertEquals(marks.length, 4);
 });
 
 Deno.test("the tabs after the open one paint last one first, so each lies over the one further off", () => {

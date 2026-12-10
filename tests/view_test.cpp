@@ -1426,6 +1426,84 @@ TEST_CASE("a look's ring is dotted, and the pad's band while a pad is connected"
   CHECK(band.x1 == 35);
 }
 
+/** A folder tab holding its focus mark: the tab leaves its focus to it. */
+Stream tabHoldingItsMark() {
+  return Stream()
+      .create(1, "bureau-box", {{"padding", 10}})
+      .create(2, "bureau-box",
+              {{"look", "tab"}, {"focusable", true}, {"onPress", true}})
+      .create(3, "bureau-box",
+              {{"look", "tab-focus-mark"}, {"width", 100}, {"height", 33},
+               {"passThrough", true}})
+      .append(2, 3)
+      .append(1, 2)
+      .append(0, 1);
+}
+
+TEST_CASE("a tab a click focuses shows no mark") {
+  Fixture fixture;
+  fixture.commit(tabHoldingItsMark());
+  fixture.view.pointer(pointer(bureau::PointerEvent::Kind::Down, 50, 25));
+  fixture.view.pointer(pointer(bureau::PointerEvent::Kind::Up, 50, 25));
+  REQUIRE(fixture.view.focused() == 2);
+  REQUIRE(fixture.view.frame(0));
+  CHECK(fixture.view.displayList()->quads.empty());
+}
+
+TEST_CASE("a tab the keyboard focuses shows the dotted ring it holds") {
+  Fixture fixture;
+  fixture.commit(tabHoldingItsMark());
+  fixture.view.focus(2, true);
+  REQUIRE(fixture.view.frame(0));
+  // The mark spans 10 to 110 and 10 to 43: its ring runs 3 to 4 inside.
+  const Extent dotted = extentOf(*fixture.view.displayList(), 0, 0, 0);
+  CHECK(dotted.x0 == 13);
+  CHECK(dotted.y0 == 13);
+  CHECK(dotted.x1 == 107);
+  CHECK(dotted.y1 == 40);
+}
+
+TEST_CASE("a tab focused while a pad is connected shows the band it holds") {
+  Fixture fixture;
+  fixture.commit(tabHoldingItsMark());
+  fixture.view.setGamepadConnected(true);
+  fixture.view.focus(2, true);
+  REQUIRE(fixture.view.frame(0));
+  const Extent band = bandOf(*fixture.view.displayList());
+  CHECK(band.x0 == 11);
+  CHECK(band.y0 == 11);
+  CHECK(band.x1 == 109);
+  CHECK(band.y1 == 42);
+}
+
+TEST_CASE("an open tab's foot covers a notebook page's rule at a fractional scale") {
+  Fixture fixture(2.5f);
+  // The page's top edge, 33 points down, falls on a half device pixel.
+  fixture.commit(Stream()
+                     .create(1, "bureau-box", {{"direction", "column"}, {"width", 200}})
+                     .create(2, "bureau-box", {{"height", 33}, {"shrink", 0}})
+                     .create(3, "bureau-box",
+                             {{"position", "sticky"}, {"width", 100},
+                              {"height", 33}, {"slant", 10}, {"fill", "face"},
+                              {"surface", "tab-top"}})
+                     .create(4, "bureau-box",
+                             {{"height", 50}, {"shrink", 0}, {"fill", "face"},
+                              {"surface", "notebook-page"}})
+                     .append(2, 3)
+                     .append(1, 2)
+                     .append(1, 4)
+                     .append(0, 1));
+  REQUIRE(fixture.view.frame(0));
+  const auto& quads = fixture.view.displayList()->quads;
+  REQUIRE(quads.size() > 1);
+  const auto& rule = quads.front();
+  const auto& tab = quads.back();
+  CHECK(rule.y0 == 80);
+  CHECK(rule.y1 == 83);
+  CHECK(tab.mode == bureau::QuadMode::Picture);
+  CHECK(tab.y1 == 83);
+}
+
 TEST_CASE("Enter presses the focused key; Space presses as it comes up") {
   Fixture fixture;
   fixture.commit(Stream()

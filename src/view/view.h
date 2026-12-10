@@ -251,6 +251,9 @@ class View {
    * or the pad's band. */
   enum class FocusMark { None, Dotted, Band };
   FocusMark focusMarkOf(int id) const;
+  /** Whether the box's look leaves its focus mark to what it holds: a
+   * window draws none, a folder tab draws its own cut to its card. */
+  bool leavesFocusToContent(int id) const;
 
   // Layout (view_layout.cpp).
   void ensureLayout();

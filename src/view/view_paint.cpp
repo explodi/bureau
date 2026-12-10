@@ -729,10 +729,9 @@ void View::paintFocusMark(int id, const UiRect& rect, PaintState& state) {
   const style::LookState worn = lookStateOf(id);
 
   FocusMark mark = focusMarkOf(id);
-  const bool leftToContent = look != nullptr && look->focusRingNone;
   // A look with a focused state of its own needs no dotted ring besides.
   const bool markedByLook = look != nullptr && look->focused.has_value();
-  if (leftToContent) mark = FocusMark::None;
+  if (leavesFocusToContent(id)) mark = FocusMark::None;
   if (mark == FocusMark::Dotted && markedByLook) mark = FocusMark::None;
   float offset = tokens_.effects().focusOffset;
   std::optional<style::Color> ink;
