@@ -1476,6 +1476,18 @@ TEST_CASE("a tab focused while a pad is connected shows the band it holds") {
   CHECK(band.y1 == 42);
 }
 
+TEST_CASE("a pad's mark leaves with the pad, and the focus stays") {
+  Fixture fixture;
+  fixture.commit(tabHoldingItsMark());
+  fixture.view.setGamepadConnected(true);
+  fixture.view.focus(2, true);
+  REQUIRE(fixture.view.frame(0));
+  fixture.view.setGamepadConnected(false);
+  REQUIRE(fixture.view.frame(16));
+  CHECK(fixture.view.focused() == 2);
+  CHECK(fixture.view.displayList()->quads.empty());
+}
+
 TEST_CASE("an open tab's foot covers a notebook page's rule at a fractional scale") {
   Fixture fixture(2.5f);
   // The page's top edge, 33 points down, falls on a half device pixel.
