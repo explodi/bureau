@@ -627,6 +627,18 @@
       "y": 684
     },
     {
+      "recipe": "open-tab-on-face",
+      "scheme": "light",
+      "x": 60,
+      "y": 1412
+    },
+    {
+      "recipe": "open-tab-on-paper",
+      "scheme": "light",
+      "x": 112,
+      "y": 1412
+    },
+    {
       "recipe": "raised",
       "scheme": "dark",
       "x": 268,
@@ -1248,6 +1260,18 @@
       "recipe": "notebook-page",
       "scheme": "dark",
       "x": 8,
+      "y": 1412
+    },
+    {
+      "recipe": "open-tab-on-face",
+      "scheme": "dark",
+      "x": 164,
+      "y": 1412
+    },
+    {
+      "recipe": "open-tab-on-paper",
+      "scheme": "dark",
+      "x": 216,
       "y": 1412
     }
   ]

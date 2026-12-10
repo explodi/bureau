@@ -721,6 +721,17 @@ export const BEVELS = {
   // A folder tab's run between its slanted ends: the edge along its top, in
   // the line every frame is drawn with, which is black on both chromes.
   "tab-top": [{ side: "top", width: 1, color: "ring" }],
+  // The open tab's, with one line of its face below its foot: the open tab
+  // stands above its page, so this covers a line the page holds against its
+  // top edge (a sheet's sunk edge), a line's width at every scale.
+  "open-tab-on-face": [
+    { side: "top", width: 1, color: "ring" },
+    { side: "drop", x: 0, y: 1, color: "face" },
+  ],
+  "open-tab-on-paper": [
+    { side: "top", width: 1, color: "ring" },
+    { side: "drop", x: 0, y: 1, color: "paper" },
+  ],
   // The catalog's counter-example: a focus ring from some other system.
   "demo-foreign-ring": [
     { side: "outer-ring", width: 3, color: "db32-green" },
