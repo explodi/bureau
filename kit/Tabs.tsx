@@ -28,7 +28,9 @@ import { getFocusedNode, host, type HostNode } from "bureau/host";
  * tab alone stands above the page and covers it. The rule and the open
  * tab's foot end on that one edge, so they meet at every scale: where a
  * pixel is not a whole number of the screen's, a pixel's overlap can round
- * to one screen pixel less than the rule is wide.
+ * to one screen pixel less than the rule is wide. For the same reason the
+ * open tab lays one line of its face below its foot, not a pixel: it covers
+ * a line the page holds against its top edge, as a sheet's sunk edge.
  *
  * Every tab is a standard control's height, and that whole box takes the
  * pointer. The card filed behind the page is drawn shorter at the box's foot,
@@ -37,7 +39,7 @@ import { getFocusedNode, host, type HostNode } from "bureau/host";
  */
 import React, { useRef, useState } from "react";
 import { Box, type Ink, type KeyEvent, Text } from "bureau/primitives";
-import { CONTROL_METRICS, EFFECTS } from "./tokens.ts";
+import { CONTROL_METRICS, EFFECTS, type Recipe } from "./tokens.ts";
 import {
   GamepadPriority,
   useGamepadFrame,
@@ -71,7 +73,7 @@ type TabsProps<Id extends string> = {
   onSelect: (id: Id) => void;
 };
 
-/** The tab's slant, and how far each tab is pulled over the one before. */
+/** The tab's slant, and how far each tab's row is pulled over the tab before. */
 const SLANT = 10;
 const INTERLOCK = -(SLANT * 2) + 2;
 const TAB_HEIGHT = CONTROL_METRICS.standard.height;
@@ -139,6 +141,11 @@ type TabGround = "face" | "paper";
 
 /** What a filed tab lifts to under the pointer, a step off its ground. */
 const LIFTED: Record<TabGround, Ink> = { face: "face-light", paper: "face" };
+/** The open tab's edge, with a line of its ground below its foot. */
+const OPEN_TOP: Record<TabGround, Recipe> = {
+  face: "open-tab-on-face",
+  paper: "open-tab-on-paper",
+};
 
 function TabKey(
   {
@@ -147,7 +154,6 @@ function TabKey(
     ground,
     selected,
     tabStop,
-    interlocks,
     leadingGlyph,
     trailingGlyph,
     nodeRef,
@@ -159,7 +165,6 @@ function TabKey(
     ground: TabGround;
     selected: boolean;
     tabStop: boolean;
-    interlocks: boolean;
     leadingGlyph?: React.ReactNode;
     trailingGlyph?: React.ReactNode;
     nodeRef: (node: HostNode | null) => void;
@@ -196,7 +201,6 @@ function TabKey(
       minWidth={36}
       shrink={0}
       padding={[drop, SLANT + 14, 0, SLANT + 14]}
-      margin={interlocks ? [0, 0, 0, INTERLOCK] : 0}
       onPress={onPress}
       onKey={onKey}
       onHoverChange={(inside) => {
@@ -212,7 +216,7 @@ function TabKey(
         inset={{ top: drop, left: 0, right: 0, bottom: 0 }}
         slant={SLANT}
         fill={face}
-        surface="tab-top"
+        surface={selected ? OPEN_TOP[ground] : "tab-top"}
         passThrough
       >
         <TabFocusMark height={TAB_HEIGHT - drop} />
@@ -315,7 +319,6 @@ export function Tabs<Id extends string>(
       ground={ground}
       selected={tab.id === activeId}
       tabStop={index === rovingIndex}
-      interlocks={index > 0}
       leadingGlyph={showBumperGlyphs && index === 0 && (
         <InputPrompt action="menu_tab_previous" />
       )}
@@ -332,24 +335,32 @@ export function Tabs<Id extends string>(
   );
 
   // Boxes paint in the order they come, and a card lies over the one further
-  // from the open tab. So the tabs after the open one come last one first and
-  // the open tab after them, in a row laid from the right: the strip reads
-  // left to right while the open tab paints last.
-  const before = selectedIndex < 0 ? tabs : tabs.slice(0, selectedIndex);
-  const open = selectedIndex < 0 ? undefined : tabs[selectedIndex];
-  const after = selectedIndex < 0 ? [] : tabs.slice(selectedIndex + 1);
-  const afterFarthestFirst = after
-    .map((tab, index) => key(tab, selectedIndex + 1 + index))
-    .reverse();
+  // from the open tab. So each tab shares a row with the tabs after it: before
+  // the open tab it comes first and they paint over it; from the open tab on
+  // it comes last, in a row laid from the right, and paints over them. Opening
+  // another tab only turns rows round, so every tab keeps its node, and the
+  // focus a key or a click just gave it.
+  const rowFrom = (index: number): React.ReactNode => {
+    const tab = tabs[index];
+    if (tab === undefined) return null;
+    const liesUnderTheRest = selectedIndex < 0 || index < selectedIndex;
+    const card = key(tab, index);
+    const rest = rowFrom(index + 1);
+    return (
+      <Box
+        key="row"
+        direction={liesUnderTheRest ? "row" : "row-reverse"}
+        align="end"
+        shrink={0}
+        margin={index > 0 ? [0, 0, 0, INTERLOCK] : 0}
+      >
+        {liesUnderTheRest ? [card, rest] : [rest, card]}
+      </Box>
+    );
+  };
   return (
     <Box id={id} align="end" shrink={0}>
-      {before.map((tab, index) => key(tab, index))}
-      {open && (
-        <Box direction="row-reverse" align="end" shrink={0}>
-          {afterFarthestFirst}
-          {key(open, selectedIndex)}
-        </Box>
-      )}
+      {rowFrom(0)}
     </Box>
   );
 }

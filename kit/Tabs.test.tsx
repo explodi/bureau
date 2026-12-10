@@ -82,6 +82,14 @@ Deno.test("every tab's card reaches the strip's foot, where the page's rule lies
   );
 });
 
+Deno.test("the open tab's card lays a line of its ground below its foot", () => {
+  const cards = drawnStrip().filter((node) => node.props.slant !== undefined);
+  assertEquals(cards.map((card) => card.props.surface), [
+    "tab-top",
+    "open-tab-on-face",
+  ]);
+});
+
 Deno.test("the open tab alone stands above the page, over its rule", () => {
   const standing = drawnStrip().filter((node) =>
     node.props.position === "sticky"
@@ -120,4 +128,39 @@ Deno.test("the open tab paints after the tabs on both its sides", () => {
     "ledgers-loans",
     "ledgers-levies",
   ]);
+});
+
+/** The native node of each ledger tab, before and after the selection moves. */
+function nodesAcross(fromId: string, toId: string) {
+  const root = createNativeRoot(() => {});
+  const strip = (activeId: string) => (
+    <Tabs
+      id="ledgers"
+      tabs={LEDGERS}
+      activeId={activeId}
+      onSelect={() => {}}
+    />
+  );
+  const tabNodes = () =>
+    nativeNodes()
+      .filter((node) => node.props.look === "tab")
+      .map((node) => `${node.props.id} ${node.id}`)
+      .sort();
+  root.renderSync(strip(fromId));
+  const before = tabNodes();
+  root.renderSync(strip(toId));
+  const after = tabNodes();
+  root.renderSync(null);
+  return { before, after };
+}
+
+// A tab built anew would lose the focus a key or a click just gave it.
+Deno.test("every tab keeps its node when the next tab opens", () => {
+  const { before, after } = nodesAcross("payroll", "levies");
+  assertEquals(after, before);
+});
+
+Deno.test("every tab keeps its node when the previous tab opens", () => {
+  const { before, after } = nodesAcross("loans", "levies");
+  assertEquals(after, before);
 });

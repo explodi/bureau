@@ -1504,6 +1504,51 @@ TEST_CASE("an open tab's foot covers a notebook page's rule at a fractional scal
   CHECK(tab.y1 == 83);
 }
 
+TEST_CASE("an open tab's face covers the line its page holds against its top edge") {
+  Fixture fixture(2.5f);
+  // A well flush with the page's top edge, 33 points down: its sunk line
+  // starts on that edge, under the open tab's foot.
+  fixture.commit(Stream()
+                     .create(1, "bureau-box", {{"direction", "column"}, {"width", 200}})
+                     .create(2, "bureau-box", {{"height", 33}, {"shrink", 0}})
+                     .create(3, "bureau-box",
+                             {{"position", "sticky"}, {"width", 100},
+                              {"height", 33}, {"slant", 10}, {"fill", "face"},
+                              {"surface", "open-tab-on-face"}})
+                     .create(4, "bureau-box",
+                             {{"height", 50}, {"shrink", 0}, {"fill", "face"},
+                              {"surface", "notebook-page"}})
+                     .create(5, "bureau-box",
+                             {{"width", 200}, {"height", 20}, {"surface", "well"}})
+                     .append(2, 3)
+                     .append(1, 2)
+                     .append(4, 5)
+                     .append(1, 4)
+                     .append(0, 1));
+  REQUIRE(fixture.view.frame(0));
+  bureau::style::Tokens tokens;
+  REQUIRE(tokens.load(tokenDocument()));
+  const auto face = *tokens.ink("face", bureau::style::Chrome::Light);
+  const auto& quads = fixture.view.displayList()->quads;
+  const auto lineAt = [&](float x1) {
+    for (size_t index = 0; index < quads.size(); ++index) {
+      const auto& quad = quads[index];
+      if (quad.x0 == 0 && quad.x1 == x1 && quad.y0 == 83 && quad.y1 == 86) {
+        return std::optional(index);
+      }
+    }
+    return std::optional<size_t>();
+  };
+  const auto wellLine = lineAt(500);
+  const auto foot = lineAt(250);
+  REQUIRE(wellLine.has_value());
+  REQUIRE(foot.has_value());
+  CHECK(*foot > *wellLine);
+  CHECK(quads[*foot].r == face.r);
+  CHECK(quads[*foot].g == face.g);
+  CHECK(quads[*foot].b == face.b);
+}
+
 TEST_CASE("Enter presses the focused key; Space presses as it comes up") {
   Fixture fixture;
   fixture.commit(Stream()
