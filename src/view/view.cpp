@@ -120,6 +120,9 @@ void View::setInputMode(const std::string& mode) {
 }
 
 void View::setGamepadConnected(bool connected) {
+  // The pad's band leaves with the pad and leaves no dots behind: the focus
+  // stays where the pad put it, unmarked until the keyboard moves it.
+  if (gamepadConnected_ && !connected) focusVisible_ = false;
   gamepadConnected_ = connected;
   paintDirty_ = true;
 }
