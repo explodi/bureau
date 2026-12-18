@@ -1,13 +1,13 @@
 /*
  * The website's look, made from Bureau's own materials: DawnBringer's palette
  * (kit/tokens.ts DB32), the chrome's bevels as inset lines, and the faces the
- * kit ships in assets/fonts. Headings are set in Jersey 25, the kit's UI face;
+ * kit ships in assets/fonts. Headings are set in New Jersey 25, the kit's UI face;
  * keys in Bold Pixels; prose in IBM Plex Serif; code in Diffusion.
  */
 
 @font-face {
-  font-family: "Jersey 25";
-  src: url("fonts/Jersey25-Regular.ttf") format("truetype");
+  font-family: "New Jersey 25";
+  src: url("fonts/NewJersey25-Regular.ttf") format("truetype");
   font-display: swap;
 }
 @font-face {
@@ -66,8 +66,8 @@
   --highlight: var(--ice);
   --shadow: var(--gray);
 
-  --display: "Jersey 25", "Bold Pixels", sans-serif;
-  --key: "Bold Pixels", "Jersey 25", sans-serif;
+  --display: "New Jersey 25", "Bold Pixels", sans-serif;
+  --key: "Bold Pixels", "New Jersey 25", sans-serif;
   --prose: "Plex Serif", Georgia, serif;
   --mono: "Diffusion", ui-monospace, Menlo, monospace;
 

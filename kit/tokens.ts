@@ -1730,7 +1730,7 @@ export interface FontFile {
 }
 
 export const FONT_FACES = [
-  { family: "Jersey25", source: "/fonts/Jersey25-Regular.ttf" },
+  { family: "New Jersey 25", source: "/fonts/NewJersey25-Regular.ttf" },
   {
     family: "Sofia Sans",
     source: "/fonts/SofiaSans-SemiBold.ttf",
@@ -1789,16 +1789,12 @@ export const FONT_FACES = [
   { family: "IBM Plex Sans KR", source: "/fonts/IBMPlexSansKR-Medium.ttf" },
 ] as const satisfies readonly FontFile[];
 
+const UI_FONTS = ['"New Jersey 25"', '"Sofia Sans"', "sans-serif"] as const;
+
 export const FONT_FAMILIES = {
   default: {
-    "primary": [
-      '"Jersey25"',
-      "sans-serif",
-    ],
-    "ui": [
-      '"Jersey25"',
-      "sans-serif",
-    ],
+    "primary": UI_FONTS,
+    "ui": UI_FONTS,
     "system": [
       "system-ui",
       "-apple-system",
@@ -1838,11 +1834,7 @@ export const FONT_FAMILIES = {
       "monospace",
     ],
     // Scripts BoldPixels lacks fall through to the UI face.
-    "bold-pixels-ui": [
-      '"BoldPixels"',
-      '"Jersey25"',
-      "sans-serif",
-    ],
+    "bold-pixels-ui": ['"BoldPixels"', ...UI_FONTS],
     // Corrupted text: the symbol face carries the blocks, arrows and hazard
     // signs it is spliced from; the mono face shows through where it thins.
     "glitch": [
@@ -1850,14 +1842,6 @@ export const FONT_FAMILIES = {
       '"Diffusion Bold"',
       "monospace",
     ],
-  },
-  ru: {
-    "primary": ['"Sofia Sans"', "sans-serif"],
-    "ui": ['"Sofia Sans"', "sans-serif"],
-  },
-  uk: {
-    "primary": ['"Sofia Sans"', "sans-serif"],
-    "ui": ['"Sofia Sans"', "sans-serif"],
   },
   zh: {
     "primary": [
@@ -3615,7 +3599,7 @@ function typeStyles(language: Language): Record<TypeStyleName, TypeStyle> {
       lineHeight: languageLineHeight ?? metrics.lineHeight,
       letterSpacing: metrics.letterSpacing,
       wordSpacing: metrics.wordSpacing ?? 0,
-      weight: face === "Sofia Sans" ? 600 : metrics.weight ?? 400,
+      weight: metrics.weight ?? 400,
       italic: metrics.italic ?? false,
       case: metrics.case ?? "none",
       shadow: metrics.shadow ?? null,

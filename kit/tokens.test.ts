@@ -255,7 +255,7 @@ Deno.test("T1.5 every language and type style has an explicit pixel line height"
 });
 
 Deno.test("Bureau font swaps and type metrics keep their literal values", () => {
-  assertEquals(TYPOGRAPHY.en.text.face, "Jersey25");
+  assertEquals(TYPOGRAPHY.en.text.face, "New Jersey 25");
   assertEquals(TYPOGRAPHY.fi, TYPOGRAPHY.en);
   assertEquals(TYPOGRAPHY.nl, TYPOGRAPHY.en);
   assertEquals(TYPOGRAPHY.ja.text.face, "WDXLLubrifont JPN");
@@ -264,19 +264,9 @@ Deno.test("Bureau font swaps and type metrics keep their literal values", () => 
   assertEquals(TYPOGRAPHY.en["text-small"].lineHeight, 18);
 });
 
-Deno.test("Cyrillic UI uses Sofia Semibold while keeping the other type roles", () => {
-  assertEquals(TYPOGRAPHY.ru.text.face, "Sofia Sans");
-  assertEquals(TYPOGRAPHY.ru.text.weight, 600);
-  assertEquals(TYPOGRAPHY.uk["text-field"].face, "Sofia Sans");
-  assertEquals(TYPOGRAPHY.uk["text-field"].weight, 600);
-  assertEquals(TYPOGRAPHY.ru.text.size, TYPOGRAPHY.en.text.size);
-  assertEquals(TYPOGRAPHY.uk.text.lineHeight, TYPOGRAPHY.en.text.lineHeight);
-  assertEquals(
-    TYPOGRAPHY.ru["bold-pixels-ui-16"],
-    TYPOGRAPHY.en["bold-pixels-ui-16"],
-  );
-  assertEquals(TYPOGRAPHY.uk["serif-8"], TYPOGRAPHY.en["serif-8"]);
-  assertEquals(TYPOGRAPHY.ru["world-badge"], TYPOGRAPHY.en["world-badge"]);
+Deno.test("Latin and Cyrillic share the same type styles", () => {
+  assertEquals(TYPOGRAPHY.ru, TYPOGRAPHY.en);
+  assertEquals(TYPOGRAPHY.uk, TYPOGRAPHY.en);
 });
 
 Deno.test("Traditional Chinese uses local glyph forms in every prose role", () => {

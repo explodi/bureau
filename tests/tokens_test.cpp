@@ -118,13 +118,15 @@ TEST_CASE("a look names what each state changes") {
 TEST_CASE("a type style resolves its face for the language") {
   const auto* english = tokens().type("text", "en");
   REQUIRE(english != nullptr);
-  CHECK(english->face == "Jersey25");
+  CHECK(english->face == "New Jersey 25");
+  CHECK(tokens().type("text", "ru")->face == english->face);
+  CHECK(tokens().type("text-field", "uk")->face == english->face);
   CHECK(english->size == 18);
   CHECK(english->lineHeight == doctest::Approx(21.6));
   CHECK(tokens().type("text", "ja")->face == "WDXLLubrifont JPN");
-  const auto* jersey = tokens().face("Jersey25", 400);
+  const auto* jersey = tokens().face("New Jersey 25", 400);
   REQUIRE(jersey != nullptr);
-  CHECK(jersey->source == "/fonts/Jersey25-Regular.ttf");
+  CHECK(jersey->source == "/fonts/NewJersey25-Regular.ttf");
   CHECK(jersey->sizeAdjust == 1);
   const auto* serif = tokens().face("IBM Plex Serif", 700);
   REQUIRE(serif != nullptr);

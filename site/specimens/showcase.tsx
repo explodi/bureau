@@ -468,7 +468,7 @@ export const SHOWCASE: SpecimenGroup = {
       id: "type-styles",
       title: "Type styles",
       about:
-        "Each type style names its face role, its size and an explicit line height. A language maps the face roles to its own fonts, so `ui-18-solid` is Jersey 25 in English, Sofia Sans in Russian and Lubrifont in Japanese.",
+        "Each type style names its face role, its size and an explicit line height. The `ui-18-solid` style uses New Jersey 25 for Latin and Cyrillic text. In Japanese it uses Lubrifont.",
       source: "kit/tokens.ts",
       names: ["TYPE_METRICS"],
       render: TypeStylesSpecimen,

@@ -12,7 +12,7 @@ type Json = Record<string, unknown>;
 /** What the view's typeStyleOf (src/style/tokens.cpp) takes when a type style
  * leaves the member out. */
 const TYPE_STYLE_DEFAULTS: Record<string, unknown> = {
-  face: "Jersey25",
+  face: "New Jersey 25",
   letterSpacing: 0,
   wordSpacing: 0,
   weight: 400,

@@ -36,13 +36,17 @@ SIL Open Font License 1.1 (`assets/fonts/SofiaSans-OFL.txt` holds its text):
 
 | Font                             | Copyright                                      |
 | -------------------------------- | ---------------------------------------------- |
-| Jersey 25                        | 2023 The Soft Type Project Authors             |
+| New Jersey 25 (from Jersey 25)   | 2023 The Soft Type Project Authors             |
+| New Jersey 25 additions          | 2026 The New Jersey 25 Project Authors         |
 | Sofia Sans                       | 2019 The Sofia Sans Project Authors            |
 | Diffusion                        | 2015-2017 Belleve Invis                        |
 | IBM Plex Sans, Serif and Sans KR | 2018-2020 IBM Corp.                            |
 | Manufacturing Consent            | 2019 The Manufacturing Consent Project Authors |
 | Noto Sans Symbols                | 2022 The Noto Project Authors                  |
 | WDXL Lubrifont SC, TC, JPN       | 2025 The WDXL Lubrifont Project Authors        |
+
+[New Jersey 25](tools/new_jersey_25/) extends Sarah Cadigan-Fried’s Jersey 25.
+Distribute it with [its copyright notices and licence](assets/fonts/NewJersey25-OFL.txt).
 
 [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/):
 

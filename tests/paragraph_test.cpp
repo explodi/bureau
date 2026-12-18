@@ -69,7 +69,7 @@ void checkBaselines(const std::string& name) {
 
 }  // namespace
 
-TEST_CASE("one line of Jersey 25 at 18px sets its advance and line height") {
+TEST_CASE("one line of New Jersey 25 at 18px sets its advance and line height") {
   Setting setting;
   const auto paragraph = setting.set("A");
   REQUIRE(paragraph.lines.size() == 1);
@@ -78,25 +78,24 @@ TEST_CASE("one line of Jersey 25 at 18px sets its advance and line height") {
   CHECK(paragraph.lines[0].glyphs.size() == 1);
 }
 
-TEST_CASE(
-    "Sofia size adjustment preserves nominal line height and baseline "
-    "placement") {
+TEST_CASE("Latin and Cyrillic share a face, size and baseline") {
   Setting setting;
   bureau::text::ParagraphOptions options;
-  options.language = "ru";
-  const auto paragraph = setting.set("Я", options);
+  options.language = "uk";
+  const auto paragraph = setting.set("AЇя", options);
   REQUIRE(paragraph.lines.size() == 1);
-  REQUIRE(paragraph.lines[0].glyphs.size() == 1);
-  CHECK(paragraph.lines[0].glyphs[0].font->size() == doctest::Approx(16.92));
+  const auto& line = paragraph.lines.front();
+  REQUIRE(line.glyphs.size() == 3);
+  const auto* font = line.glyphs.front().font;
+  CHECK(setting.fonts.sourceOf(font) == "/fonts/NewJersey25-Regular.ttf");
+  CHECK(line.glyphs[1].font == font);
+  CHECK(line.glyphs[2].font == font);
+  CHECK(font->size() == 18);
   CHECK(paragraph.height == 21.59375f);
-  CHECK(paragraph.lines[0].baseline == 15);
-  CHECK(setting.typesetter.primary(*setting.tokens.type("ui-14-solid", "ru"))
-            ->size() == doctest::Approx(13.16));
-  CHECK(setting.typesetter.primary(*setting.tokens.type("text-field", "uk"))
-            ->size() == doctest::Approx(15.04));
+  CHECK(line.baseline == 15);
 }
 
-TEST_CASE("font adjustment leaves the other Cyrillic type roles unchanged") {
+TEST_CASE("Cyrillic keeps the other type roles at their nominal sizes") {
   Setting setting;
   CHECK(setting.typesetter.primary(*setting.tokens.type("serif-8", "ru"))
             ->size() == 8);
@@ -109,14 +108,14 @@ TEST_CASE("font adjustment leaves the other Cyrillic type roles unchanged") {
 
 TEST_CASE("UI and density scaling apply after a face adjustment exactly once") {
   Setting setting;
-  const auto* type = setting.tokens.type("text", "ru");
-  REQUIRE(type != nullptr);
-  auto* font = setting.typesetter.primary(*type);
+  auto type = *setting.tokens.type("text", "ru");
+  type.face = "Sofia Sans";
+  auto* font = setting.typesetter.primary(type);
   REQUIRE(font != nullptr);
   auto* scaled = setting.fonts.scaled(font, 3);
   REQUIRE(scaled != nullptr);
   CHECK(scaled->size() == doctest::Approx(50.76));
-  auto* spanScaled = setting.typesetter.primary(*type, 1.5f);
+  auto* spanScaled = setting.typesetter.primary(type, 1.5f);
   REQUIRE(spanScaled != nullptr);
   CHECK(spanScaled->size() == doctest::Approx(25.38));
 }
@@ -125,13 +124,14 @@ TEST_CASE("fallback glyphs use their own face adjustment") {
   Setting setting;
   bureau::text::ParagraphOptions options;
   options.language = "ru";
-  const auto russian = setting.set("Я字", options);
+  const auto russian = setting.set("Я字Ї", options);
   REQUIRE(russian.lines.size() == 1);
   const auto& glyphs = russian.lines[0].glyphs;
-  REQUIRE(glyphs.size() == 2);
+  REQUIRE(glyphs.size() == 3);
   CHECK(setting.fonts.sourceOf(glyphs[0].font) ==
-        "/fonts/SofiaSans-SemiBold.ttf");
-  CHECK(glyphs[0].font->size() == doctest::Approx(16.92));
+        "/fonts/NewJersey25-Regular.ttf");
+  CHECK(glyphs[0].font->size() == 18);
+  CHECK(glyphs[2].font == glyphs[0].font);
   CHECK(setting.fonts.sourceOf(glyphs[1].font) ==
         "/fonts/WDXLLubrifontSC-Regular.ttf");
   CHECK(glyphs[1].font->size() == 18);
@@ -156,14 +156,14 @@ TEST_CASE("text its own face covers reads no other face") {
   });
   bureau::text::Typesetter typesetter(fonts, tokens);
   bureau::text::Span span;
-  span.text = "Pressed 3 times";
+  span.text = "Pressed 3 times · Ёё Йй Ґґ Єє Іі Її № 12";
   span.type = tokens.type("text", "en");
   bureau::text::ParagraphOptions options;
   options.strut = span.type;
 
   typesetter.set({span}, options);
 
-  CHECK(read == std::vector<std::string>{"/fonts/Jersey25-Regular.ttf"});
+  CHECK(read == std::vector<std::string>{"/fonts/NewJersey25-Regular.ttf"});
 }
 
 /** A library whose asker takes every face file to read elsewhere. */
@@ -205,8 +205,8 @@ TEST_CASE("text whose face is read elsewhere sets nothing until it arrives") {
 TEST_CASE("text whose face is read elsewhere sets once it arrives") {
   Away away;
   away.set("Pressed");
-  away.fonts.arrived("/fonts/Jersey25-Regular.ttf",
-                     readPublic("/fonts/Jersey25-Regular.ttf"));
+  away.fonts.arrived("/fonts/NewJersey25-Regular.ttf",
+                     readPublic("/fonts/NewJersey25-Regular.ttf"));
   const auto paragraph = away.set("Pressed");
   REQUIRE(paragraph.lines.size() == 1);
   CHECK(paragraph.lines[0].glyphs.size() == 7);
@@ -217,15 +217,15 @@ TEST_CASE("a face read elsewhere is asked for once, and no face after it") {
   Away away;
   away.set("Pressed");
   away.set("Pressed again");
-  CHECK(away.asked == std::vector<std::string>{"/fonts/Jersey25-Regular.ttf"});
+  CHECK(away.asked == std::vector<std::string>{"/fonts/NewJersey25-Regular.ttf"});
 }
 
 TEST_CASE("a fallback face read elsewhere keeps the faces after it unread") {
   Away away;
   away.set("Pressed");
-  away.fonts.arrived("/fonts/Jersey25-Regular.ttf",
-                     readPublic("/fonts/Jersey25-Regular.ttf"));
-  // Jersey 25 has no CJK: the character walks the fallbacks.
+  away.fonts.arrived("/fonts/NewJersey25-Regular.ttf",
+                     readPublic("/fonts/NewJersey25-Regular.ttf"));
+  // New Jersey 25 has no CJK: the character walks the fallbacks.
   away.set("\u4e2d");
   away.set("\u4e2d");
   CHECK(away.asked.size() == 2);
@@ -234,10 +234,10 @@ TEST_CASE("a fallback face read elsewhere keeps the faces after it unread") {
 TEST_CASE("a face that arrives unread is not read again") {
   Away away;
   away.set("Pressed");
-  away.fonts.arrived("/fonts/Jersey25-Regular.ttf", nullptr);
+  away.fonts.arrived("/fonts/NewJersey25-Regular.ttf", nullptr);
   away.set("Pressed");
   CHECK(away.read.empty());
-  CHECK(away.asked.front() == "/fonts/Jersey25-Regular.ttf");
+  CHECK(away.asked.front() == "/fonts/NewJersey25-Regular.ttf");
 }
 
 TEST_CASE("a centered line offsets its glyphs once, by the line") {
@@ -358,9 +358,7 @@ TEST_CASE(
   CHECK(paragraph.truncated);
 }
 
-TEST_CASE(
-    "fitted Cyrillic labels stop at the adjusted face's actual readable "
-    "floor") {
+TEST_CASE("fitted Cyrillic labels stop at the readable floor") {
   Setting setting;
   bureau::text::ParagraphOptions options;
   options.language = "ru";
@@ -400,8 +398,11 @@ TEST_CASE(
   options.language = "uk";
   options.maxWidth = 20;
   options.fitMinSize = 10;
+  auto type = *setting.tokens.type("ui-9.6-solid", "uk");
+  type.face = "Sofia Sans";
+  options.strut = &type;
   const auto paragraph =
-      setting.set("Довгий заголовок", options, "ui-9.6-solid");
+      setting.typesetter.set({{"Довгий заголовок", &type}}, options);
   REQUIRE(paragraph.lines.size() == 1);
   REQUIRE_FALSE(paragraph.lines[0].glyphs.empty());
   CHECK(paragraph.lines[0].glyphs.front().font->size() ==
