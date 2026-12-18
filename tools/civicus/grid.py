@@ -1,10 +1,5 @@
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["fonttools==4.69.1"]
-# ///
-"""Build New Jersey 25 from Jersey 25 and the knitting charts."""
+"""Construct the source grid for the Civicus curves in memory."""
 
-import argparse
 from copy import deepcopy
 from hashlib import sha256
 from io import BytesIO
@@ -15,8 +10,6 @@ from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 
 HERE = Path(__file__).resolve().parent
-FONTS = HERE.parents[1] / "assets" / "fonts"
-OUTPUT = FONTS / "NewJersey25-Regular.ttf"
 # The GSUB and GPOS lookups below belong to this particular Jersey 25 build.
 SOURCE_HASH = "95af77ec28678963817afbeb761c643391d634f5979678baef99c0e7dc8d92e0"
 UNIT = 30  # 41 stitches to the em, 25 to the cap height.
@@ -139,58 +132,11 @@ def accents(font, drawings):
         table.BaseArray.BaseRecord.append(base)
 
 
-def build():
+def source_grid():
     source = (HERE / "Jersey25-Regular.ttf").read_bytes()
     if sha256(source).hexdigest() != SOURCE_HASH:
         raise ValueError("Unexpected Jersey 25 source, check its mark lookups")
     font = TTFont(BytesIO(source), recalcTimestamp=False)
     drawings = add_glyphs(font)
     accents(font, drawings)
-    font["OS/2"].recalcUnicodeRanges(font)
-    font["OS/2"].recalcCodePageRanges(font)
-    font["head"].fontRevision = 1.100
-    copyright = (
-        (FONTS / "NewJersey25-OFL.txt").read_text(encoding="utf-8").split("\n\n")[0]
-    )
-    names = {
-        0: copyright,
-        1: "New Jersey 25",
-        3: "1.100;NONE;NewJersey25-Regular",
-        4: "New Jersey 25 Regular",
-        5: "Version 1.100",
-        6: "NewJersey25-Regular",
-        9: "Sarah Cadigan-Fried (Jersey 25), New Jersey 25 Project Authors (extension)",
-    }
-    for key, text in names.items():
-        font["name"].setName(text, key, 3, 1, 0x409)
-    data = BytesIO()
-    font.save(data)
-    verify_original(TTFont(BytesIO(source)), TTFont(data))
-    return data.getvalue()
-
-
-def verify_original(original, built):
-    # Compare the serialized outlines, including alternates with no Unicode value.
-    cmap = built.getBestCmap()
-    for code, name in original.getBestCmap().items():
-        if cmap.get(code) != name:
-            raise ValueError(f"Remapped U+{code:04X}")
-    for name in original.getGlyphOrder():
-        before = original["glyf"][name].getCoordinates(original["glyf"])
-        after = built["glyf"][name].getCoordinates(built["glyf"])
-        if before != after or original["hmtx"][name] != built["hmtx"][name]:
-            raise ValueError(f"Changed Jersey 25 outline or spacing for {name}")
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--check", action="store_true", help="compare with the bundled font"
-    )
-    args = parser.parse_args()
-    binary = build()
-    if args.check:
-        if OUTPUT.read_bytes() != binary:
-            raise SystemExit(f"Rebuild {OUTPUT.name} without --check")
-    else:
-        OUTPUT.write_bytes(binary)
+    return font

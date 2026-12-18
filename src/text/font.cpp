@@ -150,12 +150,13 @@ std::vector<ShapedGlyph> Font::shape(const std::string& text) const {
 }
 
 std::vector<ShapedGlyph> Font::shape(const std::string& text, size_t start,
-                                     size_t length) const {
+                                     size_t length, hb_language_t language) const {
   if (!valid()) return {};
   hb_buffer_t* buffer = hb_buffer_create();
   hb_buffer_add_utf8(buffer, text.c_str(), static_cast<int>(text.size()),
                      static_cast<unsigned int>(start),
                      static_cast<int>(length));
+  hb_buffer_set_language(buffer, language);
   hb_buffer_guess_segment_properties(buffer);
   hb_shape(hbFont_, buffer, nullptr, 0);
   unsigned int count = 0;

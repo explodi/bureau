@@ -1730,7 +1730,7 @@ export interface FontFile {
 }
 
 export const FONT_FACES = [
-  { family: "New Jersey 25", source: "/fonts/NewJersey25-Regular.ttf" },
+  { family: "Civicus", source: "/fonts/Civicus-Regular.ttf" },
   {
     family: "Sofia Sans",
     source: "/fonts/SofiaSans-SemiBold.ttf",
@@ -1789,7 +1789,24 @@ export const FONT_FACES = [
   { family: "IBM Plex Sans KR", source: "/fonts/IBMPlexSansKR-Medium.ttf" },
 ] as const satisfies readonly FontFile[];
 
-const UI_FONTS = ['"New Jersey 25"', '"Sofia Sans"', "sans-serif"] as const;
+const UI_FONTS = ['"Civicus"', '"Sofia Sans"', "sans-serif"] as const;
+
+// Keep the regional prose faces for the roles served by Plex in Latin.
+function regionalFonts(family: string) {
+  return {
+    primary: UI_FONTS,
+    ui: UI_FONTS,
+    heading: [family, "sans-serif"],
+    small: [family, "sans-serif"],
+    serif: [family, "serif"],
+    "bold-pixels-ui": [
+      '"BoldPixels"',
+      UI_FONTS[0],
+      family,
+      ...UI_FONTS.slice(1),
+    ],
+  } as const;
+}
 
 export const FONT_FAMILIES = {
   default: {
@@ -1843,114 +1860,10 @@ export const FONT_FAMILIES = {
       "monospace",
     ],
   },
-  zh: {
-    "primary": [
-      '"WDXLLubrifont SC"',
-      "sans-serif",
-    ],
-    "ui": [
-      '"WDXLLubrifont SC"',
-      "sans-serif",
-    ],
-    "heading": [
-      '"WDXLLubrifont SC"',
-      "sans-serif",
-    ],
-    "small": [
-      '"WDXLLubrifont SC"',
-      "sans-serif",
-    ],
-    "serif": [
-      '"WDXLLubrifont SC"',
-      "serif",
-    ],
-    "bold-pixels-ui": [
-      '"BoldPixels"',
-      '"WDXLLubrifont SC"',
-      "sans-serif",
-    ],
-  },
-  "zh-TW": {
-    "primary": [
-      '"WDXLLubrifont TC"',
-      "sans-serif",
-    ],
-    "ui": [
-      '"WDXLLubrifont TC"',
-      "sans-serif",
-    ],
-    "heading": [
-      '"WDXLLubrifont TC"',
-      "sans-serif",
-    ],
-    "small": [
-      '"WDXLLubrifont TC"',
-      "sans-serif",
-    ],
-    "serif": [
-      '"WDXLLubrifont TC"',
-      "serif",
-    ],
-    "bold-pixels-ui": [
-      '"BoldPixels"',
-      '"WDXLLubrifont TC"',
-      "sans-serif",
-    ],
-  },
-  ja: {
-    "primary": [
-      '"WDXLLubrifont JPN"',
-      "sans-serif",
-    ],
-    "ui": [
-      '"WDXLLubrifont JPN"',
-      "sans-serif",
-    ],
-    "heading": [
-      '"WDXLLubrifont JPN"',
-      "sans-serif",
-    ],
-    "small": [
-      '"WDXLLubrifont JPN"',
-      "sans-serif",
-    ],
-    "serif": [
-      '"WDXLLubrifont JPN"',
-      "serif",
-    ],
-    "bold-pixels-ui": [
-      '"BoldPixels"',
-      '"WDXLLubrifont JPN"',
-      "sans-serif",
-    ],
-  },
-  ko: {
-    "primary": [
-      '"IBM Plex Sans KR"',
-      "sans-serif",
-    ],
-    "ui": [
-      '"IBM Plex Sans KR"',
-      "sans-serif",
-    ],
-    "heading": [
-      '"IBM Plex Sans KR"',
-      "sans-serif",
-    ],
-    "small": [
-      '"IBM Plex Sans KR"',
-      "sans-serif",
-    ],
-    "serif": [
-      '"IBM Plex Sans KR"',
-      "serif",
-    ],
-    "bold-pixels-ui": [
-      '"BoldPixels"',
-      '"IBM Plex Sans KR"',
-      "sans-serif",
-    ],
-  },
+  zh: regionalFonts('"WDXLLubrifont SC"'),
+  "zh-TW": regionalFonts('"WDXLLubrifont TC"'),
+  ja: regionalFonts('"WDXLLubrifont JPN"'),
+  ko: regionalFonts('"IBM Plex Sans KR"'),
 } as const;
 
 export type FaceRole = keyof typeof FONT_FAMILIES.default;
@@ -1975,8 +1888,6 @@ export interface TypeMetrics {
   underline?: { offset?: number; thickness?: number };
   /** Extra space added to each word space, in UI pixels. */
   wordSpacing?: number;
-  /** Where another language's font sets the line taller or shorter. */
-  languageLineHeights?: Partial<Record<"ja" | "ko" | "zh" | "zh-TW", number>>;
   /** Half the pixels knocked out on the register's checkerboard: a caption
    *  whose control is dead. It drops any inherited shadow. */
   stipple?: true;
@@ -2772,14 +2683,6 @@ export const TYPE_METRICS = {
     letterSpacing: 0,
   },
   "system-18": { face: "system", size: 18, lineHeight: 24.3, letterSpacing: 0 },
-  // The UI face's own `normal` line, measured in Chrome per language's font.
-  "ui-18-normal": {
-    face: "ui",
-    size: 18,
-    lineHeight: 18,
-    letterSpacing: 0,
-    languageLineHeights: { ja: 21, zh: 21, "zh-TW": 21, ko: 27 },
-  },
   "ui-23-solid": { face: "ui", size: 23, lineHeight: 23, letterSpacing: 0 },
   "ui-30-solid": { face: "ui", size: 30, lineHeight: 30, letterSpacing: 0 },
   "ui-16-loose": { face: "ui", size: 16, lineHeight: 24, letterSpacing: 0 },
@@ -3589,15 +3492,14 @@ function typeStyles(language: Language): Record<TypeStyleName, TypeStyle> {
   for (const name of Object.keys(TYPE_METRICS) as TypeStyleName[]) {
     const metrics: TypeMetrics = TYPE_METRICS[name];
     const face = faceFor(language, metrics.face);
-    const languageLineHeight = language === "ja" || language === "ko" ||
-        language === "zh" || language === "zh-TW"
-      ? metrics.languageLineHeights?.[language]
-      : undefined;
     styles[name] = {
       face,
       size: metrics.size,
-      lineHeight: languageLineHeight ?? metrics.lineHeight,
-      letterSpacing: metrics.letterSpacing,
+      lineHeight: metrics.lineHeight,
+      // Hangul syllable blocks already have their own spacing in headings.
+      letterSpacing: language === "ko" && metrics.case === "upper"
+        ? 0
+        : metrics.letterSpacing,
       wordSpacing: metrics.wordSpacing ?? 0,
       weight: metrics.weight ?? 400,
       italic: metrics.italic ?? false,

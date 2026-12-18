@@ -372,7 +372,15 @@ Paragraph Typesetter::set(const std::vector<Span>& spans,
                         all.size(), options.language.c_str(), breaks.data());
   }
 
-  // Shaped clusters, each piece split where its face changes.
+  const auto language = hb_language_from_string(options.language.c_str(), -1);
+  // A Latin prefix can hide a Han run from the font's regional substitutions.
+  const bool regionalForms = options.language.starts_with("zh") ||
+                             options.language == "ja" || options.language == "ko";
+  const auto scriptOf = [regionalForms](char32_t code) {
+    if (!regionalForms) return HB_SCRIPT_COMMON;
+    const auto script = hb_unicode_script(hb_unicode_funcs_get_default(), code);
+    return script == HB_SCRIPT_INHERITED ? HB_SCRIPT_COMMON : script;
+  };
   std::vector<Cluster> clusters;
   for (const Piece& piece : pieces) {
     const Span& span = spans[piece.span];
@@ -397,14 +405,20 @@ Paragraph Typesetter::set(const std::vector<Span>& spans,
     size_t at = piece.begin;
     while (at < piece.end) {
       size_t length = 1;
-      Font* font = fontAt(decodeAt(all, at, length));
+      const auto first = decodeAt(all, at, length);
+      Font* font = fontAt(first);
+      auto script = scriptOf(first);
       size_t segmentEnd = at + length;
       while (segmentEnd < piece.end) {
         size_t next = 1;
-        if (fontAt(decodeAt(all, segmentEnd, next)) != font) break;
+        const auto code = decodeAt(all, segmentEnd, next);
+        if (fontAt(code) != font) break;
+        const auto nextScript = scriptOf(code);
+        if (script == HB_SCRIPT_COMMON) script = nextScript;
+        if (nextScript != HB_SCRIPT_COMMON && nextScript != script) break;
         segmentEnd += next;
       }
-      const auto glyphs = font->shape(all, at, segmentEnd - at);
+      const auto glyphs = font->shape(all, at, segmentEnd - at, language);
       const size_t firstNew = clusters.size();
       for (const ShapedGlyph& shaped : glyphs) {
         const bool fresh = clusters.size() == firstNew ||

@@ -3594,8 +3594,8 @@ TEST_CASE("text whose face is read away from the view lays out once it arrives")
   Fixture fixture(1, nullptr, [](const std::string&) { return true; });
   fixture.commit(huggedText());
   fixture.view.frame(0);
-  fixture.view.faceArrived("/fonts/NewJersey25-Regular.ttf",
-                           readPublic("/fonts/NewJersey25-Regular.ttf"));
+  fixture.view.faceArrived("/fonts/Civicus-Regular.ttf",
+                           readPublic("/fonts/Civicus-Regular.ttf"));
   fixture.view.frame(1);
   CHECK(fixture.rect(2).width == 8.78125f);
   CHECK(fixture.view.displayList()->quads.size() == 1);

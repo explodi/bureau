@@ -69,13 +69,36 @@ void checkBaselines(const std::string& name) {
 
 }  // namespace
 
-TEST_CASE("one line of New Jersey 25 at 18px sets its advance and line height") {
+TEST_CASE("one line of Civicus at 18px sets its advance and line height") {
   Setting setting;
   const auto paragraph = setting.set("A");
   REQUIRE(paragraph.lines.size() == 1);
   CHECK(paragraph.width == doctest::Approx(8.780487).epsilon(0.001));
   CHECK(paragraph.height == 21.59375f);
   CHECK(paragraph.lines[0].glyphs.size() == 1);
+}
+
+TEST_CASE("a Latin prefix keeps regional Han forms in a shared face") {
+  Setting setting;
+  const auto route = [&](const std::string& language) {
+    bureau::text::ParagraphOptions options;
+    options.language = language;
+    const auto paragraph = setting.set("A5 骨", options);
+    REQUIRE(paragraph.lines.size() == 1);
+    const auto& glyphs = paragraph.lines.front().glyphs;
+    REQUIRE(glyphs.size() == 4);
+    CHECK(glyphs.front().font == glyphs.back().font);
+    CHECK(setting.fonts.sourceOf(glyphs.back().font) ==
+          "/fonts/Civicus-Regular.ttf");
+    CHECK(glyphs.back().glyph != 0);
+    return glyphs.back().glyph;
+  };
+  const auto japanese = route("ja");
+  const auto simplified = route("zh");
+  const auto traditional = route("zh-TW");
+  CHECK(japanese != simplified);
+  CHECK(japanese != traditional);
+  CHECK(simplified != traditional);
 }
 
 TEST_CASE("Latin and Cyrillic share a face, size and baseline") {
@@ -87,7 +110,7 @@ TEST_CASE("Latin and Cyrillic share a face, size and baseline") {
   const auto& line = paragraph.lines.front();
   REQUIRE(line.glyphs.size() == 3);
   const auto* font = line.glyphs.front().font;
-  CHECK(setting.fonts.sourceOf(font) == "/fonts/NewJersey25-Regular.ttf");
+  CHECK(setting.fonts.sourceOf(font) == "/fonts/Civicus-Regular.ttf");
   CHECK(line.glyphs[1].font == font);
   CHECK(line.glyphs[2].font == font);
   CHECK(font->size() == 18);
@@ -129,12 +152,11 @@ TEST_CASE("fallback glyphs use their own face adjustment") {
   const auto& glyphs = russian.lines[0].glyphs;
   REQUIRE(glyphs.size() == 3);
   CHECK(setting.fonts.sourceOf(glyphs[0].font) ==
-        "/fonts/NewJersey25-Regular.ttf");
+        "/fonts/Civicus-Regular.ttf");
   CHECK(glyphs[0].font->size() == 18);
   CHECK(glyphs[2].font == glyphs[0].font);
-  CHECK(setting.fonts.sourceOf(glyphs[1].font) ==
-        "/fonts/WDXLLubrifontSC-Regular.ttf");
-  CHECK(glyphs[1].font->size() == 18);
+  CHECK(glyphs[1].font == glyphs[0].font);
+  CHECK(glyphs[1].glyph != 0);
 
   const auto english = setting.set("Aﬀ");
   REQUIRE(english.lines.size() == 1);
@@ -156,14 +178,17 @@ TEST_CASE("text its own face covers reads no other face") {
   });
   bureau::text::Typesetter typesetter(fonts, tokens);
   bureau::text::Span span;
-  span.text = "Pressed 3 times · Ёё Йй Ґґ Єє Іі Її № 12";
+  span.text = "Pressed 3 times · Ёё Йй Ґґ Єє Іі Її № 12 · 路線 线路 車両 교통";
   span.type = tokens.type("text", "en");
   bureau::text::ParagraphOptions options;
   options.strut = span.type;
 
-  typesetter.set({span}, options);
-
-  CHECK(read == std::vector<std::string>{"/fonts/NewJersey25-Regular.ttf"});
+  const auto paragraph = typesetter.set({span}, options);
+  REQUIRE(paragraph.lines.size() == 1);
+  for (const auto& glyph : paragraph.lines.front().glyphs) {
+    CHECK(glyph.glyph != 0);
+  }
+  CHECK(read == std::vector<std::string>{"/fonts/Civicus-Regular.ttf"});
 }
 
 /** A library whose asker takes every face file to read elsewhere. */
@@ -205,8 +230,8 @@ TEST_CASE("text whose face is read elsewhere sets nothing until it arrives") {
 TEST_CASE("text whose face is read elsewhere sets once it arrives") {
   Away away;
   away.set("Pressed");
-  away.fonts.arrived("/fonts/NewJersey25-Regular.ttf",
-                     readPublic("/fonts/NewJersey25-Regular.ttf"));
+  away.fonts.arrived("/fonts/Civicus-Regular.ttf",
+                     readPublic("/fonts/Civicus-Regular.ttf"));
   const auto paragraph = away.set("Pressed");
   REQUIRE(paragraph.lines.size() == 1);
   CHECK(paragraph.lines[0].glyphs.size() == 7);
@@ -217,27 +242,27 @@ TEST_CASE("a face read elsewhere is asked for once, and no face after it") {
   Away away;
   away.set("Pressed");
   away.set("Pressed again");
-  CHECK(away.asked == std::vector<std::string>{"/fonts/NewJersey25-Regular.ttf"});
+  CHECK(away.asked == std::vector<std::string>{"/fonts/Civicus-Regular.ttf"});
 }
 
 TEST_CASE("a fallback face read elsewhere keeps the faces after it unread") {
   Away away;
   away.set("Pressed");
-  away.fonts.arrived("/fonts/NewJersey25-Regular.ttf",
-                     readPublic("/fonts/NewJersey25-Regular.ttf"));
-  // New Jersey 25 has no CJK: the character walks the fallbacks.
-  away.set("\u4e2d");
-  away.set("\u4e2d");
+  away.fonts.arrived("/fonts/Civicus-Regular.ttf",
+                     readPublic("/fonts/Civicus-Regular.ttf"));
+  // The standalone ff ligature lives in Sofia Sans.
+  away.set("ﬀ");
+  away.set("ﬀ");
   CHECK(away.asked.size() == 2);
 }
 
 TEST_CASE("a face that arrives unread is not read again") {
   Away away;
   away.set("Pressed");
-  away.fonts.arrived("/fonts/NewJersey25-Regular.ttf", nullptr);
+  away.fonts.arrived("/fonts/Civicus-Regular.ttf", nullptr);
   away.set("Pressed");
   CHECK(away.read.empty());
-  CHECK(away.asked.front() == "/fonts/NewJersey25-Regular.ttf");
+  CHECK(away.asked.front() == "/fonts/Civicus-Regular.ttf");
 }
 
 TEST_CASE("a centered line offsets its glyphs once, by the line") {

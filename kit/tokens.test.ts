@@ -254,13 +254,27 @@ Deno.test("T1.5 every language and type style has an explicit pixel line height"
   assertEquals(TYPOGRAPHY.ko["text-chrome"].lineHeight, 16.8);
 });
 
-Deno.test("Bureau font swaps and type metrics keep their literal values", () => {
-  assertEquals(TYPOGRAPHY.en.text.face, "New Jersey 25");
+Deno.test("Korean headings and tabs keep natural syllable spacing", () => {
+  assertEquals(TYPOGRAPHY.ko["ui-14-caps-title-solid"].letterSpacing, 0);
+  assertEquals(TYPOGRAPHY.ko["ui-13-segment-solid"].letterSpacing, 0);
+  assertEquals(TYPOGRAPHY.ko["ui-11-caps-solid"].letterSpacing, 0);
+  assertEquals(TYPOGRAPHY.en["ui-13-segment-solid"].letterSpacing, 1);
+});
+
+Deno.test("every language uses Civicus for all of the default UI styles", () => {
+  const ui = Object.entries(TYPE_METRICS)
+    .filter(([, style]) => ["ui", "primary"].includes(style.face))
+    .map(([name]) => name);
+  assert(ui.includes("text"));
+  const mismatches = Object.entries(TYPOGRAPHY).flatMap(([lang, styles]) =>
+    Object.entries(styles).filter(([name, style]) =>
+      ui.includes(name) && style.face !== "Civicus"
+    ).map(([name]) => lang + "/" + name)
+  );
+  assertEquals(mismatches, []);
+  assertEquals(TYPOGRAPHY.ko["ui-18-solid"], TYPOGRAPHY.en["ui-18-solid"]);
   assertEquals(TYPOGRAPHY.fi, TYPOGRAPHY.en);
   assertEquals(TYPOGRAPHY.nl, TYPOGRAPHY.en);
-  assertEquals(TYPOGRAPHY.ja.text.face, "WDXLLubrifont JPN");
-  assertEquals(TYPOGRAPHY.zh.text.face, "WDXLLubrifont SC");
-  assertEquals(TYPOGRAPHY.ko.text.face, "IBM Plex Sans KR");
   assertEquals(TYPOGRAPHY.en["text-small"].lineHeight, 18);
 });
 
@@ -269,9 +283,9 @@ Deno.test("Latin and Cyrillic share the same type styles", () => {
   assertEquals(TYPOGRAPHY.uk, TYPOGRAPHY.en);
 });
 
-Deno.test("Traditional Chinese uses local glyph forms in every prose role", () => {
-  assertEquals(TYPOGRAPHY["zh-TW"].text.face, "WDXLLubrifont TC");
-  assertEquals(TYPOGRAPHY["zh-TW"]["text-field"].face, "WDXLLubrifont TC");
+Deno.test("Traditional Chinese keeps its prose face and uses Civicus for UI", () => {
+  assertEquals(TYPOGRAPHY["zh-TW"].text.face, "Civicus");
+  assertEquals(TYPOGRAPHY["zh-TW"]["text-field"].face, "Civicus");
   assertEquals(
     TYPOGRAPHY["zh-TW"]["small-18-figures-prose"].face,
     "WDXLLubrifont TC",
@@ -282,8 +296,8 @@ Deno.test("Traditional Chinese uses local glyph forms in every prose role", () =
     TYPOGRAPHY.zh.text.lineHeight,
   );
   assertEquals(
-    FONT_FAMILIES["zh-TW"]["bold-pixels-ui"][1],
-    '"WDXLLubrifont TC"',
+    FONT_FAMILIES["zh-TW"]["bold-pixels-ui"].slice(0, 3),
+    ['"BoldPixels"', '"Civicus"', '"WDXLLubrifont TC"'],
   );
 });
 

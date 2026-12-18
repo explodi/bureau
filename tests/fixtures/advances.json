@@ -2,14 +2,14 @@
   "reference": "Native goldens (D52): each text shaped in its face (advance), its line set at max-content (layout), and its line's x centred and end-aligned in a 600px line",
   "cases": [
     {
-      "family": "New Jersey 25",
+      "family": "Civicus",
       "size": 18,
       "text": "A",
       "advance": 8.780487060546875,
       "layout": 8.78125,
       "center": 295.609375,
       "end": 591.21875,
-      "file": "NewJersey25-Regular.ttf"
+      "file": "Civicus-Regular.ttf"
     },
     {
       "family": "Diffusion Bold",
@@ -72,24 +72,24 @@
       "file": "IBMPlexSansKR-Medium.ttf"
     },
     {
-      "family": "New Jersey 25",
+      "family": "Civicus",
       "size": 14,
       "text": "Footings, width and floor.",
       "advance": 136.24368286132812,
       "layout": 136.25,
       "center": 231.875,
       "end": 463.75,
-      "file": "NewJersey25-Regular.ttf"
+      "file": "Civicus-Regular.ttf"
     },
     {
-      "family": "New Jersey 25",
+      "family": "Civicus",
       "size": 12.5,
       "text": "Scale and spacing.",
       "advance": 89.02426147460938,
       "layout": 89.03125,
       "center": 255.484375,
       "end": 510.96875,
-      "file": "NewJersey25-Regular.ttf"
+      "file": "Civicus-Regular.ttf"
     },
     {
       "family": "Diffusion Bold",

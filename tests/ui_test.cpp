@@ -181,8 +181,8 @@ TEST_CASE("a face being read is named") {
   Game game;
   game.until([&] { return game.drew(); });
   std::lock_guard lock(game.readsMutex);
-  CHECK(game.doingInRead["/fonts/NewJersey25-Regular.ttf"] ==
-        "read /fonts/NewJersey25-Regular.ttf");
+  CHECK(game.doingInRead["/fonts/Civicus-Regular.ttf"] ==
+        "read /fonts/Civicus-Regular.ttf");
   game.ui->stop();
 }
 

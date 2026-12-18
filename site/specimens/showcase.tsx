@@ -440,7 +440,7 @@ const LANGUAGE_SPECIMENS: Specimen[] = [
   id: `treasury-${language}`,
   title: "One window, five languages",
   about:
-    "The same TSX in English, Polish, Russian, Japanese and Chinese. The plurals and the figures come from the kit's own message format and number tables, and each language sets its own faces and line breaks.",
+    "The same TSX in English, Polish, Russian, Japanese and Chinese. The plurals and the figures come from the kit's own message format and number tables, and each language uses its own line breaks.",
   source: "kit/i18n/message_format.ts",
   names: ["formatMessage"],
   language: language as string,
@@ -468,7 +468,7 @@ export const SHOWCASE: SpecimenGroup = {
       id: "type-styles",
       title: "Type styles",
       about:
-        "Each type style names its face role, its size and an explicit line height. The `ui-18-solid` style uses New Jersey 25 for Latin and Cyrillic text. In Japanese it uses Lubrifont.",
+        "Each type style names its face role, its size and an explicit line height. The `ui-18-solid` style uses Civicus in every language.",
       source: "kit/tokens.ts",
       names: ["TYPE_METRICS"],
       render: TypeStylesSpecimen,

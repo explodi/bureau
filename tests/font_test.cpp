@@ -9,9 +9,9 @@
 
 #include "goldens.h"
 
-TEST_CASE("New Jersey 25 loads, shapes and rasterizes unhinted at UI size") {
+TEST_CASE("Civicus loads, shapes and rasterizes unhinted at UI size") {
   bureau::Font font(
-      std::string(BUREAU_FONT_DIR) + "/NewJersey25-Regular.ttf", 18);
+      std::string(BUREAU_FONT_DIR) + "/Civicus-Regular.ttf", 18);
   REQUIRE(font.valid());
   const auto glyphs = font.shape("A");
   REQUIRE(glyphs.size() == 1);
@@ -22,14 +22,14 @@ TEST_CASE("New Jersey 25 loads, shapes and rasterizes unhinted at UI size") {
   CHECK(raster.height == 11);
   CHECK(raster.coverage.size() ==
         static_cast<size_t>(raster.width * raster.height));
-  CHECK(raster.coverage[2] == 8);
-  CHECK(raster.coverage[3] == 181);
+  CHECK(raster.coverage[2] == 26);
+  CHECK(raster.coverage[3] == 213);
   CHECK(raster.coverage[4] == 248);
 }
 
-TEST_CASE("New Jersey 25 carries both Cyrillic alphabets and the numero sign") {
+TEST_CASE("Civicus carries both Cyrillic alphabets and the numero sign") {
   bureau::Font font(
-      std::string(BUREAU_FONT_DIR) + "/NewJersey25-Regular.ttf", 16);
+      std::string(BUREAU_FONT_DIR) + "/Civicus-Regular.ttf", 16);
   REQUIRE(font.valid());
   const auto letters = font.shape(
       "АБВГҐДЕЁЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
@@ -44,7 +44,7 @@ TEST_CASE("New Jersey 25 carries both Cyrillic alphabets and the numero sign") {
 
 TEST_CASE("Cyrillic stress stays on its vowel with no extra advance") {
   bureau::Font font(
-      std::string(BUREAU_FONT_DIR) + "/NewJersey25-Regular.ttf", 18);
+      std::string(BUREAU_FONT_DIR) + "/Civicus-Regular.ttf", 18);
   const auto stressed = font.shape("о\u0301");
   REQUIRE(stressed.size() == 2);
   CHECK(stressed[0].index == font.glyphFor(U'о'));
@@ -55,7 +55,7 @@ TEST_CASE("Cyrillic stress stays on its vowel with no extra advance") {
 
 TEST_CASE("a monochrome raster is all or nothing") {
   bureau::Font font(
-      std::string(BUREAU_FONT_DIR) + "/NewJersey25-Regular.ttf", 18);
+      std::string(BUREAU_FONT_DIR) + "/Civicus-Regular.ttf", 18);
   REQUIRE(font.valid());
   const auto index = font.shape("A")[0].index;
   const auto raster = font.raster(index, 0, true);
@@ -66,7 +66,7 @@ TEST_CASE("a monochrome raster is all or nothing") {
 
 TEST_CASE("a raster has gray levels unless asked for one bit") {
   bureau::Font font(
-      std::string(BUREAU_FONT_DIR) + "/NewJersey25-Regular.ttf", 18);
+      std::string(BUREAU_FONT_DIR) + "/Civicus-Regular.ttf", 18);
   REQUIRE(font.valid());
   const auto raster = font.raster(font.shape("A")[0].index);
   const std::set<uint8_t> levels(raster.coverage.begin(), raster.coverage.end());
@@ -75,14 +75,14 @@ TEST_CASE("a raster has gray levels unless asked for one bit") {
 
 TEST_CASE("Japanese text shapes with a positive advance") {
   bureau::Font font(
-      std::string(BUREAU_FONT_DIR) + "/WDXLLubrifontJPN-Regular.ttf", 18);
+      std::string(BUREAU_FONT_DIR) + "/Civicus-Regular.ttf", 18);
   REQUIRE(font.valid());
   const auto glyphs = font.shape("東京");
   REQUIRE(glyphs.size() == 2);
   CHECK(glyphs[0].index != 0);
   CHECK(glyphs[1].index != 0);
   CHECK(glyphs[0].xAdvance + glyphs[1].xAdvance ==
-        doctest::Approx(27.539978).epsilon(0.001));
+        doctest::Approx(2 * 18.0 * 870 / 1230).epsilon(0.001));
 }
 
 TEST_CASE("shaping keeps each family's golden advance" *
