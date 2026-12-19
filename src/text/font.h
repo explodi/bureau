@@ -43,7 +43,8 @@ class Font {
   /** Shapes UTF-8 `text[start, start + length)` in its context. */
   std::vector<ShapedGlyph> shape(const std::string& text) const;
   std::vector<ShapedGlyph> shape(const std::string& text, size_t start,
-                                 size_t length) const;
+                                 size_t length,
+                                 hb_language_t language = HB_LANGUAGE_INVALID) const;
   /** The glyph for a code point, 0 where the face has none. */
   uint32_t glyphFor(char32_t codePoint) const;
   /** Coverage at the font's size, its pen at x = `subpixel` of a pixel. When

@@ -859,12 +859,6 @@
   },
   {
     "language": "en",
-    "style": "ui-18-normal",
-    "text": "Ag",
-    "baseline": 14
-  },
-  {
-    "language": "en",
     "style": "ui-23-solid",
     "text": "Ag",
     "baseline": 18
@@ -2497,12 +2491,6 @@
   },
   {
     "language": "de",
-    "style": "ui-18-normal",
-    "text": "Ag",
-    "baseline": 14
-  },
-  {
-    "language": "de",
     "style": "ui-23-solid",
     "text": "Ag",
     "baseline": 18
@@ -3285,25 +3273,25 @@
     "language": "ja",
     "style": "text",
     "text": "東京",
-    "baseline": 17
+    "baseline": 15
   },
   {
     "language": "ja",
     "style": "text-field",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
     "style": "text-small",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
     "style": "text-chrome",
     "text": "東京",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ja",
@@ -3315,13 +3303,13 @@
     "language": "ja",
     "style": "ui-15-loose",
     "text": "東京",
-    "baseline": 16
+    "baseline": 15
   },
   {
     "language": "ja",
     "style": "ui-13",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
@@ -3333,7 +3321,7 @@
     "language": "ja",
     "style": "ui-14-caps-title",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
@@ -3357,7 +3345,7 @@
     "language": "ja",
     "style": "ui-22-compact",
     "text": "東京",
-    "baseline": 21
+    "baseline": 20
   },
   {
     "language": "ja",
@@ -3369,13 +3357,13 @@
     "language": "ja",
     "style": "ui-14-loose",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
     "style": "ui-17-compact",
     "text": "東京",
-    "baseline": 16
+    "baseline": 15
   },
   {
     "language": "ja",
@@ -3399,7 +3387,7 @@
     "language": "ja",
     "style": "ui-14-figures-solid",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
@@ -3459,7 +3447,7 @@
     "language": "ja",
     "style": "ui-14-prose",
     "text": "東京",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ja",
@@ -3519,49 +3507,49 @@
     "language": "ja",
     "style": "ui-18-knockout-solid",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
     "style": "ui-18-message",
     "text": "東京",
-    "baseline": 20
+    "baseline": 19
   },
   {
     "language": "ja",
     "style": "ui-15-message",
     "text": "東京",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "ja",
     "style": "ui-13-caps-message",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
     "style": "ui-15-about",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
     "style": "ui-20-about",
     "text": "東京",
-    "baseline": 20
+    "baseline": 19
   },
   {
     "language": "ja",
     "style": "ui-20-tight",
     "text": "東京",
-    "baseline": 18
+    "baseline": 17
   },
   {
     "language": "ja",
     "style": "ui-18-tight",
     "text": "東京",
-    "baseline": 16
+    "baseline": 14
   },
   {
     "language": "ja",
@@ -3573,43 +3561,43 @@
     "language": "ja",
     "style": "ui-15-prose",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
     "style": "ui-15-figures-prose",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
     "style": "ui-11pt-solid",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
     "style": "ui-10pt-solid",
     "text": "東京",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ja",
     "style": "ui-10pt-spaced-solid",
     "text": "東京",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ja",
     "style": "ui-10pt-italic-solid",
     "text": "東京",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ja",
     "style": "ui-13-solid",
     "text": "東京",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ja",
@@ -3633,7 +3621,7 @@
     "language": "ja",
     "style": "ui-13-italic-solid",
     "text": "東京",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ja",
@@ -3645,7 +3633,7 @@
     "language": "ja",
     "style": "ui-13-ribbon-solid",
     "text": "東京",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ja",
@@ -3657,7 +3645,7 @@
     "language": "ja",
     "style": "ui-13-letter",
     "text": "東京",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ja",
@@ -3747,49 +3735,49 @@
     "language": "ja",
     "style": "ui-14-tight",
     "text": "東京",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ja",
     "style": "ui-14-snug",
     "text": "東京",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ja",
     "style": "ui-13-caps-solid",
     "text": "東京",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ja",
     "style": "ui-14-solid",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
     "style": "ui-18-solid",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
     "style": "ui-18-italic-solid",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
     "style": "ui-20-solid",
     "text": "東京",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "ja",
     "style": "ui-24-solid",
     "text": "東京",
-    "baseline": 20
+    "baseline": 19
   },
   {
     "language": "ja",
@@ -3855,13 +3843,13 @@
     "language": "ja",
     "style": "ui-14-tab-solid",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
     "style": "ui-13-segment-solid",
     "text": "東京",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ja",
@@ -3897,7 +3885,7 @@
     "language": "ja",
     "style": "keycap-text",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
@@ -3909,13 +3897,13 @@
     "language": "ja",
     "style": "keycap-legend",
     "text": "東京",
-    "baseline": 9
+    "baseline": 8
   },
   {
     "language": "ja",
     "style": "keycap-small",
     "text": "東京",
-    "baseline": 7
+    "baseline": 6
   },
   {
     "language": "ja",
@@ -3939,13 +3927,13 @@
     "language": "ja",
     "style": "ui-14-capitalize-solid",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
     "style": "ui-18-capitalize-solid",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
@@ -3957,31 +3945,31 @@
     "language": "ja",
     "style": "ui-32-solid",
     "text": "東京",
-    "baseline": 27
+    "baseline": 26
   },
   {
     "language": "ja",
     "style": "ui-20-lower-solid",
     "text": "東京",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "ja",
     "style": "ui-18-lower-solid",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
     "style": "ui-18-title-solid",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
     "style": "ui-22-tile-solid",
     "text": "東京",
-    "baseline": 24
+    "baseline": 23
   },
   {
     "language": "ja",
@@ -4011,7 +3999,7 @@
     "language": "ja",
     "style": "ui-9.6-solid",
     "text": "東京",
-    "baseline": 8
+    "baseline": 7
   },
   {
     "language": "ja",
@@ -4023,49 +4011,49 @@
     "language": "ja",
     "style": "ui-18-label",
     "text": "東京",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "ja",
     "style": "ui-15-snug",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
     "style": "ui-28-solid",
     "text": "東京",
-    "baseline": 23
+    "baseline": 22
   },
   {
     "language": "ja",
     "style": "ui-14.4-solid",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
     "style": "ui-128-solid",
     "text": "東京",
-    "baseline": 109
+    "baseline": 103
   },
   {
     "language": "ja",
     "style": "ui-18-snug",
     "text": "東京",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "ja",
     "style": "ui-18-label-stipple",
     "text": "東京",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "ja",
     "style": "ui-18-solid-stipple",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
@@ -4077,7 +4065,7 @@
     "language": "ja",
     "style": "ui-14.4-solid-caps",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
@@ -4089,7 +4077,7 @@
     "language": "ja",
     "style": "ui-24-letter",
     "text": "東京",
-    "baseline": 32
+    "baseline": 31
   },
   {
     "language": "ja",
@@ -4107,7 +4095,7 @@
     "language": "ja",
     "style": "ui-24",
     "text": "東京",
-    "baseline": 22
+    "baseline": 20
   },
   {
     "language": "ja",
@@ -4119,13 +4107,13 @@
     "language": "ja",
     "style": "ui-14",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
     "style": "ui-18-loose",
     "text": "東京",
-    "baseline": 20
+    "baseline": 19
   },
   {
     "language": "ja",
@@ -4135,21 +4123,15 @@
   },
   {
     "language": "ja",
-    "style": "ui-18-normal",
-    "text": "東京",
-    "baseline": 17
-  },
-  {
-    "language": "ja",
     "style": "ui-23-solid",
     "text": "東京",
-    "baseline": 20
+    "baseline": 18
   },
   {
     "language": "ja",
     "style": "ui-30-solid",
     "text": "東京",
-    "baseline": 25
+    "baseline": 24
   },
   {
     "language": "ja",
@@ -4173,7 +4155,7 @@
     "language": "ja",
     "style": "ui-14-relaxed",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
@@ -4245,19 +4227,19 @@
     "language": "ja",
     "style": "ui-16-compact",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
     "style": "ui-18",
     "text": "東京",
-    "baseline": 18
+    "baseline": 16
   },
   {
     "language": "ja",
     "style": "ui-14-caps",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
@@ -4269,7 +4251,7 @@
     "language": "ja",
     "style": "shop-name",
     "text": "東京",
-    "baseline": 34
+    "baseline": 32
   },
   {
     "language": "ja",
@@ -4281,7 +4263,7 @@
     "language": "ja",
     "style": "shop-banner",
     "text": "東京",
-    "baseline": 19
+    "baseline": 18
   },
   {
     "language": "ja",
@@ -4305,7 +4287,7 @@
     "language": "ja",
     "style": "shop-gift-name",
     "text": "東京",
-    "baseline": 18
+    "baseline": 17
   },
   {
     "language": "ja",
@@ -4317,37 +4299,37 @@
     "language": "ja",
     "style": "shop-rarity",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
     "style": "shop-mystery-copy",
     "text": "東京",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ja",
     "style": "ui-18-solid-bold",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
     "style": "shop-stamp",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
     "style": "shop-stamp-note",
     "text": "東京",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ja",
     "style": "ui-13-bold",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
@@ -4383,7 +4365,7 @@
     "language": "ja",
     "style": "bj-prompt",
     "text": "東京",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ja",
@@ -4419,13 +4401,13 @@
     "language": "ja",
     "style": "bj-splash",
     "text": "東京",
-    "baseline": 27
+    "baseline": 26
   },
   {
     "language": "ja",
     "style": "bj-status",
     "text": "東京",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ja",
@@ -4449,7 +4431,7 @@
     "language": "ja",
     "style": "bj-deal",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
@@ -4467,13 +4449,13 @@
     "language": "ja",
     "style": "ui-14-italic",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
     "style": "ui-13-loose",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
@@ -4485,7 +4467,7 @@
     "language": "ja",
     "style": "ui-18-caps-solid",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
@@ -4497,7 +4479,7 @@
     "language": "ja",
     "style": "ui-13-index",
     "text": "東京",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ja",
@@ -4569,13 +4551,13 @@
     "language": "ja",
     "style": "ui-14-caps-spaced-solid",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
     "style": "ui-13-legend",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
@@ -4599,7 +4581,7 @@
     "language": "ja",
     "style": "ui-14-figures-snug",
     "text": "東京",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ja",
@@ -4617,7 +4599,7 @@
     "language": "ja",
     "style": "ui-16-caps-tight",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
@@ -4635,13 +4617,13 @@
     "language": "ja",
     "style": "ui-26-figures-tight",
     "text": "東京",
-    "baseline": 23
+    "baseline": 22
   },
   {
     "language": "ja",
     "style": "ui-18-figures-tight",
     "text": "東京",
-    "baseline": 16
+    "baseline": 14
   },
   {
     "language": "ja",
@@ -4659,7 +4641,7 @@
     "language": "ja",
     "style": "ui-14-upper-solid",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
@@ -4677,7 +4659,7 @@
     "language": "ja",
     "style": "ui-15.3",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
@@ -4695,13 +4677,13 @@
     "language": "ja",
     "style": "ui-18-figures-solid",
     "text": "東京",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ja",
     "style": "ui-14-caps-heading",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
@@ -4713,19 +4695,19 @@
     "language": "ja",
     "style": "ui-14-caps-title-solid",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
     "style": "ui-22-spaced-solid",
     "text": "東京",
-    "baseline": 19
+    "baseline": 18
   },
   {
     "language": "ja",
     "style": "ui-14-caps-solid",
     "text": "東京",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ja",
@@ -4737,7 +4719,7 @@
     "language": "ja",
     "style": "ui-14-caption",
     "text": "東京",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ja",
@@ -4923,7 +4905,7 @@
     "language": "ko",
     "style": "text",
     "text": "도시",
-    "baseline": 17
+    "baseline": 15
   },
   {
     "language": "ko",
@@ -4935,7 +4917,7 @@
     "language": "ko",
     "style": "text-small",
     "text": "도시",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ko",
@@ -4953,13 +4935,13 @@
     "language": "ko",
     "style": "ui-15-loose",
     "text": "도시",
-    "baseline": 16
+    "baseline": 15
   },
   {
     "language": "ko",
     "style": "ui-13",
     "text": "도시",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ko",
@@ -5007,7 +4989,7 @@
     "language": "ko",
     "style": "ui-14-loose",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
@@ -5097,7 +5079,7 @@
     "language": "ko",
     "style": "ui-14-prose",
     "text": "도시",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ko",
@@ -5157,49 +5139,49 @@
     "language": "ko",
     "style": "ui-18-knockout-solid",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
     "style": "ui-18-message",
     "text": "도시",
-    "baseline": 20
+    "baseline": 19
   },
   {
     "language": "ko",
     "style": "ui-15-message",
     "text": "도시",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "ko",
     "style": "ui-13-caps-message",
     "text": "도시",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ko",
     "style": "ui-15-about",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
     "style": "ui-20-about",
     "text": "도시",
-    "baseline": 20
+    "baseline": 19
   },
   {
     "language": "ko",
     "style": "ui-20-tight",
     "text": "도시",
-    "baseline": 18
+    "baseline": 17
   },
   {
     "language": "ko",
     "style": "ui-18-tight",
     "text": "도시",
-    "baseline": 16
+    "baseline": 14
   },
   {
     "language": "ko",
@@ -5211,19 +5193,19 @@
     "language": "ko",
     "style": "ui-15-prose",
     "text": "도시",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ko",
     "style": "ui-15-figures-prose",
     "text": "도시",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ko",
     "style": "ui-11pt-solid",
     "text": "도시",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ko",
@@ -5247,7 +5229,7 @@
     "language": "ko",
     "style": "ui-13-solid",
     "text": "도시",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ko",
@@ -5271,7 +5253,7 @@
     "language": "ko",
     "style": "ui-13-italic-solid",
     "text": "도시",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ko",
@@ -5283,7 +5265,7 @@
     "language": "ko",
     "style": "ui-13-ribbon-solid",
     "text": "도시",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ko",
@@ -5295,7 +5277,7 @@
     "language": "ko",
     "style": "ui-13-letter",
     "text": "도시",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ko",
@@ -5391,13 +5373,13 @@
     "language": "ko",
     "style": "ui-14-snug",
     "text": "도시",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ko",
     "style": "ui-13-caps-solid",
     "text": "도시",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ko",
@@ -5409,25 +5391,25 @@
     "language": "ko",
     "style": "ui-18-solid",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
     "style": "ui-18-italic-solid",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
     "style": "ui-20-solid",
     "text": "도시",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "ko",
     "style": "ui-24-solid",
     "text": "도시",
-    "baseline": 20
+    "baseline": 19
   },
   {
     "language": "ko",
@@ -5499,7 +5481,7 @@
     "language": "ko",
     "style": "ui-13-segment-solid",
     "text": "도시",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ko",
@@ -5535,7 +5517,7 @@
     "language": "ko",
     "style": "keycap-text",
     "text": "도시",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ko",
@@ -5553,7 +5535,7 @@
     "language": "ko",
     "style": "keycap-small",
     "text": "도시",
-    "baseline": 7
+    "baseline": 6
   },
   {
     "language": "ko",
@@ -5583,7 +5565,7 @@
     "language": "ko",
     "style": "ui-18-capitalize-solid",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
@@ -5595,25 +5577,25 @@
     "language": "ko",
     "style": "ui-32-solid",
     "text": "도시",
-    "baseline": 27
+    "baseline": 26
   },
   {
     "language": "ko",
     "style": "ui-20-lower-solid",
     "text": "도시",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "ko",
     "style": "ui-18-lower-solid",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
     "style": "ui-18-title-solid",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
@@ -5661,49 +5643,49 @@
     "language": "ko",
     "style": "ui-18-label",
     "text": "도시",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "ko",
     "style": "ui-15-snug",
     "text": "도시",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ko",
     "style": "ui-28-solid",
     "text": "도시",
-    "baseline": 23
+    "baseline": 22
   },
   {
     "language": "ko",
     "style": "ui-14.4-solid",
     "text": "도시",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ko",
     "style": "ui-128-solid",
     "text": "도시",
-    "baseline": 107
+    "baseline": 103
   },
   {
     "language": "ko",
     "style": "ui-18-snug",
     "text": "도시",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "ko",
     "style": "ui-18-label-stipple",
     "text": "도시",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "ko",
     "style": "ui-18-solid-stipple",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
@@ -5715,7 +5697,7 @@
     "language": "ko",
     "style": "ui-14.4-solid-caps",
     "text": "도시",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ko",
@@ -5727,7 +5709,7 @@
     "language": "ko",
     "style": "ui-24-letter",
     "text": "도시",
-    "baseline": 32
+    "baseline": 31
   },
   {
     "language": "ko",
@@ -5745,7 +5727,7 @@
     "language": "ko",
     "style": "ui-24",
     "text": "도시",
-    "baseline": 21
+    "baseline": 20
   },
   {
     "language": "ko",
@@ -5763,7 +5745,7 @@
     "language": "ko",
     "style": "ui-18-loose",
     "text": "도시",
-    "baseline": 20
+    "baseline": 19
   },
   {
     "language": "ko",
@@ -5773,21 +5755,15 @@
   },
   {
     "language": "ko",
-    "style": "ui-18-normal",
-    "text": "도시",
-    "baseline": 20
-  },
-  {
-    "language": "ko",
     "style": "ui-23-solid",
     "text": "도시",
-    "baseline": 19
+    "baseline": 18
   },
   {
     "language": "ko",
     "style": "ui-30-solid",
     "text": "도시",
-    "baseline": 25
+    "baseline": 24
   },
   {
     "language": "ko",
@@ -5811,7 +5787,7 @@
     "language": "ko",
     "style": "ui-14-relaxed",
     "text": "도시",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ko",
@@ -5889,7 +5865,7 @@
     "language": "ko",
     "style": "ui-18",
     "text": "도시",
-    "baseline": 18
+    "baseline": 16
   },
   {
     "language": "ko",
@@ -5907,7 +5883,7 @@
     "language": "ko",
     "style": "shop-name",
     "text": "도시",
-    "baseline": 34
+    "baseline": 32
   },
   {
     "language": "ko",
@@ -5943,7 +5919,7 @@
     "language": "ko",
     "style": "shop-gift-name",
     "text": "도시",
-    "baseline": 18
+    "baseline": 17
   },
   {
     "language": "ko",
@@ -5955,37 +5931,37 @@
     "language": "ko",
     "style": "shop-rarity",
     "text": "도시",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ko",
     "style": "shop-mystery-copy",
     "text": "도시",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ko",
     "style": "ui-18-solid-bold",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
     "style": "shop-stamp",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
     "style": "shop-stamp-note",
     "text": "도시",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ko",
     "style": "ui-13-bold",
     "text": "도시",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ko",
@@ -6021,7 +5997,7 @@
     "language": "ko",
     "style": "bj-prompt",
     "text": "도시",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ko",
@@ -6057,13 +6033,13 @@
     "language": "ko",
     "style": "bj-splash",
     "text": "도시",
-    "baseline": 27
+    "baseline": 26
   },
   {
     "language": "ko",
     "style": "bj-status",
     "text": "도시",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "ko",
@@ -6105,13 +6081,13 @@
     "language": "ko",
     "style": "ui-14-italic",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
     "style": "ui-13-loose",
     "text": "도시",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ko",
@@ -6123,7 +6099,7 @@
     "language": "ko",
     "style": "ui-18-caps-solid",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
@@ -6135,7 +6111,7 @@
     "language": "ko",
     "style": "ui-13-index",
     "text": "도시",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ko",
@@ -6213,7 +6189,7 @@
     "language": "ko",
     "style": "ui-13-legend",
     "text": "도시",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "ko",
@@ -6237,7 +6213,7 @@
     "language": "ko",
     "style": "ui-14-figures-snug",
     "text": "도시",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "ko",
@@ -6279,7 +6255,7 @@
     "language": "ko",
     "style": "ui-18-figures-tight",
     "text": "도시",
-    "baseline": 16
+    "baseline": 14
   },
   {
     "language": "ko",
@@ -6315,7 +6291,7 @@
     "language": "ko",
     "style": "ui-15.3",
     "text": "도시",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "ko",
@@ -6333,7 +6309,7 @@
     "language": "ko",
     "style": "ui-18-figures-solid",
     "text": "도시",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "ko",
@@ -6561,25 +6537,25 @@
     "language": "zh",
     "style": "text",
     "text": "城市",
-    "baseline": 17
+    "baseline": 15
   },
   {
     "language": "zh",
     "style": "text-field",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
     "style": "text-small",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",
     "style": "text-chrome",
     "text": "城市",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "zh",
@@ -6591,13 +6567,13 @@
     "language": "zh",
     "style": "ui-15-loose",
     "text": "城市",
-    "baseline": 16
+    "baseline": 15
   },
   {
     "language": "zh",
     "style": "ui-13",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
@@ -6609,7 +6585,7 @@
     "language": "zh",
     "style": "ui-14-caps-title",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",
@@ -6633,7 +6609,7 @@
     "language": "zh",
     "style": "ui-22-compact",
     "text": "城市",
-    "baseline": 21
+    "baseline": 20
   },
   {
     "language": "zh",
@@ -6645,13 +6621,13 @@
     "language": "zh",
     "style": "ui-14-loose",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
     "style": "ui-17-compact",
     "text": "城市",
-    "baseline": 16
+    "baseline": 15
   },
   {
     "language": "zh",
@@ -6675,7 +6651,7 @@
     "language": "zh",
     "style": "ui-14-figures-solid",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
@@ -6735,7 +6711,7 @@
     "language": "zh",
     "style": "ui-14-prose",
     "text": "城市",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "zh",
@@ -6795,49 +6771,49 @@
     "language": "zh",
     "style": "ui-18-knockout-solid",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
     "style": "ui-18-message",
     "text": "城市",
-    "baseline": 20
+    "baseline": 19
   },
   {
     "language": "zh",
     "style": "ui-15-message",
     "text": "城市",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "zh",
     "style": "ui-13-caps-message",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",
     "style": "ui-15-about",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
     "style": "ui-20-about",
     "text": "城市",
-    "baseline": 20
+    "baseline": 19
   },
   {
     "language": "zh",
     "style": "ui-20-tight",
     "text": "城市",
-    "baseline": 18
+    "baseline": 17
   },
   {
     "language": "zh",
     "style": "ui-18-tight",
     "text": "城市",
-    "baseline": 16
+    "baseline": 14
   },
   {
     "language": "zh",
@@ -6849,43 +6825,43 @@
     "language": "zh",
     "style": "ui-15-prose",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",
     "style": "ui-15-figures-prose",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",
     "style": "ui-11pt-solid",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
     "style": "ui-10pt-solid",
     "text": "城市",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "zh",
     "style": "ui-10pt-spaced-solid",
     "text": "城市",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "zh",
     "style": "ui-10pt-italic-solid",
     "text": "城市",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "zh",
     "style": "ui-13-solid",
     "text": "城市",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "zh",
@@ -6909,7 +6885,7 @@
     "language": "zh",
     "style": "ui-13-italic-solid",
     "text": "城市",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "zh",
@@ -6921,7 +6897,7 @@
     "language": "zh",
     "style": "ui-13-ribbon-solid",
     "text": "城市",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "zh",
@@ -6933,7 +6909,7 @@
     "language": "zh",
     "style": "ui-13-letter",
     "text": "城市",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "zh",
@@ -7023,49 +6999,49 @@
     "language": "zh",
     "style": "ui-14-tight",
     "text": "城市",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "zh",
     "style": "ui-14-snug",
     "text": "城市",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "zh",
     "style": "ui-13-caps-solid",
     "text": "城市",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "zh",
     "style": "ui-14-solid",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
     "style": "ui-18-solid",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
     "style": "ui-18-italic-solid",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
     "style": "ui-20-solid",
     "text": "城市",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "zh",
     "style": "ui-24-solid",
     "text": "城市",
-    "baseline": 20
+    "baseline": 19
   },
   {
     "language": "zh",
@@ -7131,13 +7107,13 @@
     "language": "zh",
     "style": "ui-14-tab-solid",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
     "style": "ui-13-segment-solid",
     "text": "城市",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "zh",
@@ -7173,7 +7149,7 @@
     "language": "zh",
     "style": "keycap-text",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
@@ -7185,13 +7161,13 @@
     "language": "zh",
     "style": "keycap-legend",
     "text": "城市",
-    "baseline": 9
+    "baseline": 8
   },
   {
     "language": "zh",
     "style": "keycap-small",
     "text": "城市",
-    "baseline": 7
+    "baseline": 6
   },
   {
     "language": "zh",
@@ -7215,13 +7191,13 @@
     "language": "zh",
     "style": "ui-14-capitalize-solid",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
     "style": "ui-18-capitalize-solid",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
@@ -7233,31 +7209,31 @@
     "language": "zh",
     "style": "ui-32-solid",
     "text": "城市",
-    "baseline": 27
+    "baseline": 26
   },
   {
     "language": "zh",
     "style": "ui-20-lower-solid",
     "text": "城市",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "zh",
     "style": "ui-18-lower-solid",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
     "style": "ui-18-title-solid",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
     "style": "ui-22-tile-solid",
     "text": "城市",
-    "baseline": 24
+    "baseline": 23
   },
   {
     "language": "zh",
@@ -7287,7 +7263,7 @@
     "language": "zh",
     "style": "ui-9.6-solid",
     "text": "城市",
-    "baseline": 8
+    "baseline": 7
   },
   {
     "language": "zh",
@@ -7299,49 +7275,49 @@
     "language": "zh",
     "style": "ui-18-label",
     "text": "城市",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "zh",
     "style": "ui-15-snug",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",
     "style": "ui-28-solid",
     "text": "城市",
-    "baseline": 23
+    "baseline": 22
   },
   {
     "language": "zh",
     "style": "ui-14.4-solid",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
     "style": "ui-128-solid",
     "text": "城市",
-    "baseline": 109
+    "baseline": 103
   },
   {
     "language": "zh",
     "style": "ui-18-snug",
     "text": "城市",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "zh",
     "style": "ui-18-label-stipple",
     "text": "城市",
-    "baseline": 17
+    "baseline": 16
   },
   {
     "language": "zh",
     "style": "ui-18-solid-stipple",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
@@ -7353,7 +7329,7 @@
     "language": "zh",
     "style": "ui-14.4-solid-caps",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
@@ -7365,7 +7341,7 @@
     "language": "zh",
     "style": "ui-24-letter",
     "text": "城市",
-    "baseline": 32
+    "baseline": 31
   },
   {
     "language": "zh",
@@ -7383,7 +7359,7 @@
     "language": "zh",
     "style": "ui-24",
     "text": "城市",
-    "baseline": 22
+    "baseline": 20
   },
   {
     "language": "zh",
@@ -7395,13 +7371,13 @@
     "language": "zh",
     "style": "ui-14",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",
     "style": "ui-18-loose",
     "text": "城市",
-    "baseline": 20
+    "baseline": 19
   },
   {
     "language": "zh",
@@ -7411,21 +7387,15 @@
   },
   {
     "language": "zh",
-    "style": "ui-18-normal",
-    "text": "城市",
-    "baseline": 17
-  },
-  {
-    "language": "zh",
     "style": "ui-23-solid",
     "text": "城市",
-    "baseline": 20
+    "baseline": 18
   },
   {
     "language": "zh",
     "style": "ui-30-solid",
     "text": "城市",
-    "baseline": 25
+    "baseline": 24
   },
   {
     "language": "zh",
@@ -7449,7 +7419,7 @@
     "language": "zh",
     "style": "ui-14-relaxed",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",
@@ -7521,19 +7491,19 @@
     "language": "zh",
     "style": "ui-16-compact",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
     "style": "ui-18",
     "text": "城市",
-    "baseline": 18
+    "baseline": 16
   },
   {
     "language": "zh",
     "style": "ui-14-caps",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",
@@ -7545,7 +7515,7 @@
     "language": "zh",
     "style": "shop-name",
     "text": "城市",
-    "baseline": 34
+    "baseline": 32
   },
   {
     "language": "zh",
@@ -7557,7 +7527,7 @@
     "language": "zh",
     "style": "shop-banner",
     "text": "城市",
-    "baseline": 19
+    "baseline": 18
   },
   {
     "language": "zh",
@@ -7581,7 +7551,7 @@
     "language": "zh",
     "style": "shop-gift-name",
     "text": "城市",
-    "baseline": 18
+    "baseline": 17
   },
   {
     "language": "zh",
@@ -7593,37 +7563,37 @@
     "language": "zh",
     "style": "shop-rarity",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
     "style": "shop-mystery-copy",
     "text": "城市",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "zh",
     "style": "ui-18-solid-bold",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
     "style": "shop-stamp",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
     "style": "shop-stamp-note",
     "text": "城市",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "zh",
     "style": "ui-13-bold",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
@@ -7659,7 +7629,7 @@
     "language": "zh",
     "style": "bj-prompt",
     "text": "城市",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "zh",
@@ -7695,13 +7665,13 @@
     "language": "zh",
     "style": "bj-splash",
     "text": "城市",
-    "baseline": 27
+    "baseline": 26
   },
   {
     "language": "zh",
     "style": "bj-status",
     "text": "城市",
-    "baseline": 11
+    "baseline": 10
   },
   {
     "language": "zh",
@@ -7725,7 +7695,7 @@
     "language": "zh",
     "style": "bj-deal",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
@@ -7743,13 +7713,13 @@
     "language": "zh",
     "style": "ui-14-italic",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
     "style": "ui-13-loose",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",
@@ -7761,7 +7731,7 @@
     "language": "zh",
     "style": "ui-18-caps-solid",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
@@ -7773,7 +7743,7 @@
     "language": "zh",
     "style": "ui-13-index",
     "text": "城市",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "zh",
@@ -7845,13 +7815,13 @@
     "language": "zh",
     "style": "ui-14-caps-spaced-solid",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
     "style": "ui-13-legend",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
@@ -7875,7 +7845,7 @@
     "language": "zh",
     "style": "ui-14-figures-snug",
     "text": "城市",
-    "baseline": 13
+    "baseline": 12
   },
   {
     "language": "zh",
@@ -7893,7 +7863,7 @@
     "language": "zh",
     "style": "ui-16-caps-tight",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",
@@ -7911,13 +7881,13 @@
     "language": "zh",
     "style": "ui-26-figures-tight",
     "text": "城市",
-    "baseline": 23
+    "baseline": 22
   },
   {
     "language": "zh",
     "style": "ui-18-figures-tight",
     "text": "城市",
-    "baseline": 16
+    "baseline": 14
   },
   {
     "language": "zh",
@@ -7935,7 +7905,7 @@
     "language": "zh",
     "style": "ui-14-upper-solid",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
@@ -7953,7 +7923,7 @@
     "language": "zh",
     "style": "ui-15.3",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",
@@ -7971,13 +7941,13 @@
     "language": "zh",
     "style": "ui-18-figures-solid",
     "text": "城市",
-    "baseline": 15
+    "baseline": 14
   },
   {
     "language": "zh",
     "style": "ui-14-caps-heading",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",
@@ -7989,19 +7959,19 @@
     "language": "zh",
     "style": "ui-14-caps-title-solid",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
     "style": "ui-22-spaced-solid",
     "text": "城市",
-    "baseline": 19
+    "baseline": 18
   },
   {
     "language": "zh",
     "style": "ui-14-caps-solid",
     "text": "城市",
-    "baseline": 12
+    "baseline": 11
   },
   {
     "language": "zh",
@@ -8013,7 +7983,7 @@
     "language": "zh",
     "style": "ui-14-caption",
     "text": "城市",
-    "baseline": 14
+    "baseline": 13
   },
   {
     "language": "zh",

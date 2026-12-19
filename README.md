@@ -45,8 +45,9 @@ Polish.
 **Bureau is a component kit.** Windows, dialogs, buttons, fields, selects, tabs,
 lists, sheets, charts and meters, all driven by keyboard, mouse, touch and
 controller, with on-screen glyphs that follow the pad in the player's hands.
-They share a distinctive bevelled, pixel-font look, defined as data you can
-change.
+They share a bevelled look and [Civicus](tools/civicus/), Bureau’s default UI
+font. A single face covers the kit’s Latin, Cyrillic and East Asian text.
+You can change the look and fonts in the kit’s tokens.
 
 **Bureau is a small seam in your code.** You hold one C++ object, feed it input,
 and draw what it gives you. TypeScript calls your C++ through functions you

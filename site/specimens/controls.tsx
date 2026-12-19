@@ -707,7 +707,7 @@ function TileSpecimen() {
             >
               <Icon src={lesson.icon} size="large" />
               <Box direction="column" grow={1} shrink={1} basis="0%" gap={2}>
-                <Text typeStyle="ui-18-normal">{lesson.title}</Text>
+                <Text typeStyle="ui-18-solid">{lesson.title}</Text>
                 <Text typeStyle="text-chrome">{lesson.about}</Text>
               </Box>
             </Tile>
