@@ -517,10 +517,12 @@ function MeterFills({
   // on a band's right edge is what separates it from the next.
   if (mode === "segmented" && segments) {
     const widths = segmentWidths(segments.map((segment) => segment.weight));
+    const lastBand = widths.findLastIndex((width) => width > 0);
     return (
       <>
         {segments.map((segment, index) => {
           const width = widths[index] ?? 0;
+          if (width === 0) return null;
           const toneFill = segment.tone ? TONE_FILLS[segment.tone] : undefined;
           const bandFill: Ink = fills.paused
             ? "ink-disabled"
@@ -537,7 +539,7 @@ function MeterFills({
               justify="center"
               overflow="hidden"
               fill={bandFill}
-              surface="meter-band"
+              surface={index < lastBand ? "meter-band" : undefined}
             >
               {segment.label !== undefined && bandFitsLabel(width) && (
                 <FillLabel fills={fills} knockout={knockout}>
