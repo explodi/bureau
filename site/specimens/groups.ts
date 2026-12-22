@@ -6,9 +6,10 @@ import { DATA } from "./data.tsx";
 import { METERS } from "./meters.tsx";
 import { INSTRUMENTS } from "./instruments.tsx";
 import { INPUT } from "./input.tsx";
+import { PRIMITIVES } from "./primitives.tsx";
 import { SHOWCASE } from "./showcase.tsx";
 
-export { SHOWCASE };
+export { PRIMITIVES, SHOWCASE };
 
 export const GROUPS: SpecimenGroup[] = [
   WINDOWS,
@@ -22,5 +23,6 @@ export const GROUPS: SpecimenGroup[] = [
 /** Every picture the website shows: the library's, then the other pages'. */
 export const EVERY_SPECIMEN = [
   ...GROUPS.flatMap((group) => group.specimens),
+  ...PRIMITIVES.specimens,
   ...SHOWCASE.specimens,
 ];

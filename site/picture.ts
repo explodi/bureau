@@ -49,7 +49,12 @@ export class Pictures {
     page: string,
     id: string,
     alt: string,
-    options: { eager?: boolean; className?: string } = {},
+    options: {
+      eager?: boolean;
+      className?: string;
+      /** CSS pixels to each of its own, for one drawn to be looked at so. */
+      pixels?: number;
+    } = {},
   ): Html {
     const file = `${id}.png`;
     let frames = 0;
@@ -63,8 +68,8 @@ export class Pictures {
     }
     const shown = this.size(file) ? file : held;
     this.used.add(shown);
-    const width = Math.round(size.width / 2);
-    const height = Math.round(size.height / 2);
+    const width = Math.round(size.width * (options.pixels ?? 0.5));
+    const height = Math.round(size.height * (options.pixels ?? 0.5));
     const img = html`
       <img src="${href(
         page,
@@ -75,6 +80,10 @@ export class Pictures {
         `} decoding="async" ${options.className
           ? html`
             class="${options.className}"
+          `
+          : ""}${options.pixels
+          ? html`
+            style="image-rendering: pixelated"
           `
           : ""}>
     `;

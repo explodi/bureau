@@ -56,7 +56,9 @@ export function docPages(): Page[] {
         escape(rewriteLink(link, path))
       }"${titled}>${inner}</a>`;
     };
-    const body = marked.parse(source, { async: false, renderer, gfm: true });
+    const parsed = marked.parse(source, { async: false, renderer, gfm: true });
+    // The document's own title goes across the top of the page.
+    const body = parsed.replace(/<h1[^>]*>.*?<\/h1>\n?/s, "");
     const title = headings.find((heading) => heading.depth === 1)?.text ??
       entry.name;
     const sections = headings.filter((heading) => heading.depth === 2);
@@ -66,17 +68,20 @@ export function docPages(): Page[] {
       description: source.split("\n\n")[1]?.replace(/\s+/g, " ").trim() ??
         title,
       section: "docs",
-      body: html`<div class="doc">
-  <nav class="doc-index" aria-label="On this page">
-    <p>On this page</p>
-    <ul>${
-        sections.map((heading) =>
-          html`<li><a href="#${heading.id}">${heading.text}</a></li>`
-        )
-      }</ul>
-  </nav>
-  <article class="doc-body">${raw(body)}</article>
-</div>`,
+      body: html`
+        <header class="hero">
+          <h1>${title}</h1>
+        </header>
+        <div class="doc">
+          <nav class="doc-index" aria-label="On this page">
+            <p>On this page</p>
+            <ul>${sections.map((heading) =>
+              html`<li><a href="#${heading.id}">${heading.text}</a></li>`
+            )}</ul>
+          </nav>
+          <article class="doc-body">${raw(body)}</article>
+        </div>
+      `,
     });
   }
   return pages;

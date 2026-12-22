@@ -9,7 +9,14 @@ import { type Html, html, type Part } from "./html.ts";
 export const REPOSITORY = Deno.env.get("SITE_REPOSITORY_URL") ??
   "https://github.com/explodi/bureau";
 
-export type Section = "home" | "library" | "foundations" | "docs" | "none";
+export type Section =
+  | "home"
+  | "primitives"
+  | "library"
+  | "foundations"
+  | "rathaus"
+  | "docs"
+  | "none";
 
 export interface Page {
   /** Its path in the built site, such as `docs/integrating.html`. */
@@ -37,8 +44,10 @@ export function href(from: string, to: string): string {
 }
 
 const NAVIGATION: { section: Section; label: string; path: string }[] = [
+  { section: "primitives", label: "Primitives", path: "primitives.html" },
   { section: "library", label: "Library", path: "library.html" },
   { section: "foundations", label: "Foundations", path: "foundations.html" },
+  { section: "rathaus", label: "Rathaus", path: "rathaus.html" },
   { section: "docs", label: "Guide", path: "docs/integrating.html" },
 ];
 
@@ -56,7 +65,9 @@ function menuBar(page: Page): Html {
           : ""}>Bureau</a>
         <ul class="menubar-links">
           ${NAVIGATION.map((item) =>
-            html`<li><a href="${href(page.path, item.path)}"${
+            html`<li class="to-${item.section}"><a href="${
+              href(page.path, item.path)
+            }"${
               item.section === page.section
                 ? html`
                   aria-current="page"
@@ -82,16 +93,20 @@ function footer(page: Page): Html {
     <p>
       Every picture of the kit on this site was drawn by Bureau through its
       Metal backend, from the TSX shown beside it.
-      The faces are <a href="${fontLicence}">Rathaus</a>,
-      Bold Pixels by YukiPixels (CC BY-SA 4.0), IBM Plex Serif and Diffusion.
+      The site is set in <a href="${
+    href(page.path, "rathaus.html")
+  }">Rathaus</a>
+      (<a href="${fontLicence}">OFL 1.1</a>), and its code in Diffusion.
       See the <a href="${REPOSITORY}/tree/main/assets/fonts">font files</a>
       and <a href="${REPOSITORY}/blob/main/THIRD_PARTY_NOTICES.md">notices</a>.
     </p>
     <ul class="footer-links">
       <li><a href="${href(page.path, "index.html")}">Home</a></li>
-      <li><a href="${href(page.path, "library.html")}">Library</a></li>
-      <li><a href="${href(page.path, "foundations.html")}">Foundations</a></li>
-      <li><a href="${href(page.path, "docs/integrating.html")}">Guide</a></li>
+      ${
+    NAVIGATION.map((item) =>
+      html`<li><a href="${href(page.path, item.path)}">${item.label}</a></li>`
+    )
+  }
       <li><a href="${REPOSITORY}">Source</a></li>
     </ul>
   </div>
@@ -115,6 +130,10 @@ export function documentOf(page: Page): string {
     <link rel="icon" type="image/svg+xml" href="${href(
       page.path,
       "favicon.svg",
+    )}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="${href(
+      page.path,
+      "fonts/rathaus.woff2",
     )}">
     <link rel="stylesheet" href="${href(page.path, "style.css")}">
     ${scripts}

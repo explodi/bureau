@@ -38,7 +38,9 @@ export function specimenCode(specimen: Specimen): string {
 
 export function importLine(specimen: Specimen): string {
   const names = specimen.names.join(", ");
-  const from = specimen.source.replace(/^kit\//, "bureau/kit/");
+  const from = specimen.source === "kit/primitives/primitives.ts"
+    ? "bureau/primitives"
+    : specimen.source.replace(/^kit\//, "bureau/kit/");
   return `import { ${names} } from "${from}";`;
 }
 
@@ -74,54 +76,57 @@ export function libraryPage(
     description:
       `Windows, dialogs, keys, fields, sheets, meters, charts and controller prompts: ${components.size} components of Bureau's kit, each drawn by Bureau.`,
     section: "library",
-    body: html`<div class="library">
-  <nav class="library-index" aria-label="Library sections">
-    <ul>
-      ${
-      groups.map((group) =>
-        html`<li><a href="#${group.id}">${group.title}</a>
+    body: html`
+      <header class="hero">
+        <h1>The library</h1>
+        <div class="hero-foot">
+          <p class="lead">
+              ${components.size} components a game imports from
+              <code>bureau/kit/</code>, in ${count} pictures. Each picture was drawn
+              by Bureau through its Metal backend, at twice its size, from the code
+              beside it.
+            </p>
+          <p>
+              Every control answers the mouse, a finger, the keyboard and a
+              controller. Its looks are token data in
+              <a href="foundations.html">the foundations</a>, so a game can change
+              them without touching the components. What the components are made of
+              is on <a href="primitives.html">the primitives</a> page.
+            </p>
+        </div>
+      </header>
+      <div class="library">
+        <nav class="library-index" aria-label="Library sections">
+          <ul>
+            ${groups.map((group) =>
+              html`<li><a href="#${group.id}">${group.title}</a>
         <ul>${
-          group.specimens.map((specimen) =>
-            html`<li><a href="#${specimen.id}">${specimen.title}</a></li>`
-          )
-        }</ul></li>`
-      )
-    }
-    </ul>
-  </nav>
-  <div class="library-body">
-    <header class="page-head">
-      <h1>The kit</h1>
-      <p class="lead">
-        ${components.size} components a game imports from
-        <code>bureau/kit/</code>, in ${count} pictures. Each picture was drawn
-        by Bureau through its Metal backend, at twice its size, from the code
-        beside it.
-      </p>
-      <p>
-        Every control answers the mouse, a finger, the keyboard and a
-        controller. Its looks are token data in
-        <a href="foundations.html">the foundations</a>, so a game can change
-        them without touching the components.
-      </p>
-    </header>
-    ${
-      groups.map((group) =>
-        html`
-          <section class="library-section" id="${group.id}"
-            aria-labelledby="${group.id}-title">
-                <h2 id="${group.id}-title">${group.title}</h2>
-                ${group.about
-                  ? html`<p class="section-about">${inline(group.about)}</p>`
-                  : ""}
-                ${group.specimens.map((specimen) =>
-                  specimenEntry(path, specimen, pictures)
-                )}
-              </section>
-        `
-      )
-    }
-  </div>
-</div>`,
+                group.specimens.map((specimen) =>
+                  html`<li><a href="#${specimen.id}">${specimen.title}</a></li>`
+                )
+              }</ul></li>`
+            )}
+          </ul>
+        </nav>
+        <div class="library-body">
+          ${groups.map((group) =>
+            html`
+              <section class="library-section" id="${group.id}"
+                aria-labelledby="${group.id}-title">
+                    <h2 id="${group.id}-title">${group.title}</h2>
+                    ${group.about
+                      ? html`<p class="section-about">${
+                        inline(group.about)
+                      }</p>`
+                      : ""}
+                    ${group.specimens.map((specimen) =>
+                      specimenEntry(path, specimen, pictures)
+                    )}
+                  </section>
+            `
+          )}
+        </div>
+      </div>
+    `,
   };
 }

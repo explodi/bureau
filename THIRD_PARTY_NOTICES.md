@@ -66,4 +66,5 @@ Ninety of the controller glyphs are cropped from
 [1-bit Pixel Icons](https://nikoichu.itch.io/pixel-icons) by Nikoichu, CC0 1.0.
 The author asks for attribution and does not require it; thanks to them. The
 other thirteen, the Steam Deck and Steam Controller trackpads and a few others,
-were drawn for Bureau.
+were drawn for Bureau. `InputGlyph` draws its own shapes and no longer uses
+them; they stay for games that show one as an `Image`.

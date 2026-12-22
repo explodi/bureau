@@ -174,7 +174,9 @@ the default size. Monochrome text is clearest in a pixel font at its own size.
 ## Writing the UI
 
 - **Primitives** (`bureau/primitives`): `Box`, `Text`, `Image`, `Scroll`,
-  `Field`, `Plot` and `Layer`. Everything on screen is one of these.
+  `Field`, `Plot`, `Layer` and `InputGlyph`. Everything on screen is one of
+  these. `InputGlyph` draws a key, a pad's button or a stick by its shape, at
+  six named sizes.
 - **The kit** (`bureau/kit/`): `Window`, `Dialog`, `Button`, `TextField`,
   `Select`, `Tabs`, `List`, `Sheet`, `Chart`, `Meter` and more, each keyboard
   and controller driven.

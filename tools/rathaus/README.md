@@ -14,6 +14,11 @@ and symbols retain their own roles.
 
 ![Rathaus Regular in ten languages, rendered by Bureau](specimen.png)
 
+The picture is the website's `rathaus-board` specimen
+(`deno task site:pictures rathaus-board`), copied here. The website's
+[Rathaus page](https://bureau.tubatuba.net/rathaus.html) sets the font at every
+size, with a poem in each language and every character's outline.
+
 ## Build
 
 From the Bureau root, run the following commands with [uv](https://docs.astral.sh/uv/).
