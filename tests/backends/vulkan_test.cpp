@@ -1,6 +1,7 @@
 // Vulkan on whichever implementation BUREAU_VULKAN_LIBRARY names (MoltenVK on a
 // Mac), or the system's loader. With neither there is nothing to draw on, and the
-// test says so instead of failing.
+// test says so instead of failing. A library that is named must load, so a machine
+// set up to run this cannot pass by skipping it.
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "scene.h"
 
@@ -22,16 +23,19 @@ PFN_vkGetInstanceProcAddr loadVulkan() {
   const char* named = std::getenv("BUREAU_VULKAN_LIBRARY");
 #if defined(_WIN32)
   HMODULE library = LoadLibraryA(named ? named : "vulkan-1.dll");
+  REQUIRE((library != nullptr || named == nullptr));
   if (library == nullptr) return nullptr;
   return reinterpret_cast<PFN_vkGetInstanceProcAddr>(
       GetProcAddress(library, "vkGetInstanceProcAddr"));
 #elif defined(__APPLE__)
   void* library = dlopen(named ? named : "libvulkan.1.dylib", RTLD_NOW);
+  REQUIRE((library != nullptr || named == nullptr));
   if (library == nullptr) return nullptr;
   return reinterpret_cast<PFN_vkGetInstanceProcAddr>(
       dlsym(library, "vkGetInstanceProcAddr"));
 #else
   void* library = dlopen(named ? named : "libvulkan.so.1", RTLD_NOW);
+  REQUIRE((library != nullptr || named == nullptr));
   if (library == nullptr) return nullptr;
   return reinterpret_cast<PFN_vkGetInstanceProcAddr>(
       dlsym(library, "vkGetInstanceProcAddr"));

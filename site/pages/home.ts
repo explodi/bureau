@@ -469,6 +469,11 @@ export function homePage(
               checked pixel by pixel against values worked out by hand, so a backend
               that is new to your platform has a test waiting for it.
             </p>
+            <p>
+              Microlandia ships Bureau on Metal, Direct3D 12 and 11, Vulkan and
+              OpenGL ES through its own renderer. This table covers the ready-made
+              backends.
+            </p>
           </div>
           <table class="sheet">
             <thead>
