@@ -48,32 +48,14 @@ deno task bundle ../../ui/main.tsx ../../build/ui   # your TSX, as bytecode`;
 const CMAKE = `add_subdirectory(third_party/bureau)
 target_link_libraries(game PRIVATE bureau_js bureau_metal)`;
 
-const BACKENDS: [string, string, string, "tested" | "partly" | "written"][] = [
-  ["Metal", "bureau_metal", "Tested", "tested"],
-  [
-    "OpenGL 3.3",
-    "bureau_opengl",
-    "Tested on macOS; the ES 3.0 path has not been run",
-    "partly",
-  ],
-  [
-    "Vulkan",
-    "bureau_vulkan",
-    "Tested on lavapipe, Mesa's software renderer",
-    "tested",
-  ],
-  [
-    "Direct3D 11",
-    "bureau_d3d11",
-    "Built with MSVC, tested on WARP, Windows' software renderer",
-    "tested",
-  ],
-  [
-    "Direct3D 12",
-    "bureau_d3d12",
-    "Built with MSVC, tested on WARP, Windows' software renderer",
-    "tested",
-  ],
+/** The renderers Bureau has a backend for, and the target a game links. Short names
+ * come first, so the list widens as it goes down the page. */
+const RENDERERS: [name: string, target: string][] = [
+  ["Metal", "bureau_metal"],
+  ["Vulkan", "bureau_vulkan"],
+  ["OpenGL 3.3", "bureau_opengl"],
+  ["Direct3D 11", "bureau_d3d11"],
+  ["Direct3D 12", "bureau_d3d12"],
 ];
 
 const IS: [string, string][] = [
@@ -462,39 +444,20 @@ export function homePage(
               there is one simple pipeline to draw it: premultiplied blending, one
               scissor per run. A backend does that on your device, inside your pass.
               With a renderer of your own, <code>bureau::backends::batchesOf</code>
-              gives you the vertices and the runs to draw yourself.
+              gives you the vertices and the runs to draw yourself. That is how
+              Microlandia ships on Metal, Direct3D 12 and 11, Vulkan and OpenGL ES.
             </p>
             <p>
               Each backend draws the same scene in <code>tests/backends/</code>,
               checked pixel by pixel against values worked out by hand, so a backend
               that is new to your platform has a test waiting for it.
             </p>
-            <p>
-              Microlandia ships Bureau on Metal, Direct3D 12 and 11, Vulkan and
-              OpenGL ES through its own renderer. This table covers the ready-made
-              backends.
-            </p>
           </div>
-          <table class="sheet">
-            <thead>
-              <tr>
-                <th scope="col">Your renderer</th>
-                <th scope="col">Target</th>
-                <th scope="col">State</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${BACKENDS.map(([renderer, target, state, kind]) =>
-                html`
-                  <tr>
-                    <th scope="row">${renderer}</th>
-                    <td><code>${target}</code></td>
-                    <td><span class="state state-${kind}">${state}</span></td>
-                  </tr>
-                `
-              )}
-            </tbody>
-          </table>
+          <ul class="renderers">
+            ${RENDERERS.map(([name, target]) =>
+              html`<li>${name} <code>${target}</code></li>`
+            )}
+          </ul>
         </div>
       </section>
 
