@@ -18,7 +18,7 @@ export const MIXED: Setting[] = [
   { text: "Łódź 7°, Győr −2°, 臺北 22°", language: "zh-TW" },
   { text: "№ 1047/Б, 2.º piso, 1.ª puerta", language: "es" },
   { text: "서울 4층 B동 #1207 (85㎡)", language: "ko" },
-  { text: "「Rathaus」v0.200『試用版』", language: "ja" },
+  { text: "「Rathaus」v0.300『試用版』", language: "ja" },
   { text: "ＡＣ１００Ｖ　消費税１０％", language: "ja" },
   { text: "f(x) = 2x² + {a|b} [H₂O]", language: "en" },
   { text: "⚡ 98% ⚠ 2 💰 1,240 🔒 0 ✅", language: "en" },

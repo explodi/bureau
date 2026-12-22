@@ -421,8 +421,8 @@ export function homePage(
           <div class="prose">
             <h2 id="rathaus-title">A typeface of its own</h2>
             <p>
-              Rathaus sets the kit in all sixteen languages with one file of 12,457
-              characters, drawn to stay clear at 10 pixels.
+              Rathaus sets the kit in all sixteen languages with one file of more than
+              12,500 characters, drawn to stay clear at 10 pixels.
             </p>
             <p class="keys"><a class="key" href="${href(
               path,
