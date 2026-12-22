@@ -139,15 +139,18 @@ A display list is a plain array of textured quads with their clips, so there is
 one simple pipeline to draw it: premultiplied blending, one scissor per run. A
 backend does that on your device, inside your pass:
 
-| Your renderer | Target          | State                                             |
-| ------------- | --------------- | ------------------------------------------------- |
-| Metal         | `bureau_metal`  | Tested                                            |
-| OpenGL 3.3    | `bureau_opengl` | Tested on macOS; the ES 3.0 path has not been run |
-| Vulkan        | `bureau_vulkan` | Written and compiled, not yet run on a driver     |
-| Direct3D 11   | `bureau_d3d11`  | Written, not yet compiled by MSVC or run          |
-| Direct3D 12   | `bureau_d3d12`  | Written, not yet compiled by MSVC or run          |
+| Your renderer | Target          | State                                                       |
+| ------------- | --------------- | ----------------------------------------------------------- |
+| Metal         | `bureau_metal`  | Tested                                                      |
+| OpenGL 3.3    | `bureau_opengl` | Tested on macOS; the ES 3.0 path has not been run           |
+| Vulkan        | `bureau_vulkan` | Tested on lavapipe, Mesa's software renderer                |
+| Direct3D 11   | `bureau_d3d11`  | Built with MSVC, tested on WARP, Windows' software renderer |
+| Direct3D 12   | `bureau_d3d12`  | Built with MSVC, tested on WARP, Windows' software renderer |
 
-Each draws the same scene in `tests/backends/`, checked pixel by pixel against
+Microlandia ships Bureau on Metal, Direct3D 12 and 11, Vulkan and OpenGL ES
+through its own renderer. This table covers the ready-made backends.
+
+Each backend draws the same scene in `tests/backends/`, checked pixel by pixel against
 values worked out by hand, so a backend that is new to your platform has a test
 waiting for it. With a renderer of your own, `bureau::backends::batchesOf` gives
 you the vertices and the runs to draw yourself.

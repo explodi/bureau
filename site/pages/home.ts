@@ -59,20 +59,20 @@ const BACKENDS: [string, string, string, "tested" | "partly" | "written"][] = [
   [
     "Vulkan",
     "bureau_vulkan",
-    "Written and compiled, not yet run on a driver",
-    "written",
+    "Tested on lavapipe, Mesa's software renderer",
+    "tested",
   ],
   [
     "Direct3D 11",
     "bureau_d3d11",
-    "Written, not yet compiled by MSVC or run",
-    "written",
+    "Built with MSVC, tested on WARP, Windows' software renderer",
+    "tested",
   ],
   [
     "Direct3D 12",
     "bureau_d3d12",
-    "Written, not yet compiled by MSVC or run",
-    "written",
+    "Built with MSVC, tested on WARP, Windows' software renderer",
+    "tested",
   ],
 ];
 
@@ -468,6 +468,11 @@ export function homePage(
               Each backend draws the same scene in <code>tests/backends/</code>,
               checked pixel by pixel against values worked out by hand, so a backend
               that is new to your platform has a test waiting for it.
+            </p>
+            <p>
+              Microlandia ships Bureau on Metal, Direct3D 12 and 11, Vulkan and
+              OpenGL ES through its own renderer. This table covers the ready-made
+              backends.
             </p>
           </div>
           <table class="sheet">
