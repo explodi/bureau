@@ -17,8 +17,6 @@ import {
   type Specimen,
   type SpecimenGroup,
 } from "./specimens/specimen.ts";
-import { type LookName, LOOKS } from "./specimens/looks.ts";
-import { shippedTokens } from "../tools/tokens.ts";
 
 const ROOT = fromFileUrl(new URL("..", import.meta.url));
 const BUILD = join(ROOT, "build");
@@ -113,21 +111,24 @@ await buildRenderer();
 
 const pictures = join(OUT, "pictures");
 await Deno.mkdir(pictures, { recursive: true });
-// What the specimens read: Bureau's own assets, and the site's art beside them.
+// What the specimens read: Bureau's own assets, and the site's art beside them,
+// its fonts among Bureau's, where a game's own would be.
 const assets = join(OUT, "assets");
-await Deno.mkdir(assets, { recursive: true });
+await Deno.remove(assets, { recursive: true }).catch(() => {});
+await Deno.mkdir(join(assets, "fonts"), { recursive: true });
 for (
-  const [name, target] of [
-    ...[...Deno.readDirSync(join(ROOT, "assets"))].map((entry) =>
-      [entry.name, join(ROOT, "assets", entry.name)] as const
-    ),
-    ["art", join(ROOT, "site/art")] as const,
-  ]
+  const [from, to] of [
+    ["assets", "."],
+    ["assets/fonts", "fonts"],
+    ["site/art/fonts", "fonts"],
+  ] as const
 ) {
-  const link = join(assets, name);
-  await Deno.remove(link).catch(() => {});
-  await Deno.symlink(target, link);
+  for (const { name } of Deno.readDirSync(join(ROOT, from))) {
+    if (from === "assets" && name === "fonts") continue;
+    await Deno.symlink(join(ROOT, from, name), join(assets, to, name));
+  }
 }
+await Deno.symlink(join(ROOT, "site/art"), join(assets, "art"));
 
 /** The kit bundled for the renderer, in a file of a game's own looks if any. */
 async function bundled(looks?: string): Promise<string> {
@@ -158,45 +159,27 @@ async function tokensWith(looks: string): Promise<string> {
   return path;
 }
 
-/** The JSON of a look (looks.ts), written out as a game's own tokens are. */
-async function tokensOf(look: LookName | undefined): Promise<string> {
-  if (!look) return join(BUILD, "tokens.json");
-  const path = join(OUT, `tokens-${look}.json`);
-  await Deno.writeTextFile(path, JSON.stringify(shippedTokens(LOOKS[look])));
-  return path;
-}
-
-// The renderer reads one token document and spends most of each picture
-// waiting for it to hold still, so the pictures are dealt out to several of
-// it, each with pictures of one look.
+// The renderer reads one bundle and one token document, and spends most of
+// each picture waiting for it to hold still, so the pictures are dealt out to
+// several of it, each with pictures in the same looks.
 const RENDERERS = Math.max(1, Math.min(6, navigator.hardwareConcurrency - 1));
 const share = Math.ceil(specimens.length / RENDERERS);
-const batches: { bundle: string; tokens: string; specimens: Specimen[] }[] = [];
-const [shipped, changed] = [
-  specimens.filter((specimen) => !specimen.looks),
-  specimens.filter((specimen) => specimen.looks),
-];
-const bundle = await bundled();
-for (
-  const [look, worn] of Map.groupBy(shipped, (specimen) => specimen.look)
-) {
-  const tokens = await tokensOf(look);
-  const count = Math.ceil(worn.length / share);
-  for (let first = 0; first < count; first += 1) {
-    batches.push({
-      bundle,
-      tokens,
-      specimens: worn.filter((_, index) => index % count === first),
-    });
-  }
-}
-for (const [looks, drawn] of Map.groupBy(changed, ({ looks }) => looks!)) {
-  batches.push({
-    bundle: await bundled(looks),
-    tokens: await tokensWith(looks),
-    specimens: drawn,
-  });
-}
+const batches = (await Promise.all(
+  [...Map.groupBy(specimens, ({ looks }) => looks)].map(
+    async ([looks, drawn]) => {
+      const [bundle, tokens] = await Promise.all([
+        bundled(looks),
+        looks ? tokensWith(looks) : join(BUILD, "tokens.json"),
+      ]);
+      const count = Math.ceil(drawn.length / share);
+      return Array.from({ length: count }, (_, first) => ({
+        bundle,
+        tokens,
+        specimens: drawn.filter((_, index) => index % count === first),
+      }));
+    },
+  ),
+)).flat();
 const waiting = [...batches.entries()];
 async function renderer() {
   for (let next = waiting.shift(); next; next = waiting.shift()) {

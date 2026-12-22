@@ -1,6 +1,6 @@
 /**
  * A racing game's garage, for the home page to dress four ways: in Bureau's
- * own tokens and in the three looks of looks.ts. It asks only for roles, so
+ * own looks and in the three of looks/. It asks only for roles, so
  * nothing here knows which one it is wearing.
  */
 import { useState } from "react";
@@ -13,7 +13,6 @@ import { Meter } from "bureau/kit/Meter.tsx";
 import { Segmented } from "bureau/kit/Segmented.tsx";
 import { glyphFor } from "bureau/kit/input/pad_glyphs.ts";
 import type { Specimen } from "./specimen.ts";
-import { type LookName, LOOKS } from "./looks.ts";
 
 const SHELVES = [
   { id: "engine", label: "Engine" },
@@ -253,15 +252,18 @@ export function Garage() {
   );
 }
 
-const names = [undefined, ...Object.keys(LOOKS) as LookName[]];
+/** The racing game's looks, each a file in looks/. */
+export const GARAGE_LOOKS = ["speedway", "chrome", "midnight"] as const;
 
-export const GARAGE_SPECIMENS: Specimen[] = names.map((look) => ({
+export const GARAGE_SPECIMENS: Specimen[] = [undefined, ...GARAGE_LOOKS].map((
+  look,
+) => ({
   id: look ? `garage-${look}` : "garage",
   title: "A racing game's garage",
-  about: "One screen, dressed by the token document it is given.",
+  about: "One screen, dressed by the looks it is given.",
   source: "kit/tokens.ts",
   names: ["BUREAU_TOKENS"],
   render: Garage,
   window: { width: 1048, height: 584 },
-  look,
+  looks: look && `site/specimens/looks/${look}.ts`,
 }));

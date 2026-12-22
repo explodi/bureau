@@ -1,13 +1,15 @@
 /**
  * The home page's proof that the kit's look is only its default: one screen
- * of a racing game in Bureau's tokens and in three documents of its own, with
+ * of a racing game in Bureau's looks and in three of its own, with
  * a slider between them, and the code of both halves.
  */
 import { type Html, html } from "../html.ts";
 import { highlight } from "../highlight.ts";
 import { href, REPOSITORY } from "../layout.ts";
 import type { Pictures } from "../picture.ts";
-import { type LookName, LOOKS } from "../specimens/looks.ts";
+import { GARAGE_LOOKS } from "../specimens/garage.tsx";
+
+type LookName = (typeof GARAGE_LOOKS)[number];
 
 const NAMES: Record<LookName, string> = {
   speedway: "Speedway",
@@ -42,23 +44,22 @@ function well(file: string, label: string, code: string): Html {
 }
 
 export function looksBand(path: string, pictures: Pictures): Html {
-  const looks = Object.keys(LOOKS) as LookName[];
-  for (const look of looks) pictures.keep(`garage-${look}`);
+  for (const look of GARAGE_LOOKS) pictures.keep(`garage-${look}`);
   return html`
     <section class="band band-looks" aria-labelledby="looks-title">
       <div class="band-row">
         <div class="prose">
           <h2 id="looks-title">Or make it look like 1999</h2>
           <p>
-            Bureau's look is only its default. The inks, the bevels, the patterns
-            and the typefaces are one JSON document the game hands over at the
-            start, so a racing game can bring its own and keep the components. Drag
-            across the garage: the TSX is the same on both sides.
+            Bureau's look is only its default. A game writes the inks, the bevels
+            and the typefaces it wants in a <code>looks.ts</code> of its own, and
+            keeps the components. Drag across the garage: the TSX is the same on
+            both sides.
           </p>
         </div>
         <fieldset class="choices look-choices" data-looks>
-          <legend>Tokens</legend>
-          ${looks.map((look) =>
+          <legend>Looks</legend>
+          ${GARAGE_LOOKS.map((look) =>
             html`<label class="choice"><input type="radio" name="look"
               value="${href(path, `pictures/garage-${look}.png`)}"${
               look === STARTS
@@ -83,7 +84,7 @@ export function looksBand(path: string, pictures: Pictures): Html {
             { className: "looks-worn" },
           )}</div>
           <input class="xray-handle" type="range" min="0" max="100" value="30"
-            aria-label="How much of the garage wears Bureau's own tokens">
+            aria-label="How much of the garage wears Bureau's own looks">
         </div>
         <div class="sides">
           ${well(
@@ -96,22 +97,21 @@ export function looksBand(path: string, pictures: Pictures): Html {
             ),
           )}
           ${well(
-            "looks.ts",
-            "looks.ts, which names them all",
+            "looks",
+            "speedway.ts and racing.ts, which name them all",
             [
-              excerpt("looks.ts", "speedway: racing({", "  }),"),
-              excerpt("looks.ts", "// No bevels", "  });"),
-              excerpt("looks.ts", "// Two faces", "  );"),
+              excerpt("looks/speedway.ts", "export default racing", "});"),
+              excerpt("looks/racing.ts", "export function racing", "}"),
             ].join("\n\n"),
           )}
         </div>
         <p class="keys">
           <a class="key" href="${href(
             path,
-            "foundations.html",
-          )}">What a token document holds</a>
+            "foundations.html#yours-title",
+          )}">Make your own</a>
           <a class="key"
-            href="${REPOSITORY}/blob/main/site/specimens/looks.ts">All of looks.ts</a>
+            href="${REPOSITORY}/tree/main/site/specimens/looks">All three looks</a>
         </p>
       </div>
     </section>
