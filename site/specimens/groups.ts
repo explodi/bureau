@@ -8,6 +8,8 @@ import { INSTRUMENTS } from "./instruments.tsx";
 import { INPUT } from "./input.tsx";
 import { PRIMITIVES } from "./primitives.tsx";
 import { SHOWCASE } from "./showcase.tsx";
+import { PLAY_SPECIMENS } from "./play.tsx";
+import { GARAGE_SPECIMENS } from "./garage.tsx";
 
 export { PRIMITIVES, SHOWCASE };
 
@@ -25,4 +27,6 @@ export const EVERY_SPECIMEN = [
   ...GROUPS.flatMap((group) => group.specimens),
   ...PRIMITIVES.specimens,
   ...SHOWCASE.specimens,
+  ...GARAGE_SPECIMENS,
+  ...PLAY_SPECIMENS,
 ];

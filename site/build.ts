@@ -1,6 +1,7 @@
 /**
  * Builds the website into site/dist/ (`deno task site`): static pages that
- * need no JavaScript, but for the hero's slider and the font's explorer.
+ * need no JavaScript, but for the hero's slider, the home page's playground
+ * and the font's explorer.
  *
  * - index.html, the home page (pages/home.ts);
  * - library.html, every section of the kit with its pictures (pages/library.ts);
@@ -114,7 +115,15 @@ await Deno.writeFile(
   await gzip(rathaus),
 );
 await Deno.writeTextFile(join(OUT, "rathaus.json"), rathausData());
-for (const file of ["style.css", "xray.js", "rathaus.js", "favicon.svg"]) {
+for (
+  const file of [
+    "style.css",
+    "xray.js",
+    "play.js",
+    "rathaus.js",
+    "favicon.svg",
+  ]
+) {
   await Deno.copyFile(join(SITE, file), join(OUT, file));
 }
 

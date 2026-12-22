@@ -6,7 +6,8 @@ import { type Html, html } from "../html.ts";
 import { highlight } from "../highlight.ts";
 import { href, type Page, REPOSITORY } from "../layout.ts";
 import type { Pictures } from "../picture.ts";
-import { PRIMITIVES } from "../specimens/groups.ts";
+import { looksBand } from "./looks.ts";
+import { playgrounds } from "./play.ts";
 import type { SpecimenGroup } from "../specimens/specimen.ts";
 
 const TSX = `import { useState } from "react";
@@ -219,9 +220,6 @@ export function homePage(
   components: Set<string>,
 ): Page {
   const path = "index.html";
-  const primitives = PRIMITIVES.specimens.filter((each) =>
-    each.names[0] === each.title
-  );
   const specimens = groups.flatMap((group) => group.specimens);
   const titled = new Map(specimens.map((each) => [each.id, each]));
   const mosaic = MOSAIC.filter((id) => titled.has(id) && pictures.has(id));
@@ -231,7 +229,7 @@ export function homePage(
     description:
       "Write your C++ game's UI in React and TypeScript, and draw it in your own render pass on Metal, Vulkan, Direct3D or OpenGL, with no browser in the way.",
     section: "home",
-    scripts: ["xray.js"],
+    scripts: ["xray.js", "play.js"],
     body: html`
       ${hero(path, pictures)}
 
@@ -362,21 +360,17 @@ export function homePage(
             <p>
               A primitive is one element the native view lays out, draws and hears
               itself. Every component in the kit is made out of these eight, and so
-              is anything you make.
+              is anything you make. Pick one and play with it: every picture
+              here was drawn by Bureau.
             </p>
           </div>
-          <ul class="primitive-names">
-            ${primitives.map(({ id, title }) =>
-              html`<li><a href="${
-                href(path, `primitives.html#${id}`)
-              }">${title}</a></li>`
-            )}
-          </ul>
-          <div class="stage">${pictures.tag(
-            path,
-            "primitive-inputglyph-shapes",
-            "Keys, buttons, bumpers, triggers, a D-pad, trackpads and a mouse, drawn as one family",
-          )}</div>
+          ${playgrounds(path, pictures)}
+          <p class="keys">
+            <a class="key" href="${href(
+              path,
+              "primitives.html",
+            )}">All eight, prop by prop</a>
+          </p>
         </div>
       </section>
 
@@ -410,6 +404,8 @@ export function homePage(
           </ul>
         </div>
       </section>
+
+      ${looksBand(path, pictures)}
 
       <section class="band band-rathaus" aria-labelledby="rathaus-title">
         <div class="band-row">

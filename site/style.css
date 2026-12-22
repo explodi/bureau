@@ -543,12 +543,199 @@ pre {
 .primitive-names a {
   text-decoration: none;
 }
-.primitive-names a:hover {
+.primitive-names a:hover,
+.primitive-names a[aria-selected="true"] {
   background: var(--white);
 }
-.band-primitives .stage {
-  background: none;
+.primitive-names a[aria-selected="true"] {
+  box-shadow: 0 0 0 2px var(--black);
+}
+.plays-live .primitive-names {
+  font-size: clamp(34px, 4.55vw, 68px);
+  margin-bottom: 28px;
+  gap: 0.06em 0.12em;
+  margin-left: -0.1em;
+}
+.plays-live .primitive-names a {
+  display: block;
+  padding: 0.02em 0.1em;
+}
+
+/* One primitive's playground: its picture, what turns it, and its code. */
+.play {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-rows: auto 1fr;
+  background: var(--white);
+  border: var(--rule);
+}
+.play[hidden] {
+  display: none;
+}
+.play + .play {
+  margin-top: 32px;
+}
+.play-stage {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  min-height: 420px;
+  padding: 24px;
+  overflow: hidden;
+  line-height: 0;
+  border-right: var(--rule);
+}
+.plays-live .play-stage {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.plays-live .play-stage:active {
+  cursor: grabbing;
+}
+/* Its pictures go where the pointer does, up and down as well. */
+.plays-live :is(#play-scroll, #play-layer) .play-stage {
+  touch-action: none;
+}
+.plays-live :is(#play-box, #play-inputglyph) .play-stage {
+  cursor: pointer;
+}
+.play-stage img {
+  pointer-events: none;
+}
+.play-stage:focus-visible {
+  outline-offset: -6px;
+}
+.play-side {
+  padding: 24px 28px 26px;
+}
+.play-invitation {
+  font-size: 24px;
+  line-height: 1.2;
+  margin-bottom: 20px;
+}
+.play-controls {
+  display: grid;
+  gap: 16px;
+}
+.plays:not(.plays-live) :is(.play-controls, .play-invitation) {
+  display: none;
+}
+.play-control {
+  display: grid;
+  grid-template-columns: 5.4em minmax(0, 1fr) 3.2em;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
   padding: 0;
+  border: 0;
+  font-size: 17px;
+}
+.play-control input[type="range"] {
+  width: 100%;
+}
+.play-control output {
+  text-align: right;
+}
+/* A legend is no grid item, so its fieldset floats it beside the choices. */
+fieldset.play-control {
+  display: block;
+}
+fieldset.play-control legend {
+  float: left;
+  width: 5.4em;
+  padding: 7px 0 0;
+}
+fieldset.play-control .choices {
+  margin-left: calc(5.4em + 12px);
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choice {
+  position: relative;
+  display: inline-block;
+}
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+/* A choice is a small key, and the chosen one is held down. */
+.choice span {
+  display: block;
+  padding: 7px 11px 9px;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--black);
+  background: var(--white);
+  border: 2px solid var(--black);
+  border-radius: 6px;
+  box-shadow: inset 0 -3px 0 0 var(--gray-medium);
+}
+.choice input:hover + span {
+  background: var(--ice);
+}
+.choice input:checked + span {
+  padding: 9px 11px 7px;
+  background: var(--yellow);
+  box-shadow: none;
+}
+.choice input:focus-visible + span {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+.play-code {
+  grid-column: 2;
+  min-height: 200px;
+  font-size: 14px;
+}
+.band-primitives > .band-row > .keys {
+  margin-top: 32px;
+}
+
+/* A racing game's looks: the band is as dark as its garage is loud. */
+.band-looks {
+  background: var(--valhalla);
+  color: var(--white);
+}
+.look-choices {
+  align-items: center;
+  margin: 48px 0 24px;
+  padding: 0;
+  border: 0;
+}
+.look-choices legend {
+  float: left;
+  margin-right: 8px;
+  padding: 0;
+}
+.looks {
+  width: min(100%, 1312px);
+}
+.looks .xray-ui {
+  width: 100%;
+}
+.band-looks .code-well pre {
+  max-height: 560px;
+  background: var(--black);
+}
+.band-looks .code-well figcaption {
+  background: var(--black);
+}
+.band-looks .keys {
+  margin-top: 32px;
+}
+.band-looks :focus-visible,
+.band-looks .choice input:focus-visible + span,
+.band-looks .xray:has(.xray-handle:focus-visible) {
+  outline-color: var(--yellow);
 }
 
 .rathaus-words span {
@@ -1496,8 +1683,19 @@ output {
   .poem,
   .explorer-body,
   .pair-row,
+  .play,
   .steps li {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .play-stage {
+    grid-row: auto;
+    min-height: 340px;
+    padding: 20px;
+    border-right: 0;
+    border-bottom: var(--rule);
+  }
+  .play-code {
+    grid-column: 1;
   }
   .band .prose > :not(h2),
   .band-head > :not(h2),

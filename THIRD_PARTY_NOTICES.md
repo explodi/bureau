@@ -67,3 +67,13 @@ The author asks for attribution and does not require it; thanks to them. The
 other thirteen, the Steam Deck and Steam Controller trackpads and a few others,
 were drawn for Bureau. `InputGlyph` draws its own shapes and no longer uses
 them; they stay for games that show one as an `Image`.
+
+## Fonts of the website, in `site/art/fonts`
+
+The racing game on the home page is set in these. They are not in the package.
+SIL Open Font License 1.1, whose text is beside each.
+
+| Font         | Copyright                                                                    |
+| ------------ | ---------------------------------------------------------------------------- |
+| Michroma     | 2011 The Michroma Project Authors (`site/art/fonts/Michroma-OFL.txt`)        |
+| Chakra Petch | 2018 The Chakra Petch Project Authors (`site/art/fonts/ChakraPetch-OFL.txt`) |

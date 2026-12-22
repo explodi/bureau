@@ -1,7 +1,8 @@
-// The hero's slider: how much of the display list shows beside the picture
-// it draws. A range input covers the figure, so a drag anywhere moves it, and
-// the keyboard moves it too. On load it sweeps in once, unless the reader asks
-// for less motion.
+// A figure's slider: in the hero, how much of the display list shows beside
+// the picture it draws; in the racing game's garage, how much wears its own
+// look. A range input covers the figure, so a drag anywhere moves it, and the
+// keyboard moves it too. It sweeps in once when first seen, unless the reader
+// asks for less motion.
 for (const xray of document.querySelectorAll("[data-xray]")) {
   const handle = xray.querySelector(".xray-handle");
   const show = (value) => xray.style.setProperty("--reveal", `${value}%`);
@@ -10,7 +11,7 @@ for (const xray of document.querySelectorAll("[data-xray]")) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!still) {
     const to = Number(handle.value);
-    const started = performance.now();
+    let started;
     const step = (now) => {
       const t = Math.min(1, (now - started) / 1400);
       const eased = 1 - (1 - t) ** 3;
@@ -20,6 +21,14 @@ for (const xray of document.querySelectorAll("[data-xray]")) {
       else show(handle.value);
     };
     show(100);
-    setTimeout(() => requestAnimationFrame(step), 500);
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      setTimeout(() => {
+        started = performance.now();
+        requestAnimationFrame(step);
+      }, 500);
+    }, { threshold: 0.25 });
+    seen.observe(xray);
   }
 }

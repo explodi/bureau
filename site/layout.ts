@@ -97,6 +97,9 @@ function footer(page: Page): Html {
     href(page.path, "rathaus.html")
   }">Rathaus</a>
       (<a href="${fontLicence}">OFL 1.1</a>), and its code in Diffusion.
+      The racing game's garage is set in
+      <a href="${REPOSITORY}/tree/main/site/art/fonts">Michroma and Chakra
+      Petch</a> (OFL 1.1).
       See the <a href="${REPOSITORY}/tree/main/assets/fonts">font files</a>
       and <a href="${REPOSITORY}/blob/main/THIRD_PARTY_NOTICES.md">notices</a>.
     </p>
