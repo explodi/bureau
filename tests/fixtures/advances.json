@@ -75,20 +75,20 @@
       "family": "Rathaus",
       "size": 14,
       "text": "Footings, width and floor.",
-      "advance": 136.24368286132812,
-      "layout": 136.25,
-      "center": 231.875,
-      "end": 463.75,
+      "advance": 134.93475341796875,
+      "layout": 134.9375,
+      "center": 232.53125,
+      "end": 465.0625,
       "file": "Rathaus-Regular.ttf"
     },
     {
       "family": "Rathaus",
       "size": 12.5,
       "text": "Scale and spacing.",
-      "advance": 89.02426147460938,
-      "layout": 89.03125,
-      "center": 255.484375,
-      "end": 510.96875,
+      "advance": 89.17669677734375,
+      "layout": 89.1875,
+      "center": 255.40625,
+      "end": 510.8125,
       "file": "Rathaus-Regular.ttf"
     },
     {

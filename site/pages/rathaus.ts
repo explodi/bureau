@@ -115,7 +115,7 @@ export function rathausPage(pictures: Pictures): Page {
     path,
     title: "Rathaus: the typeface Bureau is set in",
     description:
-      "Rathaus is Bureau's typeface: one weight, 12,457 characters, sixteen languages. Set your own words, read a poem in each language and look at every outline.",
+      "Rathaus is Bureau's typeface: one weight, more than 12,500 characters, sixteen languages. Set your own words, read a poem in each language and look at every outline.",
     section: "rathaus",
     scripts: ["rathaus.js"],
     body: html`
@@ -123,7 +123,7 @@ export function rathausPage(pictures: Pictures): Page {
         <h1 class="nameplate">Rathaus</h1>
         <div class="hero-foot">
           <p class="lead">
-            The typeface Bureau is set in. One weight draws 12,457 characters for
+            The typeface Bureau is set in. One weight draws more than 12,500 characters for
             sixteen languages, and it is made for the small sizes a game's
             interface lives at. <span lang="de">Rathaus</span> is German for town
             hall.
@@ -219,7 +219,7 @@ export function rathausPage(pictures: Pictures): Page {
         <div class="band-head">
           <h2 id="characters-title">Every character</h2>
           <p>
-            Rathaus has 12,457: ${String(
+            Rathaus has more than 12,500: ${String(
               total,
             )} letters, kana, figures and signs, and
             then the Hangul and the Han. Type one to go to it, or walk the sheet
@@ -389,8 +389,8 @@ export function rathausPage(pictures: Pictures): Page {
           <h2 id="colophon-title">Where it comes from</h2>
           <p>
             Rathaus keeps the proportions of Sarah Cadigan-Fried's Jersey 25, a
-            pixel face, and redraws its steps as curves. Its Cyrillic, symbols and
-            corrections are drawn as charts of cells in the repository. The Han,
+            pixel face, and draws every letter anew as curves on the same grid. The
+            drawings are short programs in the repository. The Han,
             kana and Hangul are Noto Sans, at the weights and the scale that sit
             evenly beside the Latin.
           </p>

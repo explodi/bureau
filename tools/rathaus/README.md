@@ -1,8 +1,8 @@
 # Rathaus
 
 [Rathaus Regular](../../assets/fonts/Rathaus-Regular.ttf) is Bureau’s default
-UI face. Its vector shapes retain the proportions of Sarah Cadigan-Fried’s
-Jersey 25. The font combines Latin and Cyrillic with the characters requested
+UI face. It keeps the proportions and the grid of Sarah Cadigan-Fried’s
+Jersey 25, and draws every letter anew as curves. The font combines Latin and Cyrillic with the characters requested
 by the Japanese, Korean, Simplified Chinese and Traditional Chinese inventories.
 Include [the notices and SIL Open Font License](../../assets/fonts/Rathaus-OFL.txt)
 when distributing the font.
@@ -28,8 +28,8 @@ uv run tools/rathaus/build.py
 uv run tools/rathaus/build.py --check
 ```
 
-The builder reads [Jersey 25](Jersey25-Regular.ttf) as a design input and
-fetches the pinned
+The builder draws the core of the face from the files here and fetches the
+Han, kana and Hangul from the pinned
 [Google Fonts sources](https://github.com/google/fonts/tree/f8656d9819bfc7754f09a597410c58825a5efcfc/ofl).
 For an offline build, pass `--sources DIR` with the variable fonts renamed
 to `NotoSansJP.ttf`, `NotoSansSC.ttf`, `NotoSansTC.ttf` and `NotoSansKR.ttf`.
@@ -38,34 +38,36 @@ bundled file directly.
 
 ## Drawings and character selection
 
-- `grid.py` combines the source with the New Jersey 25 charts in memory.
-  Edit [Latin](latin.txt), [Cyrillic](cyrillic.txt) and [symbol](symbols.txt)
-  charts in a fixed-width editor. A panel starts with the characters and
-  top edge height. Each `#` fills one cell. Dots include the side bearings,
-  so changing a column’s width also changes the advance. Keep rows equally
-  wide and join filled cells along an edge.
-- `curves.py` fits quadratic curves to the original steps. `lettering.py`
-  supplies hand-drawn exceptions in the 41-unit design grid. Keep the flat
-  tops and straight strokes. A contour shared by several letters needs only
-  one drawing. Lowercase l and its accented forms get a curved foot to
-  distinguish them from capital I. The cuts in a, e, s, 6 and 9 leave the
-  openings clear at small sizes.
-- `metrics.py` aligns the i and j stems to the 570-unit x-height, adjusts
-  accent clearance, joins marks to their base letters and aligns operators.
-  Earlier advances and the 750-unit cap height stay fixed.
+Everything is measured in cells of 30 font units: 41 to the em, 25 to a
+capital, 19 to a lowercase letter, 5 to a stem and 4 to a lowercase bar.
+
+- `shapes.py` is the pen. `poly` takes corners, each with the radius that rounds
+  it, and shapes add, subtract, mirror, move and scale. An overlap disappears.
+- [Capitals](capitals.py), [lowercase](lowercase.py), [figures](figures.py),
+  [Cyrillic](cyrillic.py), [punctuation](punctuation.py) and
+  [symbols](symbols.py) hold the drawings: the advance of each character and
+  its shape. Letters that share a part share its drawing, so b, d, p and q have
+  one bowl, and one correction reaches them all.
+- `marks.py` draws each accent once. Its tables compose the accented letters, and
+  the same positions become the anchors for free combining marks.
+- `features.py` holds the kerning, by groups of letters whose sides are alike, and
+  the substitutions: regional forms, ordinals, figures of one width, and the
+  colon between figures. Accented letters follow the kerning of their base.
+- `face.py` collects the drawings into a font. Fullwidth letters, figures and
+  signs are the same drawings in the middle of an East Asian cell.
 - `characters.json` holds the character inventory requested by each language.
-  Consumers generate this data from their own text. The core face is retained
-  intact in coverage. The CJK subset adds only requested code points. A new
-  character missing from all applicable sources needs its own outline.
+  Consumers generate this data from their own text. The CJK subset adds only
+  requested code points. A new character missing from all applicable sources
+  needs a drawing here.
 - `build.py` scales each East Asian outline and its advance together. Hangul
   syllables and keyboard letters advance 802 units, fullwidth forms 870.
   This single face uses Noto Sans KR at 780 and JP, SC and TC at 710 to
-  leave more room between closely packed strokes. Fullwidth Latin letters
-  and numbers reuse the core designs.
+  leave more room between closely packed strokes.
 - Bureau passes the text language to HarfBuzz and separates scripts in East
   Asian text. This lets OpenType `locl` select the regional Han forms even
   after a Latin prefix. Identical drawings for a character share one glyph.
 
 Check small type on real screens, especially accented capitals, Turkish
-`i ı İ I`, Ukrainian `і ї`, the ordinals `1.ª 5.º`, and the spacing between
-Latin figures and dense East Asian text.
+`i ı İ I`, Ukrainian `її моє`, `з э`, `U V`, the ordinals `1.ª 5.º`, and the
+spacing between Latin figures and dense East Asian text. A change of an advance
+or of the kerning changes how text wraps in every program that uses the face.

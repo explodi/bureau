@@ -1,29 +1,28 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["fonttools==4.69.1"]
+# dependencies = ["fonttools==4.69.1", "skia-pathops==0.9.2"]
 # ///
 """Build Rathaus Regular from its vector drawings and regional Noto Sans sources."""
 
 import argparse
 import json
-from copy import deepcopy
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from urllib.request import urlopen
 
-from curves import latin
 from fontTools import subset
-from fontTools.otlLib.builder import buildLookup, buildSingleSubstSubtable
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
-from fontTools.ttLib.tables import otTables as ot
+from fontTools.ttLib.tables._g_l_y_f import flagOverlapSimple
 from fontTools.varLib.instancer import instantiateVariableFont
-from lettering import FONTS, base
-from metrics import refine
+
+from face import face, name
+from features import install as install_features
 
 HERE = Path(__file__).resolve().parent
+FONTS = HERE.parents[1] / "assets/fonts"
 REV = "f8656d9819bfc7754f09a597410c58825a5efcfc"
 SOURCES = {
     "JP": "c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f",
@@ -66,16 +65,10 @@ def source_font(region, characters, directory):
     return font
 
 
-def east_asian(char, font, source, drawings):
+def east_asian(char, source, drawings):
     # Hangul uses 920 units in the source, ideographs 1000. Scale each with its ink.
     source_name = source.getBestCmap()[ord(char)]
     advance = round(source["hmtx"][source_name][0] * X_SCALE) + 2 * SIDE
-    # Keep Latin baselines and figures even when the keyboard requests a full cell.
-    if char.isalnum() and "０" <= char <= "ｚ":
-        name = font.getBestCmap()[ord(char) - 0xFEE0]
-        glyph = deepcopy(font["glyf"][name])
-        glyph.coordinates.translate(((advance - font["hmtx"][name][0]) // 2, 0))
-        return glyph, advance
     pen = TTGlyphPen(None)
     glyph = drawings[source_name]
     glyph.draw(TransformPen(pen, (X_SCALE, 0, 0, 0.84, SIDE, 54)))
@@ -85,85 +78,45 @@ def east_asian(char, font, source, drawings):
     if result.xMin < 0 or result.xMax > advance:
         shift = (advance - result.xMax - result.xMin) // 2
         result.coordinates.translate((shift, 0))
+    if result.numberOfContours:
+        # Strokes cross each other or themselves. Without the flag, FreeType
+        # counts the pixels along both edges twice.
+        result.flags[0] |= flagOverlapSimple
     return result, advance
 
 
 def install(font, char, glyph, advance, tag=""):
     code = ord(char)
-    name = f"uni{code:04X}" if code <= 0xFFFF else f"u{code:X}"
+    glyph_name = name(char)
     if tag:
-        name += "." + tag
-    font["glyf"][name] = glyph
+        glyph_name += "." + tag
+    font["glyf"][glyph_name] = glyph
     glyph.recalcBounds(font["glyf"])
-    font["hmtx"][name] = (advance, glyph.xMin)
-    font["GDEF"].table.GlyphClassDef.classDefs[name] = 1
+    font["hmtx"][glyph_name] = (advance, glyph.xMin)
     if not tag:
         for table in font["cmap"].tables:
             if code <= 0xFFFF or table.format == 12:
-                table.cmap[code] = name
-    return name
-
-
-def regional_forms(font, forms):
-    # Insert locl next to the existing localized forms. Keep all inherited lookup indices.
-    gsub = font["GSUB"].table
-    lookups = gsub.LookupList
-    features = gsub.FeatureList
-    scripts = gsub.ScriptList
-    index = next(
-        i for i, f in enumerate(features.FeatureRecord) if f.FeatureTag > "locl"
-    )
-    for entry in scripts.ScriptRecord:
-        script = entry.Script
-        for lang in [script.DefaultLangSys, *(r.LangSys for r in script.LangSysRecord)]:
-            if lang:
-                lang.FeatureIndex = [
-                    i + len(forms) if i >= index else i for i in lang.FeatureIndex
-                ]
-    record = ot.ScriptRecord()
-    record.ScriptTag = "hani"
-    record.Script = ot.Script()
-    record.Script.DefaultLangSys = None
-    record.Script.LangSysRecord = []
-    for lang, changes in sorted(forms.items()):
-        feature = ot.FeatureRecord()
-        feature.FeatureTag = "locl"
-        feature.Feature = ot.Feature()
-        feature.Feature.FeatureParams = None
-        feature.Feature.LookupListIndex = [len(lookups.Lookup)]
-        feature.Feature.LookupCount = 1
-        lookups.Lookup.append(buildLookup([buildSingleSubstSubtable(changes)]))
-        features.FeatureRecord.insert(index, feature)
-        entry = ot.LangSysRecord()
-        entry.LangSysTag = lang
-        entry.LangSys = ot.LangSys()
-        entry.LangSys.LookupOrder = None
-        entry.LangSys.ReqFeatureIndex = 0xFFFF
-        entry.LangSys.FeatureIndex = [index]
-        entry.LangSys.FeatureCount = 1
-        record.Script.LangSysRecord.append(entry)
-        index += 1
-    record.Script.LangSysCount = len(forms)
-    scripts.ScriptRecord.append(record)
-    scripts.ScriptRecord.sort(key=lambda r: r.ScriptTag)
-    scripts.ScriptCount = len(scripts.ScriptRecord)
-    features.FeatureCount = len(features.FeatureRecord)
-    lookups.LookupCount = len(lookups.Lookup)
+                table.cmap[code] = glyph_name
+    return glyph_name
 
 
 def add_characters(font, inventory, directory):
+    """Add the requested East Asian characters, and return the regional forms."""
     core = set(map(chr, font.getBestCmap()))
     required = set("".join(inventory.values()))
     variants = {}
     alternates = {}
     for language, region, tag in REGIONS:
         wanted = set(inventory[language]) - core
+        if region == "TC":
+            # Its fullwidth stop stands in the middle of the cell, not at the foot.
+            wanted |= set(inventory[language]) & {"．"}
         source = source_font(region, wanted, directory)
         drawings = source.getGlyphSet()
         mappings = font.getBestCmap()
         changes = {}
         for char in sorted(wanted):
-            glyph, advance = east_asian(char, font, source, drawings)
+            glyph, advance = east_asian(char, source, drawings)
             default = mappings.get(ord(char))
             if default is None:
                 install(font, char, glyph, advance)
@@ -191,12 +144,13 @@ def add_characters(font, inventory, directory):
             "localized forms",
             flush=True,
         )
-    regional_forms(font, variants)
     missing = required - set(map(chr, font.getBestCmap()))
     if missing:
         raise ValueError(f"Add drawings for {''.join(sorted(missing))}")
-    font["OS/2"].recalcUnicodeRanges(font)
-    font["OS/2"].recalcCodePageRanges(font)
+    # Chinese and Japanese leave their dots in the middle of the line.
+    for tag in ("JAN ", "ZHS ", "ZHT "):
+        variants.setdefault(tag, {})["ellipsis"] = "ellipsis.middle"
+    return {tag.strip(): forms for tag, forms in variants.items()}
 
 
 def name_font(font, notice):
@@ -204,50 +158,54 @@ def name_font(font, notice):
         0: notice,
         1: "Rathaus",
         2: "Regular",
-        3: "0.200;Rathaus-Regular",
+        3: "0.300;Rathaus-Regular",
         4: "Rathaus Regular",
-        5: "Version 0.200",
+        5: "Version 0.300",
         6: "Rathaus-Regular",
         9: "Soft Type, New Jersey 25 and Rathaus Project Authors, Adobe",
-        10: "Based on Jersey 25, New Jersey 25 and the Japanese, Simplified Chinese, Traditional Chinese and Korean editions of Noto Sans.",
+        10: "Based on Jersey 25, New Jersey 25 and the Japanese, Simplified Chinese, "
+        "Traditional Chinese and Korean editions of Noto Sans.",
         11: "https://github.com/explodi/bureau",
+        13: "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
+        14: "https://openfontlicense.org",
     }
     for key, value in names.items():
         font["name"].setName(value, key, 3, 1, 0x409)
-    font["head"].fontRevision = 0.200
+    font["head"].fontRevision = 0.300
 
 
 def verify(data, inventory):
     font = TTFont(BytesIO(data))
-    cm = font.getBestCmap()
-    glyf = font["glyf"]
-    for name in font.getGlyphOrder():
-        drawing = glyf[name]
+    cm, glyf, metrics = font.getBestCmap(), font["glyf"], font["hmtx"]
+    for glyph in font.getGlyphOrder():
+        drawing = glyf[glyph]
         if not drawing.numberOfContours:
             continue
-        width, bearing = font["hmtx"][name]
+        width, bearing = metrics[glyph]
         outside = width and (drawing.xMin < 0 or drawing.xMax > width)
         clipped = (
             drawing.yMin < font["hhea"].descent or drawing.yMax > font["hhea"].ascent
         )
         if outside or clipped or bearing != drawing.xMin:
-            raise ValueError(f"{name} exceeds its cell or has a stale bearing")
-    for code, original in base.getBestCmap().items():
-        if code not in cm or font["hmtx"][cm[code]][0] != base["hmtx"][original][0]:
-            raise ValueError(f"Check inherited spacing for U+{code:04X}")
-    for letter in "ıȷ":
-        if glyf[cm[ord(letter)]].yMax != font["OS/2"].sxHeight:
-            raise ValueError(f"Check x-height of {letter}")
+            raise ValueError(f"{glyph} exceeds its cell or has a stale bearing")
+    if len({metrics[cm[ord(c)] + ".tf"][0] for c in "0123456789"}) > 1:
+        raise ValueError("Figures in columns need one width")
+    for letters, height in (
+        ("acegmnopqrsuvwxyzæœıȷавгеикмнопрстухцчшщъыьэюя", font["OS/2"].sxHeight),
+        ("ABCDEGHIKMNOPQRSTUVWXYZÆŒ0123456789АБВГДЕЖЗИКЛМ", font["OS/2"].sCapHeight),
+    ):
+        for letter in letters:
+            if glyf[cm[ord(letter)]].yMax != height:
+                raise ValueError(f"{letter} is not as high as its neighbours")
     if glyf[cm[ord("l")]].coordinates == glyf[cm[ord("I")]].coordinates:
         raise ValueError("Lowercase l needs a distinct foot")
-    for code, name in cm.items():
+    for code, glyph in cm.items():
         hangul = 0xAC00 <= code <= 0xD7A3 or 0x3131 <= code <= 0x3163
-        if hangul and font["hmtx"][name][0] != 802:
+        if hangul and metrics[glyph][0] != 802:
             raise ValueError(f"Check Hangul spacing for {chr(code)}")
-    required = set("".join(inventory.values()))
-    for c in required:
-        if ord(c) not in cm or font.getGlyphID(cm[ord(c)]) == 0:
-            raise ValueError(f"Missing U+{ord(c):04X} {c}")
+    for char in set("".join(inventory.values())):
+        if ord(char) not in cm:
+            raise ValueError(f"Missing U+{ord(char):04X} {char}")
 
 
 def main():
@@ -260,9 +218,16 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     inventory = json.loads((HERE / "characters.json").read_text(encoding="utf-8"))
-    font = latin()
-    refine(font)
-    add_characters(font, inventory, args.sources)
+    font, drawings = face()
+    regional = add_characters(font, inventory, args.sources)
+    install_features(font, name, drawings, regional)
+    font["OS/2"].recalcUnicodeRanges(font)
+    font["OS/2"].recalcCodePageRanges(font)
+    # fontTools looks for ㄅ, which no text here asks for.
+    simplified_chinese = 18
+    pages = font["OS/2"].getCodePageRanges() | {simplified_chinese}
+    font["OS/2"].setCodePageRanges(pages)
+    font["OS/2"].recalcAvgCharWidth(font)
     notice = (FONTS / "Rathaus-OFL.txt").read_text(encoding="utf-8").split("\n\n")[0]
     name_font(font, notice)
     data = BytesIO()

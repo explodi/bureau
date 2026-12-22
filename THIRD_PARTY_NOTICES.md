@@ -51,8 +51,7 @@ SIL Open Font License 1.1 (`assets/fonts/SofiaSans-OFL.txt` holds its text):
 the New Jersey 25 extensions, and the Japanese, Simplified Chinese,
 Traditional Chinese and Korean editions of Noto Sans. Include
 [its copyright notices and licence](assets/fonts/Rathaus-OFL.txt)
-with the face. The same licence covers the original Jersey 25 input in the
-source directory.
+with the face.
 
 [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/):
 
