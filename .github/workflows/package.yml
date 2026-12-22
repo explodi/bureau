@@ -86,7 +86,7 @@ jobs:
           cmake --build build --config Release --parallel --target bureau_d3d_tests
 
       - name: Draw the scene
-        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error -R "^bureau_d3d_tests$"
+        run: ctest --test-dir build -C Release --verbose --no-tests=error -R "^bureau_d3d_tests$"
 
   vulkan:
     name: Vulkan on lavapipe
@@ -116,7 +116,7 @@ jobs:
         env:
           BUREAU_VULKAN_LIBRARY: libvulkan.so.1
           VK_LOADER_DRIVERS_SELECT: "*lvp*"
-        run: ctest --test-dir build --output-on-failure --no-tests=error -R "^bureau_vulkan_tests$"
+        run: ctest --test-dir build --verbose --no-tests=error -R "^bureau_vulkan_tests$"
 
   package:
     needs: [test, direct3d, vulkan]

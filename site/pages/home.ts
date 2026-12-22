@@ -59,20 +59,20 @@ const BACKENDS: [string, string, string, "tested" | "partly" | "written"][] = [
   [
     "Vulkan",
     "bureau_vulkan",
-    "Written and compiled, not yet run on a driver",
-    "written",
+    "Tested on lavapipe, Mesa's software renderer",
+    "tested",
   ],
   [
     "Direct3D 11",
     "bureau_d3d11",
-    "Written, not yet compiled by MSVC or run",
-    "written",
+    "Built with MSVC, tested on WARP, Windows' software renderer",
+    "tested",
   ],
   [
     "Direct3D 12",
     "bureau_d3d12",
-    "Written, not yet compiled by MSVC or run",
-    "written",
+    "Built with MSVC, tested on WARP, Windows' software renderer",
+    "tested",
   ],
 ];
 
