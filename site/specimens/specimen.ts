@@ -26,6 +26,8 @@ export interface Specimen {
   render: () => ReactNode;
   /** The window it lays out in, in UI pixels; 1200 by 900 if left out. */
   window?: { width: number; height: number };
+  /** Device pixels a UI pixel is drawn in; 2 if left out. */
+  scale?: 1 | 2 | 4;
   /** A BCP 47 tag, for the faces and the line breaking; English if left out. */
   language?: string;
   /** The id of a node the pointer rests over before the picture is taken. */
@@ -61,7 +63,7 @@ export function manifestOf(specimen: Specimen) {
     width: specimen.window?.width ?? 1200,
     height: specimen.window?.height ?? 900,
     language: specimen.language ?? "en",
-    scale: 2,
+    scale: specimen.scale ?? 2,
     ...(specimen.hover ? { hover: specimen.hover } : {}),
     ...(specimen.at ? { at: specimen.at } : {}),
     ...(specimen.xray ? { xray: true } : {}),

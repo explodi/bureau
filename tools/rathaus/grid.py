@@ -1,4 +1,4 @@
-"""Construct the source grid for the Civicus curves in memory."""
+"""Construct the source grid for the Rathaus curves in memory."""
 
 from copy import deepcopy
 from hashlib import sha256

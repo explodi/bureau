@@ -261,14 +261,14 @@ Deno.test("Korean headings and tabs keep natural syllable spacing", () => {
   assertEquals(TYPOGRAPHY.en["ui-13-segment-solid"].letterSpacing, 1);
 });
 
-Deno.test("every language uses Civicus for all of the default UI styles", () => {
+Deno.test("every language uses Rathaus for all of the default UI styles", () => {
   const ui = Object.entries(TYPE_METRICS)
     .filter(([, style]) => ["ui", "primary"].includes(style.face))
     .map(([name]) => name);
   assert(ui.includes("text"));
   const mismatches = Object.entries(TYPOGRAPHY).flatMap(([lang, styles]) =>
     Object.entries(styles).filter(([name, style]) =>
-      ui.includes(name) && style.face !== "Civicus"
+      ui.includes(name) && style.face !== "Rathaus"
     ).map(([name]) => lang + "/" + name)
   );
   assertEquals(mismatches, []);
@@ -283,9 +283,9 @@ Deno.test("Latin and Cyrillic share the same type styles", () => {
   assertEquals(TYPOGRAPHY.uk, TYPOGRAPHY.en);
 });
 
-Deno.test("Traditional Chinese keeps its prose face and uses Civicus for UI", () => {
-  assertEquals(TYPOGRAPHY["zh-TW"].text.face, "Civicus");
-  assertEquals(TYPOGRAPHY["zh-TW"]["text-field"].face, "Civicus");
+Deno.test("Traditional Chinese keeps its prose face and uses Rathaus for UI", () => {
+  assertEquals(TYPOGRAPHY["zh-TW"].text.face, "Rathaus");
+  assertEquals(TYPOGRAPHY["zh-TW"]["text-field"].face, "Rathaus");
   assertEquals(
     TYPOGRAPHY["zh-TW"]["small-18-figures-prose"].face,
     "WDXLLubrifont TC",
@@ -297,7 +297,7 @@ Deno.test("Traditional Chinese keeps its prose face and uses Civicus for UI", ()
   );
   assertEquals(
     FONT_FAMILIES["zh-TW"]["bold-pixels-ui"].slice(0, 3),
-    ['"BoldPixels"', '"Civicus"', '"WDXLLubrifont TC"'],
+    ['"BoldPixels"', '"Rathaus"', '"WDXLLubrifont TC"'],
   );
 });
 

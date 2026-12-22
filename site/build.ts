@@ -91,8 +91,8 @@ for (const icon of iconFiles()) {
   );
 }
 const FONTS = [
-  "Civicus-Regular.ttf",
-  "Civicus-OFL.txt",
+  "Rathaus-Regular.ttf",
+  "Rathaus-OFL.txt",
   "BoldPixels.otf",
   "IBMPlexSerif-Regular.ttf",
   "IBMPlexSerif-SemiBold.ttf",

@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["fonttools==4.69.1"]
 # ///
-"""Build Civicus Regular from its vector drawings and regional Noto Sans sources."""
+"""Build Rathaus Regular from its vector drawings and regional Noto Sans sources."""
 
 import argparse
 import json
@@ -202,19 +202,19 @@ def add_characters(font, inventory, directory):
 def name_font(font, notice):
     names = {
         0: notice,
-        1: "Civicus",
+        1: "Rathaus",
         2: "Regular",
-        3: "0.104;Civicus-Regular",
-        4: "Civicus Regular",
-        5: "Version 0.104",
-        6: "Civicus-Regular",
-        9: "Soft Type, New Jersey 25 and Civicus Project Authors, Adobe",
+        3: "0.200;Rathaus-Regular",
+        4: "Rathaus Regular",
+        5: "Version 0.200",
+        6: "Rathaus-Regular",
+        9: "Soft Type, New Jersey 25 and Rathaus Project Authors, Adobe",
         10: "Based on Jersey 25, New Jersey 25 and the Japanese, Simplified Chinese, Traditional Chinese and Korean editions of Noto Sans.",
         11: "https://github.com/explodi/bureau",
     }
     for key, value in names.items():
         font["name"].setName(value, key, 3, 1, 0x409)
-    font["head"].fontRevision = 0.104
+    font["head"].fontRevision = 0.200
 
 
 def verify(data, inventory):
@@ -263,12 +263,12 @@ def main():
     font = latin()
     refine(font)
     add_characters(font, inventory, args.sources)
-    notice = (FONTS / "Civicus-OFL.txt").read_text(encoding="utf-8").split("\n\n")[0]
+    notice = (FONTS / "Rathaus-OFL.txt").read_text(encoding="utf-8").split("\n\n")[0]
     name_font(font, notice)
     data = BytesIO()
     font.save(data)
     verify(data.getvalue(), inventory)
-    output = FONTS / "Civicus-Regular.ttf"
+    output = FONTS / "Rathaus-Regular.ttf"
     if args.check:
         if output.read_bytes() != data.getvalue():
             raise ValueError(f"Rebuild {output}")

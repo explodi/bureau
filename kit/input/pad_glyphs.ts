@@ -5,6 +5,7 @@ import {
   type PadFamily,
   type PadLabel,
 } from "./pad_types.ts";
+import type { InputControl, InputGlyphPart } from "bureau/primitives";
 import type { PadPromptStyle } from "./gamepadPreferences.ts";
 import { confirmAction } from "./Gamepad.ts";
 import {
@@ -14,9 +15,8 @@ import {
   type PadActionDefinition,
 } from "bureau/pad_actions";
 
-export type PadGlyph =
-  | { kind: "image"; source: string; name: string }
-  | { kind: "keycap"; label: string; name: string };
+export type PadGlyph = InputGlyphPart;
+
 const XBOX_LABELS = [
   "A",
   "B",
@@ -101,42 +101,11 @@ export function labelsOf(
   return labels;
 }
 
-const SOURCES: Record<string, string> = {
-  A: "xbox-a",
-  B: "xbox-b",
-  X: "xbox-x",
-  Y: "xbox-y",
-  Cross: "playstation-cross",
-  Circle: "playstation-circle",
-  Square: "playstation-square",
-  Triangle: "playstation-triangle",
-  LB: "xbox-lb",
-  RB: "xbox-rb",
-  LT: "xbox-lt",
-  RT: "xbox-rt",
-  L1: "l1",
-  R1: "r1",
-  L2: "l2",
-  R2: "r2",
-  OptionsSymbol: "xbox-menu",
-  View: "xbox-view",
-  Menu: "xbox-menu",
-  Create: "playstation-create",
-  LeftStick: "xbox-ls",
-  RightStick: "xbox-rs",
-  DpadUp: "dpad-solid-up",
-  DpadDown: "dpad-solid-down",
-  DpadLeft: "dpad-solid-left",
-  DpadRight: "dpad-solid-right",
-  Dpad: "xbox-dpad",
-  Minus: "nintendo-minus",
-  Plus: "nintendo-plus",
-  Touchpad: "playstation-touchpad",
-  TouchpadPress: "playstation-touchpad-press",
-};
 const NAMES: Record<string, string> = {
   LeftStick: "Left stick",
   RightStick: "Right stick",
+  LeftStickPress: "Press left stick",
+  RightStickPress: "Press right stick",
   DpadUp: "D-pad up",
   DpadDown: "D-pad down",
   DpadLeft: "D-pad left",
@@ -154,15 +123,92 @@ const NAMES: Record<string, string> = {
   LeftGrip: "Left grip",
   RightGrip: "Right grip",
 };
-const LEGENDS: Record<string, string> = {
-  Share: "SHARE",
-  Options: "OPTIONS",
-  EdgeLeftBack: "LB",
-  EdgeRightBack: "RB",
-  EdgeLeftFn: "L Fn",
-  EdgeRightFn: "R Fn",
-  LeftGrip: "L grip",
-  RightGrip: "R grip",
+type Drawn = Omit<InputControl, "kind" | "name">;
+
+const face = (label: string): Drawn => ({ shape: "round", label });
+const shoulder = (
+  shape: "bumper" | "trigger" | "paddle",
+  side: "left" | "right",
+  label: string,
+): Drawn => ({ shape, side, label });
+/** The four-player kiosk pad's numbered buttons, in the colours they are. */
+const numbered = (
+  label: string,
+  color: "blue-sky" | "green" | "yellow-bright" | "red-pink",
+): Drawn => ({ shape: "round", label, inks: { face: `db32-${color}` } });
+
+/** Every control a pad names, as the thing under the player's finger. */
+const CONTROLS: Record<string, Drawn> = {
+  A: face("A"),
+  B: face("B"),
+  X: face("X"),
+  Y: face("Y"),
+  Cross: { shape: "round", art: "cross" },
+  Circle: { shape: "round", art: "circle" },
+  Square: { shape: "round", art: "square" },
+  Triangle: { shape: "round", art: "triangle" },
+  LB: shoulder("bumper", "left", "LB"),
+  RB: shoulder("bumper", "right", "RB"),
+  L1: shoulder("bumper", "left", "L1"),
+  R1: shoulder("bumper", "right", "R1"),
+  L: shoulder("bumper", "left", "L"),
+  R: shoulder("bumper", "right", "R"),
+  LT: shoulder("trigger", "left", "LT"),
+  RT: shoulder("trigger", "right", "RT"),
+  L2: shoulder("trigger", "left", "L2"),
+  R2: shoulder("trigger", "right", "R2"),
+  ZL: shoulder("trigger", "left", "ZL"),
+  ZR: shoulder("trigger", "right", "ZR"),
+  L4: shoulder("paddle", "left", "L4"),
+  R4: shoulder("paddle", "right", "R4"),
+  L5: shoulder("paddle", "left", "L5"),
+  R5: shoulder("paddle", "right", "R5"),
+  LeftGrip: shoulder("paddle", "left", "LG"),
+  RightGrip: shoulder("paddle", "right", "RG"),
+  EdgeLeftBack: shoulder("paddle", "left", "LB"),
+  EdgeRightBack: shoulder("paddle", "right", "RB"),
+  EdgeLeftFn: { shape: "pill", label: "L Fn" },
+  EdgeRightFn: { shape: "pill", label: "R Fn" },
+  View: { shape: "pill", art: "view" },
+  Menu: { shape: "pill", art: "menu" },
+  OptionsSymbol: { shape: "pill", art: "menu" },
+  Create: { shape: "pill", art: "create" },
+  Minus: { shape: "round", art: "minus" },
+  Plus: { shape: "round", art: "plus" },
+  Share: { shape: "pill", label: "SHARE" },
+  Options: { shape: "pill", label: "OPTIONS" },
+  Select: { shape: "pill", label: "SELECT" },
+  Start: { shape: "pill", label: "START" },
+  Back: { shape: "pill", label: "BACK" },
+  LeftStick: { shape: "stick", label: "L" },
+  RightStick: { shape: "stick", label: "R" },
+  LeftStickPress: { shape: "stick", label: "L", pressed: true },
+  RightStickPress: { shape: "stick", label: "R", pressed: true },
+  Dpad: { shape: "dpad" },
+  DpadUp: { shape: "dpad", direction: "up" },
+  DpadDown: { shape: "dpad", direction: "down" },
+  DpadLeft: { shape: "dpad", direction: "left" },
+  DpadRight: { shape: "dpad", direction: "right" },
+  LeftTrackpad: { shape: "trackpad", label: "L" },
+  RightTrackpad: { shape: "trackpad", label: "R" },
+  LeftTrackpadPress: {
+    shape: "trackpad",
+    label: "L",
+    pressed: true,
+  },
+  RightTrackpadPress: {
+    shape: "trackpad",
+    label: "R",
+    pressed: true,
+  },
+  Touchpad: { shape: "touchpad", art: "dots" },
+  TouchpadPress: { shape: "touchpad", art: "dots", pressed: true },
+};
+const NUMBERED: Record<string, Drawn> = {
+  "3": numbered("3", "blue-sky"),
+  "1": numbered("1", "green"),
+  "4": numbered("4", "yellow-bright"),
+  "2": numbered("2", "red-pink"),
 };
 
 export function glyphFor(
@@ -170,32 +216,25 @@ export function glyphFor(
   family: PadFamily | PadPromptStyle = "xbox",
 ): PadGlyph {
   const name = NAMES[label] ?? label;
-  let source = SOURCES[label];
-  if (family === "numbered") {
-    source =
-      ({ "3": "alt-a", "1": "alt-b", "4": "alt-x", "2": "alt-y" } as Record<
-        string,
-        string
-      >)[label] ?? source;
-  }
-  if (family === "nintendo" && ["A", "B", "X", "Y"].includes(label)) {
-    source = `face-nintendo-${label.toLowerCase()}`;
-  }
-  if (
-    ["LeftTrackpad", "RightTrackpad", "LeftTrackpadPress", "RightTrackpadPress"]
-      .includes(label)
-  ) {
-    const model = family === "steam-controller"
-      ? "steam-controller-2015"
-      : "steam-deck";
-    const side = label.startsWith("Left") ? "left" : "right";
-    source = `${model}-${side}-trackpad${
-      label.endsWith("Press") ? "-press" : ""
-    }`;
-  }
-  return source
-    ? { kind: "image", source: `/icons/controller-${source}.png`, name }
-    : { kind: "keycap", label: LEGENDS[label] ?? label, name };
+  const drawn = (family === "numbered" ? NUMBERED[label] : undefined) ??
+    CONTROLS[label];
+  // A label no pad Bureau knows carries is a word, so it reads as a key.
+  if (!drawn) return { kind: "keycap", label, name };
+  // The first Steam Controller's trackpads are round.
+  const round = family === "steam-controller" && drawn.shape === "trackpad";
+  return {
+    kind: "control",
+    ...drawn,
+    ...(round ? { shape: "dish" as const } : {}),
+    name,
+  };
+}
+
+/** A stick an action only clicks is drawn pushed in. */
+function clicked(label: PadLabel, action: PadAction): PadLabel {
+  const isStick = label === "LeftStick" || label === "RightStick";
+  const moves = (PAD_ACTIONS[action] as PadActionDefinition).axes !== undefined;
+  return isStick && !moves ? `${label}Press` : label;
 }
 
 export function glyphsForAction(
@@ -210,13 +249,13 @@ export function glyphsForAction(
     return origins.map((origin) => {
       if (origin.label) {
         if (style === "auto" || origin.label.includes("Trackpad")) {
-          return glyphFor(origin.label, pad?.family);
+          return glyphFor(clicked(origin.label, action), pad?.family);
         }
         const physical = labelsOf(pad).indexOf(origin.label);
         const label = physical < 0
           ? origin.label
           : labelsOf(null, style)[physical] ?? origin.label;
-        return glyphFor(label, style);
+        return glyphFor(clicked(label, action), style);
       }
       if (origin.image) {
         return { kind: "image", source: origin.image, name: origin.name };
@@ -233,7 +272,7 @@ export function glyphsForAction(
   if (button !== undefined) {
     return [
       glyphFor(
-        labelsOf(pad, style, confirm)[button]!,
+        clicked(labelsOf(pad, style, confirm)[button]!, action),
         style === "auto" ? pad?.family : style,
       ),
     ];

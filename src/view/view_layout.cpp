@@ -348,6 +348,68 @@ text::ParagraphOptions View::paragraphOptions(int id) const {
   return options;
 }
 
+View::GlyphRow View::glyphRow(const Node& glyph, float scale) {
+  GlyphRow row;
+  const float points = number(glyph, "height", 16);
+  row.metrics = glyphMetrics(static_cast<int>(std::lround(points * scale)), points);
+  const Json* controls = prop(glyph, "controls");
+  if (controls == nullptr || !controls->is_array()) return row;
+  const char* styleName =
+      flag(glyph, "unbound") ? "keycap-large-unbound" : "keycap-large-sentence";
+  const style::TypeStyle* type = tokens_.type(styleName, language_);
+  const int gap = std::max(
+      1, static_cast<int>(std::lround(static_cast<float>(row.metrics.height) * 0.2f)));
+  for (const Json& control : *controls) {
+    if (!control.is_object()) continue;
+    const auto word = [&](const char* key) {
+      const auto found = control.find(key);
+      return found != control.end() && found->is_string()
+                 ? found->get<std::string>()
+                 : std::string();
+    };
+    GlyphRow::Item item;
+    if (const std::string shape = word("shape"); !shape.empty()) {
+      item.control.shape = shape;
+    }
+    item.control.label = word("label");
+    item.control.art = word("art");
+    item.control.direction = word("direction");
+    item.control.right = word("side") == "right";
+    const auto pressed = control.find("pressed");
+    item.control.pressed =
+        pressed != control.end() && pressed->is_boolean() && pressed->get<bool>();
+    if (const auto own = control.find("inks");
+        own != control.end() && own->is_object()) {
+      item.inks = &*own;
+    }
+    float labelWidth = 0;
+    if (type != nullptr && !item.control.label.empty()) {
+      // How tall Rathaus's capitals stand in its em.
+      constexpr float kCapital = 750.0f / 1230.0f;
+      text::Span span;
+      span.text = item.control.label;
+      span.type = type;
+      span.scale = static_cast<float>(glyphCapital(item.control, row.metrics)) /
+                   (kCapital * scale * type->size);
+      text::ParagraphOptions options;
+      options.nowrap = true;
+      options.language = language_;
+      item.label = typesetter_.set({span}, options);
+      labelWidth = item.label.width * scale;
+    }
+    if (!row.items.empty()) {
+      row.width += gap;
+      row.plusses.push_back(row.width);
+      row.width += glyphPlusSize(row.metrics) + gap;
+    }
+    item.x = row.width;
+    item.width = glyphWidth(item.control, row.metrics, labelWidth);
+    row.width += item.width;
+    row.items.push_back(std::move(item));
+  }
+  return row;
+}
+
 bool View::holdsBlocks(int id) const {
   const Node* found = node(id);
   if (found == nullptr || found->type != kText) return false;
@@ -355,7 +417,8 @@ bool View::holdsBlocks(int id) const {
     const Node* item = node(child);
     if (item == nullptr || hidden(*item)) continue;
     const bool block = item->type == kBox || item->type == kScroll ||
-                       item->type == kField || item->type == kPlot;
+                       item->type == kField || item->type == kPlot ||
+                       item->type == kGlyph;
     if (block && !has(*item, "inline")) return true;
   }
   return false;
@@ -597,7 +660,8 @@ void View::layoutTree() {
         const Node* item = node(child);
         if (item == nullptr || item->type == kLayer) continue;
         const bool block = (item->type == kBox || item->type == kScroll ||
-                            item->type == kField || item->type == kPlot) &&
+                            item->type == kField || item->type == kPlot ||
+                            item->type == kGlyph) &&
                            !has(*item, "inline");
         if (!block) {
           run.push_back(child);
@@ -667,6 +731,18 @@ void View::layoutTree() {
       YGNodeStyleSetWidth(built.yoga, width);
       YGNodeStyleSetHeight(built.yoga, height);
       YGNodeStyleSetMinWidth(built.yoga, width);
+      return built;
+    }
+    if (type == kGlyph) {
+      // Its own size, in whole device pixels: no key is squeezed or stretched.
+      const float scale = uiScale_ * screenScale_;
+      const GlyphRow row = glyphRow(*found, scale);
+      const float width = static_cast<float>(row.width) / scale;
+      YGNodeStyleSetWidth(built.yoga, width);
+      YGNodeStyleSetMinWidth(built.yoga, width);
+      YGNodeStyleSetHeight(built.yoga,
+                           static_cast<float>(row.metrics.height) / scale);
+      YGNodeStyleSetFlexShrink(built.yoga, 0);
       return built;
     }
     if (type == kField) {

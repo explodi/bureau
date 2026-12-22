@@ -38,7 +38,7 @@ SIL Open Font License 1.1 (`assets/fonts/SofiaSans-OFL.txt` holds its text):
 | -------------------------------- | ---------------------------------------------- |
 | Jersey 25 source                 | 2023 The Soft Type Project Authors             |
 | New Jersey 25 additions          | 2026 The New Jersey 25 Project Authors         |
-| Civicus additions                | 2026 The Civicus Project Authors               |
+| Rathaus additions                | 2026 The Rathaus Project Authors               |
 | Noto Sans JP, SC, TC, KR         | 2014-2021 Adobe                                |
 | Sofia Sans                       | 2019 The Sofia Sans Project Authors            |
 | Diffusion                        | 2015-2017 Belleve Invis                        |
@@ -47,10 +47,10 @@ SIL Open Font License 1.1 (`assets/fonts/SofiaSans-OFL.txt` holds its text):
 | Noto Sans Symbols                | 2022 The Noto Project Authors                  |
 | WDXL Lubrifont SC, TC, JPN       | 2025 The WDXL Lubrifont Project Authors        |
 
-[Civicus](tools/civicus/) derives from Sarah Cadigan-Fried’s Jersey 25,
+[Rathaus](tools/rathaus/) derives from Sarah Cadigan-Fried’s Jersey 25,
 the New Jersey 25 extensions, and the Japanese, Simplified Chinese,
 Traditional Chinese and Korean editions of Noto Sans. Include
-[its copyright notices and licence](assets/fonts/Civicus-OFL.txt)
+[its copyright notices and licence](assets/fonts/Rathaus-OFL.txt)
 with the face. The same licence covers the original Jersey 25 input in the
 source directory.
 

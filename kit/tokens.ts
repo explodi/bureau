@@ -225,19 +225,22 @@ export const SEGMENT_METRICS = {
   hitSlop: 8,
 } as const;
 
-/** Input pictures and text keys occupy the same line box. */
+/**
+ * How tall an input glyph stands, in whole pixels: every key, button and stick
+ * of a size shares it. The view works out the rest, down to the edge's
+ * thickness and the label's capitals, for the screen it is on.
+ */
 export const INPUT_GLYPH_METRICS = {
-  heightRatio: 1.1,
-  labelRatio: 0.8,
+  /** In a sentence with no size named, a glyph's height over the type's. */
+  heightRatio: 1.2,
   gapRatio: 0.2,
-  paddingRatio: 0.28,
   sizes: {
-    toolbar: { height: 18, label: 13.1 },
-    text: { height: 19.8, label: 14.4 },
-    hint: { height: 15.4, label: 11.2 },
-    legend: { height: 14.3, label: 10.4 },
-    small: { height: 12.32, label: 8.96 },
-    large: { height: 32, label: 15 },
+    small: { height: 14 },
+    legend: { height: 15 },
+    hint: { height: 16 },
+    toolbar: { height: 18 },
+    text: { height: 20 },
+    large: { height: 32 },
   },
 } as const;
 
@@ -1730,7 +1733,7 @@ export interface FontFile {
 }
 
 export const FONT_FACES = [
-  { family: "Civicus", source: "/fonts/Civicus-Regular.ttf" },
+  { family: "Rathaus", source: "/fonts/Rathaus-Regular.ttf" },
   {
     family: "Sofia Sans",
     source: "/fonts/SofiaSans-SemiBold.ttf",
@@ -1789,7 +1792,7 @@ export const FONT_FACES = [
   { family: "IBM Plex Sans KR", source: "/fonts/IBMPlexSansKR-Medium.ttf" },
 ] as const satisfies readonly FontFile[];
 
-const UI_FONTS = ['"Civicus"', '"Sofia Sans"', "sans-serif"] as const;
+const UI_FONTS = ['"Rathaus"', '"Sofia Sans"', "sans-serif"] as const;
 
 // Keep the regional prose faces for the roles served by Plex in Latin.
 function regionalFonts(family: string) {

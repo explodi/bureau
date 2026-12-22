@@ -2,6 +2,7 @@ import type * as React from "react";
 import type {
   BoxProps,
   FieldProps,
+  GlyphProps,
   ImageProps,
   LayerProps,
   PlotProps,
@@ -35,6 +36,7 @@ export namespace JSX {
     "bureau-scroll": ScrollProps;
     "bureau-field": FieldProps;
     "bureau-plot": PlotProps;
+    "bureau-glyph": GlyphProps;
     "bureau-layer": LayerProps;
   }
 }

@@ -6,6 +6,7 @@
 #include <string>
 #include <string_view>
 
+#include "input_glyph.h"
 #include "view.h"
 #include "streets.h"
 
@@ -19,6 +20,7 @@ inline constexpr std::string_view kImage = "bureau-image";
 inline constexpr std::string_view kScroll = "bureau-scroll";
 inline constexpr std::string_view kField = "bureau-field";
 inline constexpr std::string_view kPlot = "bureau-plot";
+inline constexpr std::string_view kGlyph = "bureau-glyph";
 inline constexpr std::string_view kLayer = "bureau-layer";
 inline constexpr std::string_view kTextLeaf = "#text";
 
@@ -48,6 +50,22 @@ struct View::Place {
   std::vector<int> atomNodes;
   /** One laid-out street name can repeat along several visible stretches. */
   std::vector<labels::StreetPlacement> streetPlacements;
+};
+
+struct View::GlyphRow {
+  struct Item {
+    GlyphControl control;
+    text::Paragraph label;
+    /** Its own inks by role, over the row's; null for none. */
+    const Json* inks = nullptr;
+    /** From the row's left, in device pixels. */
+    int x = 0;
+    int width = 0;
+  };
+  GlyphMetrics metrics;
+  std::vector<Item> items;
+  std::vector<int> plusses;
+  int width = 0;
 };
 
 struct View::Live {

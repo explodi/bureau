@@ -3,12 +3,14 @@ import type {
   BoxProps,
   FieldProps,
   ImageProps,
+  InputGlyphProps,
   LayerProps,
   PlotProps,
   ScrollProps,
   TextProps,
   TypeStyle,
 } from "./types.ts";
+import { inputGlyph } from "./input_glyph.ts";
 
 export type * from "./types.ts";
 
@@ -47,3 +49,6 @@ export const Field = (props: FieldProps) =>
 export const Plot = (props: PlotProps) => createElement("bureau-plot", props);
 export const Layer = (props: LayerProps) =>
   createElement("bureau-layer", props);
+/** A key, a button, a stick or a chord of them, at any size. */
+export const InputGlyph = (props: InputGlyphProps) =>
+  inputGlyph(props, useContext(TextStyle));

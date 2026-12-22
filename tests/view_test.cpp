@@ -3594,8 +3594,8 @@ TEST_CASE("text whose face is read away from the view lays out once it arrives")
   Fixture fixture(1, nullptr, [](const std::string&) { return true; });
   fixture.commit(huggedText());
   fixture.view.frame(0);
-  fixture.view.faceArrived("/fonts/Civicus-Regular.ttf",
-                           readPublic("/fonts/Civicus-Regular.ttf"));
+  fixture.view.faceArrived("/fonts/Rathaus-Regular.ttf",
+                           readPublic("/fonts/Rathaus-Regular.ttf"));
   fixture.view.frame(1);
   CHECK(fixture.rect(2).width == 8.78125f);
   CHECK(fixture.view.displayList()->quads.size() == 1);
@@ -4493,4 +4493,58 @@ TEST_CASE("with no field focused there is nothing to compose into") {
   fixture.commit(Stream().create(1, "bureau-box", {{"width", 40}, {"height", 40}}).append(0, 1));
   fixture.view.compose("\u306b");
   CHECK_EQ(fixture.view.composing(), "");
+}
+
+TEST_CASE("an input glyph takes its own size, whole pixels tall") {
+  Fixture fixture(2);
+  const Json button = {{"shape", "round"}, {"label", "A"}, {"name", "A"}};
+  const Json bumper = {{"shape", "bumper"}, {"label", "LB"}, {"name", "LB"}};
+  fixture.commit(Stream()
+                     .create(1, "bureau-box", {{"width", 20}, {"align", "start"}})
+                     .create(2, "bureau-glyph",
+                             {{"height", 16}, {"controls", Json::array({button})}})
+                     .create(3, "bureau-glyph",
+                             {{"height", 16},
+                              {"controls", Json::array({bumper, button})}})
+                     .append(1, 2)
+                     .append(1, 3)
+                     .append(0, 1));
+  CHECK(fixture.rect(2).height == doctest::Approx(16));
+  // Neither the row it stands in nor a chord beside it squeezes it.
+  CHECK(fixture.rect(2).width == doctest::Approx(14.5));
+  CHECK(fixture.rect(3).width > 40);
+}
+
+TEST_CASE("an input glyph sets its label over its cap, and a chord's plus between") {
+  Fixture fixture;
+  const Json key = {{"shape", "key"}, {"label", "S"}, {"name", "S"}};
+  fixture.commit(Stream()
+                     .create(1, "bureau-glyph",
+                             {{"height", 20}, {"controls", Json::array({key, key})}})
+                     .append(0, 1));
+  REQUIRE(fixture.view.frame(0));
+  int caps = 0;
+  int letters = 0;
+  for (const auto& quad : fixture.view.displayList()->quads) {
+    if (quad.mode == bureau::QuadMode::Picture) ++caps;
+    if (quad.mode == bureau::QuadMode::Mask) ++letters;
+  }
+  CHECK(caps == 3);
+  CHECK(letters == 2);
+}
+
+TEST_CASE("a glyph waiting for its key owes a paint at each blink") {
+  Fixture fixture;
+  const Json key = {{"shape", "key"}, {"label", "S"}, {"name", "S"}};
+  fixture.commit(Stream()
+                     .create(1, "bureau-glyph",
+                             {{"height", 20}, {"waiting", true},
+                              {"controls", Json::array({key})}})
+                     .append(0, 1));
+  REQUIRE(fixture.view.frame(0));
+  CHECK(fixture.view.animating());
+  CHECK(fixture.view.frame(250));
+  fixture.commit(Stream().props(1, {{"waiting", nullptr}}));
+  fixture.view.frame(260);
+  CHECK_FALSE(fixture.view.animating());
 }

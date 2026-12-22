@@ -72,7 +72,7 @@ function menuBar(page: Page): Html {
 }
 
 function footer(page: Page): Html {
-  const fontLicence = href(page.path, "fonts/Civicus-OFL.txt");
+  const fontLicence = href(page.path, "fonts/Rathaus-OFL.txt");
   return html`<footer class="footer">
   <div class="footer-row">
     <p>
@@ -82,7 +82,7 @@ function footer(page: Page): Html {
     <p>
       Every picture of the kit on this site was drawn by Bureau through its
       Metal backend, from the TSX shown beside it.
-      The faces are <a href="${fontLicence}">Civicus</a>,
+      The faces are <a href="${fontLicence}">Rathaus</a>,
       Bold Pixels by YukiPixels (CC BY-SA 4.0), IBM Plex Serif and Diffusion.
       See the <a href="${REPOSITORY}/tree/main/assets/fonts">font files</a>
       and <a href="${REPOSITORY}/blob/main/THIRD_PARTY_NOTICES.md">notices</a>.
