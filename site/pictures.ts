@@ -17,6 +17,8 @@ import {
   type Specimen,
   type SpecimenGroup,
 } from "./specimens/specimen.ts";
+import { type LookName, LOOKS } from "./specimens/looks.ts";
+import { shippedTokens } from "../tools/tokens.ts";
 
 const ROOT = fromFileUrl(new URL("..", import.meta.url));
 const BUILD = join(ROOT, "build");
@@ -113,11 +115,6 @@ await buildRenderer();
 
 const pictures = join(OUT, "pictures");
 await Deno.mkdir(pictures, { recursive: true });
-const manifest = join(OUT, `specimens-${groupName ?? "all"}.json`);
-await Deno.writeTextFile(
-  manifest,
-  JSON.stringify(specimens.map(manifestOf), null, 2),
-);
 // What the specimens read: Bureau's own assets, and the site's art beside them.
 const assets = join(OUT, "assets");
 await Deno.mkdir(assets, { recursive: true });
@@ -134,11 +131,52 @@ for (
   await Deno.symlink(target, link);
 }
 
-await run(join(BUILD, "bureau_specimens"), [
-  join(bundle, "bundle.hbc"),
-  join(BUILD, "tokens.json"),
-  assets,
-  manifest,
-  pictures,
-]);
+/** The JSON of a look (looks.ts), written out as a game's own tokens are. */
+async function tokensOf(look: LookName | undefined): Promise<string> {
+  if (!look) return join(BUILD, "tokens.json");
+  const path = join(OUT, `tokens-${look}.json`);
+  await Deno.writeTextFile(path, JSON.stringify(shippedTokens(LOOKS[look])));
+  return path;
+}
+
+// The renderer reads one token document and spends most of each picture
+// waiting for it to hold still, so the pictures are dealt out to several of
+// it, each with pictures of one look.
+const RENDERERS = Math.max(1, Math.min(6, navigator.hardwareConcurrency - 1));
+const share = Math.ceil(specimens.length / RENDERERS);
+const batches: { tokens: string; specimens: Specimen[] }[] = [];
+for (
+  const [look, worn] of Map.groupBy(specimens, (specimen) => specimen.look)
+) {
+  const tokens = await tokensOf(look);
+  const count = Math.ceil(worn.length / share);
+  for (let first = 0; first < count; first += 1) {
+    batches.push({
+      tokens,
+      specimens: worn.filter((_, index) => index % count === first),
+    });
+  }
+}
+const waiting = [...batches.entries()];
+async function renderer() {
+  for (let next = waiting.shift(); next; next = waiting.shift()) {
+    const [index, batch] = next;
+    const manifest = join(
+      OUT,
+      `specimens-${groupName ?? "all"}-${index}.json`,
+    );
+    await Deno.writeTextFile(
+      manifest,
+      JSON.stringify(batch.specimens.map(manifestOf), null, 2),
+    );
+    await run(join(BUILD, "bureau_specimens"), [
+      join(bundle, "bundle.hbc"),
+      batch.tokens,
+      assets,
+      manifest,
+      pictures,
+    ]);
+  }
+}
+await Promise.all(Array.from({ length: RENDERERS }, renderer));
 console.log(`${specimens.length} pictures in ${pictures}`);

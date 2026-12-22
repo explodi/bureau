@@ -6,6 +6,7 @@
  * the picture.
  */
 import type { ReactNode } from "react";
+import type { LookName } from "./looks.ts";
 
 export interface Specimen {
   /** Its picture's name (`<id>.png`) and its anchor on the page. */
@@ -30,6 +31,8 @@ export interface Specimen {
   scale?: 1 | 2 | 4;
   /** A BCP 47 tag, for the faces and the line breaking; English if left out. */
   language?: string;
+  /** The token document it wears (looks.ts); Bureau's own if left out. */
+  look?: LookName;
   /** The id of a node the pointer rests over before the picture is taken. */
   hover?: string;
   /**

@@ -44,6 +44,12 @@ export class Pictures {
       this.size(`${id}.0.png`) !== undefined;
   }
 
+  /** Puts a picture a script shows later in the site, by its id. */
+  keep(id: string) {
+    if (this.size(`${id}.png`)) this.used.add(`${id}.png`);
+    else this.missing.push(id);
+  }
+
   /** The `<img>` for a picture, from the page at `page`. */
   tag(
     page: string,
