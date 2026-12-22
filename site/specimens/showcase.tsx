@@ -507,6 +507,40 @@ const LANGUAGE_SPECIMENS: Specimen[] = [
   render: render as () => React.ReactNode,
 }));
 
+/* ── One window, as shipped and as a game changes it ──────────────────── */
+
+function Harbour() {
+  return (
+    <Window title="Harbour" width={300}>
+      <Box direction="column" gap={12} padding={16}>
+        <Well>
+          <List title="At the quay">
+            <ListRow selected>
+              <ListLabel title="The Marigold" subtitle="Salt and timber" />
+            </ListRow>
+            <ListRow>
+              <ListLabel title="The Old Heron" subtitle="Empty" />
+            </ListRow>
+          </List>
+        </Well>
+        <Meter value={0.64} label="Hold" />
+      </Box>
+      <Box gap={8} padding={[0, 16, 16, 16]} justify="end">
+        <Button>Unload</Button>
+        <Button>Set sail</Button>
+      </Box>
+    </Window>
+  );
+}
+
+function YoursShippedSpecimen() {
+  return <Harbour />;
+}
+
+function YoursChangedSpecimen() {
+  return <Harbour />;
+}
+
 export const SHOWCASE: SpecimenGroup = {
   id: "showcase",
   title: "Foundations",
@@ -576,6 +610,23 @@ export const SHOWCASE: SpecimenGroup = {
       source: "kit/tokens.ts",
       names: ["CHROMES"],
       render: ChromesSpecimen,
+    },
+    {
+      id: "yours-shipped",
+      title: "As it comes",
+      about: "A window in the looks Bureau ships.",
+      source: "kit/tokens.ts",
+      names: ["BUREAU_TOKENS"],
+      render: YoursShippedSpecimen,
+    },
+    {
+      id: "yours-changed",
+      title: "Made yours",
+      about: "The same window in a game's own looks.",
+      source: "kit/tokens.ts",
+      names: ["Looks"],
+      render: YoursChangedSpecimen,
+      looks: "site/specimens/yours_looks.ts",
     },
   ],
 };

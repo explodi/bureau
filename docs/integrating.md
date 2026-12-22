@@ -111,7 +111,7 @@ a picture whose place matters its `width` and `height`.
 
 The bundler knows Bureau's import names by itself. For your editor and type checker,
 set `bureau/kit/`, `bureau/primitives`, `bureau/host`, `bureau/jsx-runtime`,
-`bureau/pad_actions` and `platform` in your import map as `deno.json` here does.
+`bureau/pad_actions`, `bureau/looks` and `platform` in your import map as `deno.json` here does.
 
 ### One Xcode project for several Apple platforms
 
@@ -180,8 +180,8 @@ the default size. Monochrome text is clearest in a pixel font at its own size.
 - **The kit** (`bureau/kit/`): `Window`, `Dialog`, `Button`, `TextField`,
   `Select`, `Tabs`, `List`, `Sheet`, `Chart`, `Meter` and more, each keyboard
   and controller driven.
-- **Looks** (`kit/tokens.ts`) are named data: colours, bevels, type styles. Your
-  game's are its own document, written out with `tools/tokens.ts`.
+- **Looks** (`kit/tokens.ts`) are named data: colours, bevels, type styles, and
+  they are made for changing. See [Your own looks](#your-own-looks).
 - **Text** (`bureau/kit/i18n/i18n.ts`): ICU MessageFormat, with number, date and
   plural formatting built in, since Hermes carries no `Intl`.
 - **Controllers** (`bureau/kit/input/useGamepad.ts`): named actions, not
@@ -198,6 +198,41 @@ the default size. Monochrome text is clearest in a pixel font at its own size.
 
 There is no HTML, CSS or DOM. `bureau_lint_plugin.ts` catches what the types
 cannot.
+
+### Your own looks
+
+Bureau's looks are a starting point. Keep a file of your own that names only what
+you change, and leave Bureau's folder alone, so that replacing it still updates it:
+
+```ts
+// ui/looks.ts
+import type { Looks } from "bureau/kit/tokens.ts";
+
+export default {
+  palette: { red: "#c1121f" },
+  chromes: { light: { inks: { titlebar: "db32-purple-dark" } } },
+  controls: { standard: { height: 40 } },
+  faces: [{ family: "Jacquard", source: "/fonts/Jacquard.ttf" }],
+  fonts: { default: { ui: ["Jacquard"], primary: ["Jacquard"] } },
+} satisfies Looks;
+```
+
+Give it to both tools, as some looks are read by the view and some by the kit:
+
+```sh
+deno task tokens ../../ui/tokens.json --looks ../../ui/looks.ts
+deno task bundle ../../ui/main.tsx ../../build/ui --looks ../../ui/looks.ts
+```
+
+`Looks` lists everything a file can hold. Colours, sizes, states and type styles
+take the members you name and keep the rest; a list, such as a bevel's lines, is
+replaced whole. `faces` adds typefaces to Bureau's, and your assets hold their files.
+The type knows every name, so your editor
+catches a misspelt one, and `deno task tokens` refuses an entry Bureau does not have. The file changes Bureau's
+names and adds none: a component of your own wears the ones there are.
+
+If your own Deno project imports the kit, map `bureau/looks` to your file, or to
+`kit/looks.ts` if you have none, as `deno.json` here does.
 
 ## Debugging
 

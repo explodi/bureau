@@ -1026,6 +1026,18 @@ fieldset.play-control .choices {
 .foundation {
   margin-bottom: 96px;
 }
+.yours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-start;
+}
+.foundation > p + pre {
+  margin: 16px 0 24px;
+}
+.foundation > .stage + p {
+  margin-top: 28px;
+}
 .foundation > h2 {
   margin-bottom: 20px;
 }

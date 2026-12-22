@@ -11,7 +11,7 @@
  * bundles on its own with --group, so one that does not compile yet holds up
  * only its own pictures.
  */
-import { dirname, fromFileUrl, join, relative } from "@std/path";
+import { basename, dirname, fromFileUrl, join, relative } from "@std/path";
 import {
   manifestOf,
   type Specimen,
@@ -109,8 +109,6 @@ for (const specimen of specimens) {
   seen.add(specimen.id);
 }
 
-const bundle = join(OUT, "bundles", groupName ?? "all");
-await run(Deno.execPath(), ["run", "-A", "tools/bundle.ts", entry, bundle]);
 await buildRenderer();
 
 const pictures = join(OUT, "pictures");
@@ -131,6 +129,35 @@ for (
   await Deno.symlink(target, link);
 }
 
+/** The kit bundled for the renderer, in a file of a game's own looks if any. */
+async function bundled(looks?: string): Promise<string> {
+  const name = looks ? basename(looks, ".ts") : groupName ?? "all";
+  const bundle = join(OUT, "bundles", name);
+  await run(Deno.execPath(), [
+    "run",
+    "-A",
+    "tools/bundle.ts",
+    entry,
+    bundle,
+    ...(looks ? ["--looks", looks] : []),
+  ]);
+  return bundle;
+}
+
+/** The JSON of a file of a game's own looks, written as the game would. */
+async function tokensWith(looks: string): Promise<string> {
+  const path = join(OUT, `tokens-${basename(looks, ".ts")}.json`);
+  await run(Deno.execPath(), [
+    "run",
+    "-A",
+    "tools/tokens.ts",
+    path,
+    "--looks",
+    looks,
+  ]);
+  return path;
+}
+
 /** The JSON of a look (looks.ts), written out as a game's own tokens are. */
 async function tokensOf(look: LookName | undefined): Promise<string> {
   if (!look) return join(BUILD, "tokens.json");
@@ -144,18 +171,31 @@ async function tokensOf(look: LookName | undefined): Promise<string> {
 // it, each with pictures of one look.
 const RENDERERS = Math.max(1, Math.min(6, navigator.hardwareConcurrency - 1));
 const share = Math.ceil(specimens.length / RENDERERS);
-const batches: { tokens: string; specimens: Specimen[] }[] = [];
+const batches: { bundle: string; tokens: string; specimens: Specimen[] }[] = [];
+const [shipped, changed] = [
+  specimens.filter((specimen) => !specimen.looks),
+  specimens.filter((specimen) => specimen.looks),
+];
+const bundle = await bundled();
 for (
-  const [look, worn] of Map.groupBy(specimens, (specimen) => specimen.look)
+  const [look, worn] of Map.groupBy(shipped, (specimen) => specimen.look)
 ) {
   const tokens = await tokensOf(look);
   const count = Math.ceil(worn.length / share);
   for (let first = 0; first < count; first += 1) {
     batches.push({
+      bundle,
       tokens,
       specimens: worn.filter((_, index) => index % count === first),
     });
   }
+}
+for (const [looks, drawn] of Map.groupBy(changed, ({ looks }) => looks!)) {
+  batches.push({
+    bundle: await bundled(looks),
+    tokens: await tokensWith(looks),
+    specimens: drawn,
+  });
 }
 const waiting = [...batches.entries()];
 async function renderer() {
@@ -170,7 +210,7 @@ async function renderer() {
       JSON.stringify(batch.specimens.map(manifestOf), null, 2),
     );
     await run(join(BUILD, "bureau_specimens"), [
-      join(bundle, "bundle.hbc"),
+      join(batch.bundle, "bundle.hbc"),
       batch.tokens,
       assets,
       manifest,

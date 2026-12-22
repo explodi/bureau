@@ -9,6 +9,7 @@
     "bureau/host": "./kit/primitives/test_host.ts",
     "bureau/jsx-runtime": "./kit/primitives/jsx-runtime.ts",
     "bureau/primitives": "./kit/primitives/primitives.ts",
+    "bureau/looks": "./kit/looks.ts",
     "bureau/pad_actions": "./kit/input/pad_actions.ts",
     "bureau/kit/": "./kit/"
   },
@@ -31,7 +32,7 @@
     "hermes": "deno run --allow-read --allow-write --allow-net --allow-run --allow-env tools/fetch_hermes.ts",
     "bundle": "deno run -A tools/bundle.ts",
     "bundle:tests": "deno task bundle tests/bundles/literal_entry.tsx bundles/literal && deno task bundle tests/bundles/closure_entry.tsx bundles/closure && deno task bundle tests/bundles/unicode_entry.tsx bundles/unicode && deno task bundle tests/bundles/hello_entry.tsx bundles/hello",
-    "tokens": "deno run --allow-read --allow-write tools/tokens.ts",
+    "tokens": "deno run --allow-read --allow-write --allow-run tools/tokens.ts",
     "check": "deno check kit tools tests/bundles site",
     "site:pictures": "deno run -A site/pictures.ts",
     "site": "deno run --allow-read --allow-write --allow-env site/build.ts",
