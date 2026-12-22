@@ -43,6 +43,9 @@ export interface Specimen {
    */
   frames?: number;
   frameMs?: number;
+  /** A file of a game's own looks to draw it in, from the repository's root;
+   * the kit's if left out. */
+  looks?: string;
   /** Also draw the frame's quads as outlines, `<id>-quads.png`. */
   xray?: boolean;
 }

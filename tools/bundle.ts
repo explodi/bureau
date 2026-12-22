@@ -3,10 +3,12 @@
  *
  *   deno run -A tools/bundle.ts ui/main.tsx build/ui [--developer]
  *       [--platform ui/platform.ts] [--pad-actions ui/pad_actions.ts]
+ *       [--looks ui/looks.ts]
  *
  * `build/ui/bundle.hbc` is Options::bytecode; with --developer the folder also
  * holds what Chrome DevTools maps back to the TSX (Options::debugBundle).
- * --platform and --pad-actions name a game's own, which the kit then reads.
+ * --platform, --pad-actions and --looks name a game's own, which the kit then
+ * reads; give tools/tokens.ts the same looks.
  */
 import { fromFileUrl, resolve } from "@std/path";
 import { compileBundle } from "./compile.ts";
@@ -22,6 +24,7 @@ const developer = developerAt >= 0;
 if (developer) args.splice(developerAt, 1);
 const platform = option("--platform");
 const padActions = option("--pad-actions");
+const looks = option("--looks");
 const [entry, output] = args;
 if (!entry || !output) {
   throw new Error("bundle.ts <entry.tsx> <output folder> [--developer]");
@@ -35,6 +38,7 @@ const { success } = await new Deno.Command(Deno.execPath(), {
     BUREAU_BUNDLE_OUTPUT: resolve(output),
     BUREAU_BUNDLE_DEVELOPER: developer ? "1" : "0",
     ...(platform ? { BUREAU_BUNDLE_PLATFORM: resolve(platform) } : {}),
+    ...(looks ? { BUREAU_BUNDLE_LOOKS: resolve(looks) } : {}),
     ...(padActions ? { BUREAU_BUNDLE_PAD_ACTIONS: resolve(padActions) } : {}),
   },
 }).spawn().status;

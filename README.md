@@ -47,7 +47,9 @@ lists, sheets, charts and meters, all driven by keyboard, mouse, touch and
 controller, with on-screen glyphs that follow the pad in the player's hands.
 They share a bevelled look and [Rathaus](tools/rathaus/), Bureau’s default UI
 font. A single face covers the kit’s Latin, Cyrillic and East Asian text.
-You can change the look and fonts in the kit’s tokens.
+Those conventions get you started quickly, and they are made for changing: a file
+of your own restates any colour, font, size or bevel, and Bureau’s updates leave it
+alone ([your own looks](docs/integrating.md#your-own-looks)).
 
 **Bureau is a small seam in your code.** You hold one C++ object, feed it input,
 and draw what it gives you. TypeScript calls your C++ through functions you

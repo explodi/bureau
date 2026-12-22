@@ -12,10 +12,14 @@ import {
   TEMPOS,
   TYPE_METRICS,
 } from "../../kit/tokens.ts";
+import { highlight } from "../highlight.ts";
 import { type Html, html, inline } from "../html.ts";
 import { href, type Page, REPOSITORY } from "../layout.ts";
 import type { Pictures } from "../picture.ts";
 import type { SpecimenGroup } from "../specimens/specimen.ts";
+
+/** The looks that draw the page's "made yours" picture, as a game writes them. */
+const YOURS_LOOKS = new URL("../specimens/yours_looks.ts", import.meta.url);
 
 /** The role inks the table shows, in the order a reader meets them. */
 const ROLES = [
@@ -104,12 +108,55 @@ export function foundationsPage(
           <a href="${REPOSITORY}/blob/main/kit/tokens.ts"><code>kit/tokens.ts</code></a>:
           inks, bevel recipes, a box's states, ${typeStyles} type styles, patterns
           and animations. <code>deno task tokens</code> writes it out as the JSON the
-          native view reads, so a game changes its looks without touching a
-          component, and nothing generates CSS.
+          native view reads, and nothing generates CSS.
         </p>
         </div>
       </header>
       <div class="foundations">
+
+      <section class="foundation" aria-labelledby="yours-title">
+        <h2 id="yours-title">Make it yours</h2>
+        <p>
+          Bureau comes with a lot of conventions: a palette, two chromes, type
+          that already lines up. They are there to get you started quickly, and
+          they are made for changing. Keep a <code>looks.ts</code> beside your UI
+          and write down only what differs. The rest stays Bureau's, and so do
+          its updates, since your file is outside its folder.
+        </p>
+        <div class="stage yours">
+          ${pictures.tag(
+            path,
+            "yours-shipped",
+            "A harbour window in the looks Bureau ships: grey, with a navy title bar",
+          )}
+          ${pictures.tag(
+            path,
+            "yours-changed",
+            "The same window in a game's own looks: sand, serif type and heavier buttons",
+          )}
+        </div>
+        <p>
+          One window, twice. No component changed; this file did it:
+        </p>
+        <pre><code>${highlight(
+          Deno.readTextFileSync(YOURS_LOOKS).trim(),
+          "ts",
+        )}</code></pre>
+        <p>Give the same file to both tools:</p>
+        <pre><code>${highlight(
+          "deno task tokens ../../ui/tokens.json --looks ../../ui/looks.ts\n" +
+            "deno task bundle ../../ui/main.tsx ../../build/ui --looks ../../ui/looks.ts",
+          "sh",
+        )}</code></pre>
+        <p>
+          A change reaches everything that reads from it: a palette colour every
+          ink that names it, a key's height every key. The <code>Looks</code> type
+          knows every name, so your editor catches a misspelt one. When a look is not enough, the kit's
+          components are ordinary TSX over the same
+          <a href="${href(path, "primitives.html")}">primitives</a> you have:
+          write your own beside them.
+        </p>
+      </section>
 
       <section class="foundation" aria-labelledby="palette-title">
         <h2 id="palette-title">Palette</h2>

@@ -11,7 +11,7 @@
  * bundles on its own with --group, so one that does not compile yet holds up
  * only its own pictures.
  */
-import { dirname, fromFileUrl, join, relative } from "@std/path";
+import { basename, dirname, fromFileUrl, join, relative } from "@std/path";
 import {
   manifestOf,
   type Specimen,
@@ -107,17 +107,10 @@ for (const specimen of specimens) {
   seen.add(specimen.id);
 }
 
-const bundle = join(OUT, "bundles", groupName ?? "all");
-await run(Deno.execPath(), ["run", "-A", "tools/bundle.ts", entry, bundle]);
 await buildRenderer();
 
 const pictures = join(OUT, "pictures");
 await Deno.mkdir(pictures, { recursive: true });
-const manifest = join(OUT, `specimens-${groupName ?? "all"}.json`);
-await Deno.writeTextFile(
-  manifest,
-  JSON.stringify(specimens.map(manifestOf), null, 2),
-);
 // What the specimens read: Bureau's own assets, and the site's art beside them.
 const assets = join(OUT, "assets");
 await Deno.mkdir(assets, { recursive: true });
@@ -134,11 +127,45 @@ for (
   await Deno.symlink(target, link);
 }
 
-await run(join(BUILD, "bureau_specimens"), [
-  join(bundle, "bundle.hbc"),
-  join(BUILD, "tokens.json"),
-  assets,
-  manifest,
-  pictures,
-]);
+/** Draws the specimens in one set of looks: the kit's, or a game's own. */
+async function draw(drawn: Specimen[], looks?: string) {
+  const name = looks ? basename(looks, ".ts") : groupName ?? "all";
+  const options = looks ? ["--looks", looks] : [];
+  const bundle = join(OUT, "bundles", name);
+  const tokens = looks
+    ? join(OUT, `tokens-${name}.json`)
+    : join(BUILD, "tokens.json");
+  await run(Deno.execPath(), [
+    "run",
+    "-A",
+    "tools/bundle.ts",
+    entry,
+    bundle,
+    ...options,
+  ]);
+  if (looks) {
+    await run(Deno.execPath(), [
+      "run",
+      "-A",
+      "tools/tokens.ts",
+      tokens,
+      ...options,
+    ]);
+  }
+  const manifest = join(OUT, `specimens-${name}.json`);
+  await Deno.writeTextFile(
+    manifest,
+    JSON.stringify(drawn.map(manifestOf), null, 2),
+  );
+  await run(join(BUILD, "bureau_specimens"), [
+    join(bundle, "bundle.hbc"),
+    tokens,
+    assets,
+    manifest,
+    pictures,
+  ]);
+}
+
+const byLooks = Map.groupBy(specimens, (specimen) => specimen.looks);
+for (const [looks, drawn] of byLooks) await draw(drawn, looks);
 console.log(`${specimens.length} pictures in ${pictures}`);

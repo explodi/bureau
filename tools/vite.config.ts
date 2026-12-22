@@ -40,6 +40,10 @@ export default defineConfig({
         replacement: env.BUREAU_BUNDLE_PAD_ACTIONS ??
           at("../kit/input/pad_actions.ts"),
       },
+      {
+        find: "bureau/looks",
+        replacement: env.BUREAU_BUNDLE_LOOKS ?? at("../kit/looks.ts"),
+      },
       { find: /^bureau\/kit\/(.*)$/, replacement: at("../kit/") + "$1" },
     ],
   },
