@@ -51,6 +51,13 @@ struct PlotPoint {
 void fillPolygon(Bitmap& target, const std::vector<PlotPoint>& points,
                  style::Color color, bool crisp);
 
+/** Fills closed paths in `target`'s pixels in one colour, by the nonzero rule
+ * or the even-odd one, with a finer coverage than a chart's: small round
+ * shapes keep their curve. */
+void fillSmooth(Bitmap& target,
+                const std::vector<std::vector<PlotPoint>>& paths, bool evenOdd,
+                style::Color color);
+
 /** Fills closed paths in `target`'s pixels crisply, by the nonzero rule or
  * the even-odd one, each pixel in the colour `inkAt` gives it: a dither. */
 void fillCrisp(Bitmap& target,

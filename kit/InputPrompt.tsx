@@ -8,15 +8,11 @@ import { type PadAction } from "bureau/pad_actions";
 import { glyphsForAction } from "./input/pad_glyphs.ts";
 import { useActiveGamepad, useHintDevice } from "./input/useGamepad.ts";
 import {
-  formatKeyCode,
+  glyphForKey,
   keyboardCodes,
   subscribeKeyboardPrompts,
 } from "./input/keyboard_prompts.ts";
-import {
-  InputGlyph,
-  type InputGlyphPart,
-  type InputGlyphSize,
-} from "./InputGlyph.tsx";
+import { InputGlyph, type InputGlyphSize } from "bureau/primitives";
 
 /** Resolves the binding each render; the kit owns how the result is drawn. */
 export function InputPrompt({ action, size, device }: {
@@ -42,13 +38,7 @@ export function InputPrompt({ action, size, device }: {
     (device === undefined && !followsPad);
   if (followsKeyboard && device === undefined && keys === "") return null;
   if (followsKeyboard) {
-    const parts = keys.split("\n").filter(Boolean).map((
-      code,
-    ): InputGlyphPart => ({
-      kind: "keycap",
-      label: formatKeyCode(code),
-      name: formatKeyCode(code),
-    }));
+    const parts = keys.split("\n").filter(Boolean).map(glyphForKey);
     return (
       <InputGlyph
         glyph={parts.length

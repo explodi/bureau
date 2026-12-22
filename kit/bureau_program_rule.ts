@@ -7,6 +7,10 @@ import { clientPath, isClientSource, lintScope } from "./bureau_lint_scope.ts";
  */
 
 /** The primitives, which make the native view's elements by name. */
+const PRIMITIVES = [
+  "primitives/primitives.ts",
+  "primitives/input_glyph.ts",
+];
 const ELEMENT_FACTORIES = new Set(["createElement", "jsx", "jsxs", "jsxDEV"]);
 const TYPE_ESCAPE = /@ts-(?:ignore|nocheck|expect-error)\b/;
 const LOCALIZED_METHODS = new Set([
@@ -101,7 +105,7 @@ export const programRule: Deno.lint.Rule = {
       },
       CallExpression(node) {
         if (
-          file !== `${lintScope().kit}primitives/primitives.ts` &&
+          !PRIMITIVES.some((name) => file === lintScope().kit + name) &&
           makesElement(node)
         ) {
           record("element", node);

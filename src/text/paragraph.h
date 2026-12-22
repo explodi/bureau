@@ -19,7 +19,7 @@
 
 namespace bureau::text {
 
-/** Face files by their path under public/ (`/fonts/Civicus-Regular.ttf`),
+/** Face files by their path under public/ (`/fonts/Rathaus-Regular.ttf`),
  * each opened once per size. */
 class FontLibrary {
  public:

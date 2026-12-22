@@ -106,7 +106,7 @@ std::optional<LookState> optionalState(const Json& look, const char* key) {
 
 TypeStyle typeStyleOf(const Json& style, const Json* metrics) {
   TypeStyle parsed;
-  parsed.face = optionalText(style, "face").value_or("Civicus");
+  parsed.face = optionalText(style, "face").value_or("Rathaus");
   parsed.size = number(style, "size", 18);
   parsed.lineHeight = number(style, "lineHeight", parsed.size * 1.2f);
   parsed.letterSpacing = number(style, "letterSpacing", 0);

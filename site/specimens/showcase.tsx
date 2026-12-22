@@ -430,6 +430,66 @@ function HeroSpecimen() {
   );
 }
 
+/** The interface's smallest sizes, on a screen with one pixel to a point. */
+function RathausSmallSpecimen() {
+  const sizes = [9, 10, 11, 12, 13, 14, 15, 16, 18];
+  return (
+    <Plate gap={5} padding={10}>
+      {sizes.map((size) => (
+        <Row key={size} gap={8}>
+          <Box width={14}>
+            <Text typeStyle="ui-10-card">{String(size)}</Text>
+          </Box>
+          <Text typeStyle="ui-15-solid" scale={size / 15} nowrap>
+            Zimmer 12, 9:45 市役所 시청 Ратуша €860
+          </Text>
+        </Row>
+      ))}
+    </Plate>
+  );
+}
+
+const DEPARTURES = [
+  ["English", "Central Station", "06:15"],
+  ["Español", "Próxima salida, línea 5", "06:24"],
+  ["Deutsch", "Hauptbahnhof, Müllerstraße", "06:37"],
+  ["Türkçe", "Şehir merkezi, ulaşım", "06:42"],
+  ["Русский", "Центральная станция", "06:56"],
+  ["Українська", "Київ, приміські поїзди", "07:09"],
+  ["日本語", "中央駅、次の電車", "07:21"],
+  ["简体中文", "中央车站，下一班车", "07:35"],
+  ["繁體中文", "中央車站，下一班車", "07:46"],
+  ["한국어", "중앙역, 다음 열차", "08:00"],
+] as const;
+
+/** The font's own picture, for its folder's README. */
+function RathausBoardSpecimen() {
+  return (
+    <Box
+      direction="column"
+      width={780}
+      padding={[30, 36, 34, 36]}
+      gap={12}
+      fill="db32-yellow-bright"
+      ink="db32-black"
+    >
+      <Text typeStyle="ui-18-solid" scale={5.4}>Rathaus</Text>
+      <Box height={2} fill="db32-black" margin={[4, 0]} />
+      {DEPARTURES.map(([language, place, time]) => (
+        <Box key={language} align="center">
+          <Box width={184}>
+            <Text typeStyle="ui-18-solid">{language}</Text>
+          </Box>
+          <Box grow={1}>
+            <Text typeStyle="ui-22-compact">{place}</Text>
+          </Box>
+          <Text typeStyle="ui-22-compact">{time}</Text>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 const LANGUAGE_SPECIMENS: Specimen[] = [
   ["en", TreasuryEnglishSpecimen],
   ["pl", TreasuryPolishSpecimen],
@@ -465,10 +525,27 @@ export const SHOWCASE: SpecimenGroup = {
     },
     ...LANGUAGE_SPECIMENS,
     {
+      id: "rathaus-board",
+      title: "Rathaus",
+      about: "Ten languages on a departures board.",
+      source: "kit/tokens.ts",
+      names: ["TYPE_METRICS"],
+      render: RathausBoardSpecimen,
+    },
+    {
+      id: "rathaus-small",
+      title: "Rathaus at small sizes",
+      about: "9 to 18 pixels on an ordinary screen.",
+      source: "kit/tokens.ts",
+      names: ["TYPE_METRICS"],
+      render: RathausSmallSpecimen,
+      scale: 1,
+    },
+    {
       id: "type-styles",
       title: "Type styles",
       about:
-        "Each type style names its face role, its size and an explicit line height. The `ui-18-solid` style uses Civicus in every language.",
+        "Each type style names its face role, its size and an explicit line height. The `ui-18-solid` style uses Rathaus in every language.",
       source: "kit/tokens.ts",
       names: ["TYPE_METRICS"],
       render: TypeStylesSpecimen,

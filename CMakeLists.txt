@@ -33,6 +33,7 @@ add_library(bureau_core STATIC
   src/text/paragraph.cpp src/style/tokens.cpp src/labels/labels.cpp
   src/labels/streets.cpp
   src/view/atlas.cpp src/view/images.cpp src/view/plot.cpp src/view/vector.cpp
+  src/view/input_glyph.cpp
   src/view/anim.cpp
   src/view/format.cpp src/view/view.cpp src/view/view_layout.cpp
   src/view/view_paint.cpp src/view/view_input.cpp src/view/view_host.cpp
@@ -133,7 +134,7 @@ if(BUREAU_BUILD_TESTS)
     tests/tree_test.cpp tests/font_test.cpp tests/labels_test.cpp
     tests/streets_test.cpp tests/tokens_test.cpp tests/paragraph_test.cpp
     tests/view_test.cpp tests/atlas_test.cpp tests/plot_test.cpp
-    tests/vector_test.cpp tests/quads_test.cpp)
+    tests/vector_test.cpp tests/input_glyph_test.cpp tests/quads_test.cpp)
   target_include_directories(bureau_tests PRIVATE
     ${bureau_freetype_BINARY_DIR}/include
     ${bureau_freetype_SOURCE_DIR}/include

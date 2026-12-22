@@ -1,9 +1,11 @@
 /**
  * Builds the website into site/dist/ (`deno task site`): static pages that
- * need no JavaScript, but for the hero's slider.
+ * need no JavaScript, but for the hero's slider and the font's explorer.
  *
  * - index.html, the home page (pages/home.ts);
  * - library.html, every section of the kit with its pictures (pages/library.ts);
+ * - primitives.html, the elements the kit is made out of (pages/primitives.ts);
+ * - rathaus.html, the typeface, with its explorer (pages/rathaus.ts);
  * - foundations.html, the token table (pages/foundations.ts);
  * - docs/<name>.html for each Markdown file in docs/ (pages/docs.ts);
  * - 404.html, which GitHub Pages serves at any missing address.
@@ -21,10 +23,13 @@ import { join } from "@std/path";
 import { html } from "./html.ts";
 import { documentOf, href, type Page } from "./layout.ts";
 import { Pictures } from "./picture.ts";
-import { GROUPS, SHOWCASE } from "./specimens/groups.ts";
+import { GROUPS, PRIMITIVES, SHOWCASE } from "./specimens/groups.ts";
 import { homePage } from "./pages/home.ts";
 import { libraryPage } from "./pages/library.ts";
-import { foundationsPage, iconFiles } from "./pages/foundations.ts";
+import { foundationsPage } from "./pages/foundations.ts";
+import { primitivesPage } from "./pages/primitives.ts";
+import { rathausData, rathausPage } from "./pages/rathaus.ts";
+import { gzip, webFont } from "./fonts.ts";
 import { docPages } from "./pages/docs.ts";
 import { componentsOf } from "./components.ts";
 
@@ -58,8 +63,10 @@ function notFound(): Page {
 const components = await componentsOf(GROUPS);
 const pages: Page[] = [
   homePage(GROUPS, pictures, components),
+  primitivesPage(PRIMITIVES, pictures),
   libraryPage(GROUPS, pictures, components),
   foundationsPage(SHOWCASE, pictures),
+  rathausPage(pictures),
   ...docPages(),
   notFound(),
 ];
@@ -75,28 +82,18 @@ if (pictures.missing.length > 0) {
 await Deno.remove(OUT, { recursive: true }).catch(() => {});
 await Deno.mkdir(join(OUT, "pictures"), { recursive: true });
 await Deno.mkdir(join(OUT, "fonts"), { recursive: true });
-await Deno.mkdir(join(OUT, "icons"), { recursive: true });
 await Deno.mkdir(join(OUT, "docs"), { recursive: true });
 
-for (const page of pages) {
-  await Deno.writeTextFile(join(OUT, page.path), documentOf(page));
+const documents = pages.map((page) => [page.path, documentOf(page)] as const);
+for (const [path, text] of documents) {
+  await Deno.writeTextFile(join(OUT, path), text);
 }
 for (const file of pictures.used) {
   await Deno.copyFile(join(pictures.folder, file), join(OUT, "pictures", file));
 }
-for (const icon of iconFiles()) {
-  await Deno.copyFile(
-    join(ROOT, "assets/icons", icon),
-    join(OUT, "icons", icon),
-  );
-}
 const FONTS = [
-  "Civicus-Regular.ttf",
-  "Civicus-OFL.txt",
-  "BoldPixels.otf",
-  "IBMPlexSerif-Regular.ttf",
-  "IBMPlexSerif-SemiBold.ttf",
-  "IBMPlexSerif-Bold.ttf",
+  "Rathaus-Regular.ttf",
+  "Rathaus-OFL.txt",
   "diffusion-regular.ttf",
 ];
 for (const font of FONTS) {
@@ -105,7 +102,19 @@ for (const font of FONTS) {
     join(OUT, "fonts", font),
   );
 }
-for (const file of ["style.css", "xray.js", "favicon.svg"]) {
+const rathaus = await Deno.readFile(
+  join(ROOT, "assets/fonts/Rathaus-Regular.ttf"),
+);
+await Deno.writeFile(
+  join(OUT, "fonts/rathaus.woff2"),
+  await webFont(rathaus, documents.map(([, text]) => text)),
+);
+await Deno.writeFile(
+  join(OUT, "fonts/Rathaus-Regular.ttf.gz"),
+  await gzip(rathaus),
+);
+await Deno.writeTextFile(join(OUT, "rathaus.json"), rathausData());
+for (const file of ["style.css", "xray.js", "rathaus.js", "favicon.svg"]) {
   await Deno.copyFile(join(SITE, file), join(OUT, file));
 }
 

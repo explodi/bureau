@@ -267,6 +267,10 @@ class View {
   bool holdsBlocks(int text) const;
   text::ParagraphOptions paragraphOptions(int text) const;
 
+  /** An input glyph's controls in a row, in device pixels. */
+  struct GlyphRow;
+  GlyphRow glyphRow(const Node& glyph, float scale);
+
   // Paint (view_paint.cpp).
   void paint();
   void paintNode(int id, PaintState& state);
@@ -282,6 +286,7 @@ class View {
   void paintImage(int id, const UiRect& rect, PaintState& state);
   void paintField(int id, const UiRect& rect, PaintState& state);
   void paintPlot(int id, const UiRect& rect, PaintState& state);
+  void paintGlyph(int id, const UiRect& rect, PaintState& state);
   void paintScrollbars(int id, const UiRect& rect, PaintState& state);
   void paintFocusMark(int id, const UiRect& rect, PaintState& state);
 

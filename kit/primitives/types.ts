@@ -3,6 +3,7 @@ import type { HostNode } from "./host.ts";
 
 import type {
   Animation,
+  INPUT_GLYPH_METRICS,
   LAYERS,
   LookName,
   PaletteInk,
@@ -506,6 +507,110 @@ export interface PlotProps extends Access {
   commands: readonly PlotCommand[];
   /** Knocked back with the stipple a dead control's label takes. */
   stipple?: boolean;
+}
+/**
+ * What a control is shaped like on the thing in the player's hands. A key and
+ * a button are the same cap, so a prompt reads as one family:
+ *
+ * - `key`, `space`: a keyboard's key, and its long one;
+ * - `round`: a face button; `pill`: Menu, View and their like;
+ * - `bumper`, `trigger`, `paddle`: a shoulder's button, the fin under it and
+ *   a grip's, each cut for its `side`;
+ * - `stick`: an analog stick in its well; `dpad`: the cross;
+ * - `trackpad`, `dish`: a square trackpad and a round one; `touchpad`: the
+ *   wide one between a pad's halves; `mouse`: a mouse, `art` its button.
+ */
+export type ControlShape =
+  | "key"
+  | "space"
+  | "round"
+  | "pill"
+  | "bumper"
+  | "trigger"
+  | "paddle"
+  | "stick"
+  | "dpad"
+  | "trackpad"
+  | "dish"
+  | "touchpad"
+  | "mouse";
+/** The picture a cap carries in place of a label. */
+export type ControlArt =
+  | "up"
+  | "down"
+  | "left"
+  | "right"
+  | "middle"
+  | "cross"
+  | "circle"
+  | "square"
+  | "triangle"
+  | "plus"
+  | "minus"
+  | "menu"
+  | "view"
+  | "create"
+  | "dots";
+/** Which way a stick is pushed, or which arms of a D-pad are. */
+export type ControlDirection =
+  | "up"
+  | "down"
+  | "left"
+  | "right"
+  | "horizontal"
+  | "vertical";
+/** The caps' inks, for a game's own look or a pad's coloured buttons. */
+export interface InputGlyphInks {
+  edge?: Ink;
+  face?: Ink;
+  /** The side of the cap that shows under its face. */
+  lip?: Ink;
+  /** Its label's or its art's. */
+  ink?: Ink;
+}
+export interface InputControl {
+  kind: "control";
+  shape: ControlShape;
+  /** What is printed on it. A stick keeps its label short: L, R, LS. */
+  label?: string;
+  art?: ControlArt;
+  direction?: ControlDirection;
+  /** The hand it is under, which turns a bumper, a trigger and a paddle. */
+  side?: "left" | "right";
+  /** Pushed in: a stick's click, a trackpad's. */
+  pressed?: boolean;
+  /** This control's own colours, over the glyph's. */
+  inks?: InputGlyphInks;
+  /** Its name in words, for the node's label. */
+  name: string;
+}
+export type InputGlyphPart =
+  | InputControl
+  /** A key with its legend: the short way to write a `key` control. */
+  | { kind: "keycap"; label: string; name: string }
+  /** A picture the platform hands over, such as Steam Input's. */
+  | { kind: "image"; source: string; name: string };
+export type InputGlyphSize = keyof typeof INPUT_GLYPH_METRICS.sizes;
+export interface InputGlyphProps {
+  /** A control, or a chord of them joined by plus signs. */
+  glyph: InputGlyphPart | readonly InputGlyphPart[];
+  /** Left out inside a Text, it takes the size of the words around it. */
+  size?: InputGlyphSize;
+  /** Its face blinks while the game listens for the new key. */
+  waiting?: boolean;
+  /** No key at all: an empty slot. */
+  unbound?: boolean;
+  inks?: InputGlyphInks;
+}
+/** The host element behind InputGlyph. */
+export interface GlyphProps extends Access {
+  /** Its height in UI pixels; its width is its own. */
+  height: number;
+  controls: readonly Omit<InputControl, "kind">[];
+  waiting?: boolean;
+  unbound?: boolean;
+  inks?: InputGlyphInks;
+  inline?: { align: "middle" | "baseline" };
 }
 /** A screen anchor pins the layer's box at distances from the viewport's edges. */
 export type LayerAnchor =

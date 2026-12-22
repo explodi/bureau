@@ -35,7 +35,8 @@ std::string textOf(const Json& command, const char* key) {
  * scale. */
 template <typename InkAt>
 void fillWith(Bitmap& target, const std::vector<Path>& paths,
-              const InkAt& inkAt, float opacity, bool evenOdd, bool crisp) {
+              const InkAt& inkAt, float opacity, bool evenOdd, bool crisp,
+              int smoothSamples = kSamples) {
   if (target.width <= 0 || target.height <= 0) return;
   std::vector<float> coverage(static_cast<size_t>(target.width), 0);
   struct Crossing {
@@ -57,7 +58,7 @@ void fillWith(Bitmap& target, const std::vector<Path>& paths,
   for (int row = firstRow; row <= lastRow; ++row) {
     std::fill(coverage.begin(), coverage.end(), 0.0f);
     bool any = false;
-    const int samples = crisp ? 1 : kSamples;
+    const int samples = crisp ? 1 : smoothSamples;
     for (int sample = 0; sample < samples; ++sample) {
       const float y = row + (sample + 0.5f) / samples;
       crossings.clear();
@@ -102,7 +103,7 @@ void fillWith(Bitmap& target, const std::vector<Path>& paths,
           const float left = std::max(from, static_cast<float>(x));
           const float right = std::min(to, static_cast<float>(x + 1));
           if (right > left) {
-            coverage[x] += (right - left) / kSamples;
+            coverage[x] += (right - left) / static_cast<float>(samples);
             any = true;
           }
         }
@@ -296,6 +297,13 @@ std::vector<EngravedEdge> engravedEdges(const Path& path, float wall) {
 void fillPolygon(Bitmap& target, const std::vector<PlotPoint>& points,
                  style::Color color, bool crisp) {
   fill(target, {points}, color, 1, false, crisp);
+}
+
+void fillSmooth(Bitmap& target, const std::vector<Path>& paths, bool evenOdd,
+                style::Color color) {
+  constexpr int kFine = 16;
+  fillWith(target, paths, [color](int, int) { return color; }, 1, evenOdd,
+           false, kFine);
 }
 
 void fillCrisp(Bitmap& target,

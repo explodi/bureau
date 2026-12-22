@@ -251,6 +251,10 @@ void View::paintNode(int id, PaintState& parent) {
     paintPlot(id, rect, state);
     return;
   }
+  if (type == kGlyph) {
+    paintGlyph(id, rect, state);
+    return;
+  }
 
   // A Box, a Scroll or a Layer's root.
   const float glideMs = number(*found, "glideMs", 0);
@@ -1552,6 +1556,157 @@ void View::paintPlot(int id, const UiRect& rect, PaintState& state) {
           static_cast<float>(placed->y + placed->height) / atlas_.size(), shown.r,
           shown.g, shown.b, shown.a, QuadMode::Mask,
           static_cast<std::uint8_t>(placed->page), 0, false, state.clip});
+    }
+  }
+}
+
+void View::paintGlyph(int id, const UiRect& rect, PaintState& state) {
+  const Node& glyph = *node(id);
+  const float scale = state.scale;
+  const style::Chrome chrome = chromeOf(id);
+  const GlyphRow row = glyphRow(glyph, scale);
+  const bool unbound = flag(glyph, "unbound");
+
+  // Black and white on both chromes, so a prompt is the same thing wherever it
+  // stands, with the inks the glyph or one of its controls names over them.
+  const auto recolor = [&](GlyphInks& onto, const Json* named) {
+    if (named == nullptr || !named->is_object()) return;
+    const auto role = [&](const char* key, style::Color& color) {
+      const auto found = named->find(key);
+      if (found == named->end() || !found->is_string()) return;
+      color = tokens_.ink(found->get<std::string>(), chrome).value_or(color);
+    };
+    role("edge", onto.edge);
+    role("face", onto.face);
+    role("lip", onto.lip);
+    role("ink", onto.ink);
+  };
+  const auto palette = [&](const char* name) {
+    return tokens_.ink(name, chrome).value_or(style::Color{});
+  };
+  GlyphInks inks{palette("db32-black"), palette("db32-white"),
+                 palette("db32-gray-medium"), palette("db32-black")};
+  recolor(inks, prop(glyph, "inks"));
+  if (unbound) {
+    // An empty slot: the ground's own face inside a quiet edge.
+    const style::Color quiet = tokens_.ink("ink-disabled", chrome).value_or(inks.edge);
+    const style::Color ground = tokens_.ink("face", chrome).value_or(inks.face);
+    inks = {quiet, ground, ground, quiet};
+  }
+  if (flag(glyph, "waiting")) {
+    const std::string name = "bureau-keycap-blink";
+    Live& live = live_[id];
+    if (live.animation != name || live.animationStartMs < 0) {
+      live.animation = name;
+      live.animationStartMs = nowMs_;
+    }
+    const auto sample =
+        reducedMotion_ ? stillAnimation(tokens_, name)
+                       : sampleAnimation(tokens_, name, nowMs_ - live.animationStartMs,
+                                         std::nullopt, std::nullopt);
+    if (sample) {
+      repaintAtMs_ = std::min(repaintAtMs_, nowMs_ + sample->untilChangeMs);
+      // The blink's rest is the cap's own face.
+      if (sample->fill && *sample->fill != "paper") {
+        inks.face = tokens_.ink(*sample->fill, chrome).value_or(inks.face);
+      }
+    }
+  } else if (const auto live = live_.find(id); live != live_.end()) {
+    live->second.animation.clear();
+  }
+  // What stands between and beside the caps is set in the words' own ink.
+  const style::Color words =
+      state.ink.value_or(inkOf(id).value_or(style::Color{250, 250, 250, 255}));
+
+  const auto hex = [](style::Color color) {
+    return std::to_string(color.r << 16 | color.g << 8 | color.b);
+  };
+  const std::string sized = std::to_string(row.metrics.height) + "|" +
+                            std::to_string(row.metrics.capital);
+  const float x0 = static_cast<float>(snap(rect.x + state.dx, scale));
+  const float y0 = static_cast<float>(snap(rect.y + state.dy, scale));
+  const auto quad = [&](const AtlasEntry& entry, float x, float y,
+                        style::Color color, QuadMode mode) {
+    const style::Color shown = faded(color, state.opacity);
+    const float size = static_cast<float>(atlas_.size());
+    state.list->quads.push_back(Quad{
+        x, y, x + static_cast<float>(entry.width), y + static_cast<float>(entry.height),
+        static_cast<float>(entry.x) / size, static_cast<float>(entry.y) / size,
+        static_cast<float>(entry.x + entry.width) / size,
+        static_cast<float>(entry.y + entry.height) / size, shown.r, shown.g,
+        shown.b, shown.a, mode, static_cast<std::uint8_t>(entry.page), 0, false,
+        state.clip});
+  };
+  const auto baked = [&](const std::string& key,
+                         const auto& draw) -> std::optional<AtlasEntry> {
+    if (const AtlasEntry* known = atlas_.find(key)) return *known;
+    const Bitmap bitmap = draw();
+    return atlas_.add(key, bitmap.width, bitmap.height, premultiplied(bitmap));
+  };
+  const style::Color white{255, 255, 255, 255};
+
+  for (const int plus : row.plusses) {
+    const auto entry = baked("glyph+|" + sized + "|" + hex(words), [&] {
+      return drawGlyphPlus(row.metrics, words);
+    });
+    if (!entry) continue;
+    const float drop = static_cast<float>((row.metrics.height - entry->height) / 2);
+    quad(*entry, x0 + static_cast<float>(plus), y0 + drop, white, QuadMode::Picture);
+  }
+  for (const auto& item : row.items) {
+    const GlyphControl& control = item.control;
+    GlyphInks own = inks;
+    if (!unbound) recolor(own, item.inks);
+    const std::string cut = control.shape + "|" + control.art + "|" +
+                            control.direction + (control.right ? "|r" : "|l") +
+                            (control.pressed ? "p" : "") +
+                            (control.label.empty() ? "" : "t") + "|" + sized + "|" +
+                            std::to_string(item.width);
+    const std::string key = "glyph|" + cut + "|" + hex(own.edge) + "," +
+                            hex(own.face) + "," + hex(own.lip) + "," + hex(own.ink);
+    const GlyphDrawing drawing =
+        drawGlyph(control, row.metrics, item.width, own, false);
+    const auto entry = baked(key, [&] {
+      return drawGlyph(control, row.metrics, item.width, own).bitmap;
+    });
+    const float left = x0 + static_cast<float>(item.x);
+    if (entry) quad(*entry, left, y0, white, QuadMode::Picture);
+    if (control.shape == "stick" && !control.direction.empty()) {
+      const auto arrows = baked("glyph>|" + cut + "|" + hex(words), [&] {
+        return drawGlyphArrows(control, row.metrics, item.width, words);
+      });
+      if (arrows) quad(*arrows, left, y0, white, QuadMode::Picture);
+    }
+    if (item.label.lines.empty()) continue;
+    const text::Line& line = item.label.lines[0];
+    const float from = left + drawing.labelX - item.label.width * scale / 2;
+    for (const auto& letter : line.glyphs) {
+      Font* device = fonts_.scaled(letter.font, scale);
+      if (device == nullptr) continue;
+      const float penX = from + (line.x + letter.x) * scale;
+      float whole = std::floor(penX);
+      int quarter = static_cast<int>(std::lround((penX - whole) * 4));
+      if (quarter == 4 || monochromeText_) {
+        whole = std::round(penX);
+        quarter = 0;
+      }
+      const auto placed = [&]() -> std::optional<AtlasEntry> {
+        const std::string glyphId = glyphKey(fonts_.sourceOf(device), device->size(),
+                                             letter.glyph, quarter);
+        if (const AtlasEntry* known = atlas_.find(glyphId)) return *known;
+        const RasterGlyph raster = device->raster(
+            letter.glyph, static_cast<float>(quarter) / 4, monochromeText_);
+        std::vector<std::uint8_t> pixels(raster.coverage.size() * 4);
+        for (size_t index = 0; index < raster.coverage.size(); ++index) {
+          std::fill_n(&pixels[index * 4], 4, raster.coverage[index]);
+        }
+        return atlas_.add(glyphId, raster.width, raster.height, pixels,
+                          raster.left, raster.top);
+      }();
+      if (!placed || placed->width == 0) continue;
+      quad(*placed, whole + static_cast<float>(placed->left),
+           y0 + static_cast<float>(drawing.baseline - placed->top),
+           drawing.labelInk, QuadMode::Mask);
     }
   }
 }

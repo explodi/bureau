@@ -54,12 +54,18 @@ Deno.test("native-portable - a component made by call", () => {
 });
 
 Deno.test("native-portable - the primitives make the native elements", () => {
+  for (const file of ["primitives.ts", "input_glyph.ts"]) {
+    assertEquals(
+      portable(
+        'createElement("bureau-box", props);',
+        `kit/primitives/${file}`,
+      ),
+      [],
+    );
+  }
   assertEquals(
-    portable(
-      'createElement("bureau-box", props);',
-      "kit/primitives/primitives.ts",
-    ),
-    [],
+    portable('createElement("bureau-box", {});', "kit/primitives/other.ts"),
+    ["Bureau element: the client runs only in Hermes."],
   );
 });
 

@@ -1,4 +1,4 @@
-"""Civicus curves, located by the original Jersey stitches.
+"""Rathaus curves, located by the original Jersey stitches.
 
 A design is keyed by its source contour so the same shoulder or bowl reaches
 every accented form and every Cyrillic letter that shares the drawing.

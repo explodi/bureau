@@ -118,16 +118,16 @@ TEST_CASE("a look names what each state changes") {
 TEST_CASE("a type style resolves its face for the language") {
   const auto* english = tokens().type("text", "en");
   REQUIRE(english != nullptr);
-  CHECK(english->face == "Civicus");
+  CHECK(english->face == "Rathaus");
   CHECK(tokens().type("text", "ru")->face == english->face);
   CHECK(tokens().type("text-field", "uk")->face == english->face);
   CHECK(english->size == 18);
   CHECK(english->lineHeight == doctest::Approx(21.6));
   CHECK(tokens().type("text", "ja")->face == english->face);
-  const auto* civicus = tokens().face("Civicus", 400);
-  REQUIRE(civicus != nullptr);
-  CHECK(civicus->source == "/fonts/Civicus-Regular.ttf");
-  CHECK(civicus->sizeAdjust == 1);
+  const auto* rathaus = tokens().face("Rathaus", 400);
+  REQUIRE(rathaus != nullptr);
+  CHECK(rathaus->source == "/fonts/Rathaus-Regular.ttf");
+  CHECK(rathaus->sizeAdjust == 1);
   const auto* serif = tokens().face("IBM Plex Serif", 700);
   REQUIRE(serif != nullptr);
   CHECK(serif->source == "/fonts/IBMPlexSerif-Bold.ttf");

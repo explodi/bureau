@@ -1,26 +1,31 @@
-# Civicus
+# Rathaus
 
-[Civicus Regular](../../assets/fonts/Civicus-Regular.ttf) is Bureau’s default
+[Rathaus Regular](../../assets/fonts/Rathaus-Regular.ttf) is Bureau’s default
 UI face. Its vector shapes retain the proportions of Sarah Cadigan-Fried’s
 Jersey 25. The font combines Latin and Cyrillic with the characters requested
 by the Japanese, Korean, Simplified Chinese and Traditional Chinese inventories.
-Include [the notices and SIL Open Font License](../../assets/fonts/Civicus-OFL.txt)
+Include [the notices and SIL Open Font License](../../assets/fonts/Rathaus-OFL.txt)
 when distributing the font.
 
-The `ui` and `primary` roles use Civicus in every language. For characters
+The `ui` and `primary` roles use Rathaus in every language. For characters
 outside the font, such as a name typed by a player, the typesetter can still
 fall back per glyph. Headings, small prose, serif text, terminal text, badges
 and symbols retain their own roles.
 
-![Civicus Regular in ten languages, rendered by Bureau](specimen.png)
+![Rathaus Regular in ten languages, rendered by Bureau](specimen.png)
+
+The picture is the website's `rathaus-board` specimen
+(`deno task site:pictures rathaus-board`), copied here. The website's
+[Rathaus page](https://bureau.tubatuba.net/rathaus.html) sets the font at every
+size, with a poem in each language and every character's outline.
 
 ## Build
 
 From the Bureau root, run the following commands with [uv](https://docs.astral.sh/uv/).
 
 ```sh
-uv run tools/civicus/build.py
-uv run tools/civicus/build.py --check
+uv run tools/rathaus/build.py
+uv run tools/rathaus/build.py --check
 ```
 
 The builder reads [Jersey 25](Jersey25-Regular.ttf) as a design input and

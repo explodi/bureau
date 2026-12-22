@@ -1,14 +1,9 @@
 /** Prompts, glyphs, the controller's keyboard and the floating hint. */
 import { useMemo, useState } from "react";
-import { Box, Text } from "bureau/primitives";
+import { Box, InputGlyph, Text } from "bureau/primitives";
 import { host } from "bureau/host";
 import type { PadAction } from "bureau/pad_actions";
 import { Button } from "bureau/kit/Bureau.tsx";
-import {
-  InputGlyph,
-  type InputGlyphPart,
-  type InputGlyphSize,
-} from "bureau/kit/InputGlyph.tsx";
 import { InputPrompt } from "bureau/kit/InputPrompt.tsx";
 import { Keycap } from "bureau/kit/Keycap.tsx";
 import { glyphFor, glyphsForAction } from "bureau/kit/input/pad_glyphs.ts";
@@ -118,43 +113,6 @@ function PromptInTextSpecimen() {
         <InputPrompt action="menu_scroll" device="gamepad" />, and press{" "}
         <InputPrompt action="menu_start" device="gamepad" /> to pause.
       </Text>
-    </Plate>
-  );
-}
-
-function InputGlyphSpecimen() {
-  const sizes: InputGlyphSize[] = [
-    "small",
-    "legend",
-    "hint",
-    "text",
-    "toolbar",
-    "large",
-  ];
-  const confirm = glyphFor("A");
-  const chord = [glyphFor("LB"), glyphFor("A")];
-  const space: InputGlyphPart = {
-    kind: "keycap",
-    label: "Space",
-    name: "Space",
-  };
-  const save: InputGlyphPart[] = [
-    { kind: "keycap", label: "Ctrl", name: "Control" },
-    { kind: "keycap", label: "S", name: "S" },
-  ];
-  return (
-    <Plate gap={8}>
-      {sizes.map((size) => (
-        <Row key={size} gap={14}>
-          <Box width={64}>
-            <Text typeStyle="ui-12-solid" ink="ink-neutral">{size}</Text>
-          </Box>
-          <InputGlyph glyph={confirm} size={size} />
-          <InputGlyph glyph={chord} size={size} />
-          <InputGlyph glyph={space} size={size} />
-          <InputGlyph glyph={save} size={size} />
-        </Row>
-      ))}
     </Plate>
   );
 }
@@ -365,15 +323,6 @@ export const INPUT: SpecimenGroup = {
       source: "kit/InputPrompt.tsx",
       names: ["InputPrompt"],
       render: PromptInTextSpecimen,
-    },
-    {
-      id: "input-glyph",
-      title: "InputGlyph",
-      about:
-        "Draws a button's picture, a key's cap, or a chord of them joined by plus signs. Its six sizes run from a legend's `small` to a rebinding row's `large`, and pictures and caps of one size share a height, so a key and a button line up in a sentence.",
-      source: "kit/InputGlyph.tsx",
-      names: ["InputGlyph"],
-      render: InputGlyphSpecimen,
     },
     {
       id: "key-bindings",

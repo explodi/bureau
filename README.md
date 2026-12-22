@@ -45,7 +45,7 @@ Polish.
 **Bureau is a component kit.** Windows, dialogs, buttons, fields, selects, tabs,
 lists, sheets, charts and meters, all driven by keyboard, mouse, touch and
 controller, with on-screen glyphs that follow the pad in the player's hands.
-They share a bevelled look and [Civicus](tools/civicus/), Bureau’s default UI
+They share a bevelled look and [Rathaus](tools/rathaus/), Bureau’s default UI
 font. A single face covers the kit’s Latin, Cyrillic and East Asian text.
 You can change the look and fonts in the kit’s tokens.
 

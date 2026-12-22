@@ -1,4 +1,4 @@
-import { InputGlyph, type InputGlyphSize } from "./InputGlyph.tsx";
+import { InputGlyph, type InputGlyphSize } from "bureau/primitives";
 
 /** Keyboard keys share the same dimensions and chrome as controller labels. */
 export function Keycap({

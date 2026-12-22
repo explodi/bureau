@@ -73,8 +73,8 @@ Deno.test("replacing a small destructive mark with a pad glyph keeps its square"
           width: button?.props.width,
           height: button?.props.height,
           look: button?.props.look,
-          glyph: nodes.find((node) => node.type === "bureau-image")?.props
-            .source,
+          glyph: nodes.find((node) => node.type === "bureau-glyph")?.props
+            .controls,
         };
       },
     ),
@@ -82,7 +82,7 @@ Deno.test("replacing a small destructive mark with a pad glyph keeps its square"
       width: 33,
       height: 33,
       look: "key-danger",
-      glyph: "/icons/controller-xbox-x.png",
+      glyph: [{ shape: "round", label: "X", name: "X" }],
     },
   );
 });

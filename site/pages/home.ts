@@ -6,6 +6,7 @@ import { type Html, html } from "../html.ts";
 import { highlight } from "../highlight.ts";
 import { href, type Page, REPOSITORY } from "../layout.ts";
 import type { Pictures } from "../picture.ts";
+import { PRIMITIVES } from "../specimens/groups.ts";
 import type { SpecimenGroup } from "../specimens/specimen.ts";
 
 const TSX = `import { useState } from "react";
@@ -85,7 +86,7 @@ const IS: [string, string][] = [
   ],
   [
     "Bureau is a component kit.",
-    "Windows, dialogs, buttons, fields, selects, tabs, lists, sheets, charts and meters, all driven by keyboard, mouse, touch and controller, with on-screen glyphs that follow the pad in the player's hands. They share a distinctive bevelled, pixel-font look, defined as data you can change.",
+    "Windows, dialogs, buttons, fields, selects, tabs, lists, sheets, charts and meters, all driven by keyboard, mouse, touch and controller, with on-screen glyphs that follow the pad in the player's hands. They share a distinctive bevelled look, defined as data you can change.",
   ],
   [
     "Bureau is a small seam in your code.",
@@ -152,15 +153,15 @@ function hero(path: string, pictures: Pictures): Html {
     : "textured quads, in order, each with its clip";
   return html`
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <h1 id="hero-title">Write your C++ game's UI in React</h1>
-        <div class="hero-side">
-          <p class="lead">
-            Bureau draws it in your own render pass, on Metal, Vulkan, Direct3D or
-            OpenGL, with no browser in the way.
-          </p>
+      <h1 id="hero-title">Write your C++ game's UI in React</h1>
+      <div class="hero-foot">
+        <p class="lead">
+          Bureau draws it in your own render pass, on Metal, Vulkan, Direct3D or
+          OpenGL, with no browser in the way.
+        </p>
+        <div>
           <p class="keys">
-            <a class="key key-default" href="${href(
+            <a class="key" href="${href(
               path,
               "docs/integrating.html",
             )}">Read the guide</a>
@@ -218,6 +219,9 @@ export function homePage(
   components: Set<string>,
 ): Page {
   const path = "index.html";
+  const primitives = PRIMITIVES.specimens.filter((each) =>
+    each.names[0] === each.title
+  );
   const specimens = groups.flatMap((group) => group.specimens);
   const titled = new Map(specimens.map((each) => [each.id, each]));
   const mosaic = MOSAIC.filter((id) => titled.has(id) && pictures.has(id));
@@ -351,13 +355,38 @@ export function homePage(
         </div>
       </section>
 
+      <section class="band band-primitives" aria-labelledby="primitives-title">
+        <div class="band-row">
+          <div class="prose">
+            <h2 id="primitives-title">Eight primitives, and everything else</h2>
+            <p>
+              A primitive is one element the native view lays out, draws and hears
+              itself. Every component in the kit is made out of these eight, and so
+              is anything you make.
+            </p>
+          </div>
+          <ul class="primitive-names">
+            ${primitives.map(({ id, title }) =>
+              html`<li><a href="${
+                href(path, `primitives.html#${id}`)
+              }">${title}</a></li>`
+            )}
+          </ul>
+          <div class="stage">${pictures.tag(
+            path,
+            "primitive-inputglyph-shapes",
+            "Keys, buttons, bumpers, triggers, a D-pad, trackpads and a mouse, drawn as one family",
+          )}</div>
+        </div>
+      </section>
+
       <section class="band band-kit" aria-labelledby="kit-title">
         <div class="band-row">
           <div class="prose">
             <h2 id="kit-title">A kit with a look of its own</h2>
             <p>
               ${components
-                .size} components share a bevelled, pixel-font look, and
+                .size} components share a bevelled look, and
               the look is data: inks, bevel recipes, type styles and animations in
               one token table you can change. Two chromes come with it, light for the
               windows a player opens and dark for the instruments kept over the game.
@@ -379,6 +408,27 @@ export function homePage(
               }<span>${titled.get(id)!.title}</span></a></li>`
             )}
           </ul>
+        </div>
+      </section>
+
+      <section class="band band-rathaus" aria-labelledby="rathaus-title">
+        <div class="band-row">
+          <p class="rathaus-words" aria-hidden="true">
+            <span lang="de">Rathaus</span> <span lang="ru">Ратуша</span>
+            <span lang="ja">市役所</span> <span lang="ko">시청</span>
+            <span lang="zh">市政厅</span> <span lang="pl">Urząd</span>
+          </p>
+          <div class="prose">
+            <h2 id="rathaus-title">A typeface of its own</h2>
+            <p>
+              Rathaus sets the kit in all sixteen languages with one file of 12,457
+              characters, drawn to stay clear at 10 pixels.
+            </p>
+            <p class="keys"><a class="key" href="${href(
+              path,
+              "rathaus.html",
+            )}">Look at Rathaus</a></p>
+          </div>
         </div>
       </section>
 
@@ -473,7 +523,7 @@ export function homePage(
             </li>
           </ol>
           <p class="keys">
-            <a class="key key-default" href="${href(
+            <a class="key" href="${href(
               path,
               "docs/integrating.html",
             )}">Read the guide</a>
