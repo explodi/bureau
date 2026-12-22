@@ -150,7 +150,8 @@ std::vector<ShapedGlyph> Font::shape(const std::string& text) const {
 }
 
 std::vector<ShapedGlyph> Font::shape(const std::string& text, size_t start,
-                                     size_t length, hb_language_t language) const {
+                                     size_t length, hb_language_t language,
+                                     bool tabularFigures) const {
   if (!valid()) return {};
   hb_buffer_t* buffer = hb_buffer_create();
   hb_buffer_add_utf8(buffer, text.c_str(), static_cast<int>(text.size()),
@@ -158,7 +159,9 @@ std::vector<ShapedGlyph> Font::shape(const std::string& text, size_t start,
                      static_cast<int>(length));
   hb_buffer_set_language(buffer, language);
   hb_buffer_guess_segment_properties(buffer);
-  hb_shape(hbFont_, buffer, nullptr, 0);
+  const hb_feature_t tabular{HB_TAG('t', 'n', 'u', 'm'), 1,
+                             HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END};
+  hb_shape(hbFont_, buffer, &tabular, tabularFigures ? 1 : 0);
   unsigned int count = 0;
   const hb_glyph_info_t* infos = hb_buffer_get_glyph_infos(buffer, &count);
   const hb_glyph_position_t* positions =

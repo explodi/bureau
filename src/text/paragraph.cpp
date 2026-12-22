@@ -418,7 +418,8 @@ Paragraph Typesetter::set(const std::vector<Span>& spans,
         if (nextScript != HB_SCRIPT_COMMON && nextScript != script) break;
         segmentEnd += next;
       }
-      const auto glyphs = font->shape(all, at, segmentEnd - at, language);
+      const auto glyphs = font->shape(all, at, segmentEnd - at, language,
+                                      span.type->tabularFigures);
       const size_t firstNew = clusters.size();
       for (const ShapedGlyph& shaped : glyphs) {
         const bool fresh = clusters.size() == firstNew ||

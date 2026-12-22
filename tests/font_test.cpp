@@ -53,6 +53,35 @@ TEST_CASE("Cyrillic stress stays on its vowel with no extra advance") {
   CHECK(stressed[1].xOffset == doctest::Approx(-stressed[0].xAdvance / 2));
 }
 
+TEST_CASE("Rathaus sets digits of one width when asked") {
+  bureau::Font font(
+      std::string(BUREAU_FONT_DIR) + "/Rathaus-Regular.ttf", 16);
+  REQUIRE(font.valid());
+  const auto width = [&](const std::string& text, bool tabular) {
+    double total = 0;
+    for (const auto& glyph : font.shape(text, 0, text.size(),
+                                        HB_LANGUAGE_INVALID, tabular)) {
+      total += glyph.xAdvance;
+    }
+    return total;
+  };
+  CHECK(width("$1,111,911", false) < width("$9,605,597", false) - 10);
+  // No pair of digits, nor one beside a separator, is kerned out of its column.
+  const double pair = width("00", true);
+  for (char first = '0'; first <= '9'; ++first) {
+    for (char second = '0'; second <= '9'; ++second) {
+      const std::string text{first, second};
+      INFO(text);
+      CHECK(width(text, true) == doctest::Approx(pair));
+    }
+    for (const std::string mark : {",", ".", " ", ":", "%", "$", "-", "+", "/", "€", "¥"}) {
+      INFO(first, " beside ", mark);
+      CHECK(width(first + mark, true) == doctest::Approx(width("0" + mark, true)));
+      CHECK(width(mark + first, true) == doctest::Approx(width(mark + "0", true)));
+    }
+  }
+}
+
 TEST_CASE("a monochrome raster is all or nothing") {
   bureau::Font font(
       std::string(BUREAU_FONT_DIR) + "/Rathaus-Regular.ttf", 18);

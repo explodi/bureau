@@ -499,6 +499,20 @@ TEST_CASE("intrinsic widths and alignment round the complete shaped line" *
   });
 }
 
+TEST_CASE("a style's tabular figures keep a counting number still") {
+  Setting setting;
+  for (const char* style : {"ui-14-figures-solid", "ui-11-caps-figures-solid",
+                            "ui-26-figures-tight", "mono-14-figures-solid"}) {
+    INFO(style);
+    REQUIRE(setting.tokens.type(style, "en")->tabularFigures);
+    CHECK(setting.set("1,111", {}, style).width ==
+          setting.set("9,605", {}, style).width);
+  }
+  // Text's own figures keep the widths they are drawn with.
+  CHECK(setting.set("1,111", {}, "ui-14-solid").width <
+        setting.set("9,605", {}, "ui-14-solid").width);
+}
+
 TEST_CASE("a middle-aligned image follows the parent font's x-height") {
   Setting setting;
   const auto* type = setting.tokens.type("ui-14-solid", "en");
