@@ -5,6 +5,8 @@
  * frames, `performance.now` and `queueMicrotask`; these are the rest, over
  * `__native` where they reach the machine (the log, random bytes).
  */
+import type {} from "./refresh/runtime.ts";
+
 declare const __DEVELOPER_BUILD__: boolean | undefined;
 const DEVELOPER_BUILD = typeof __DEVELOPER_BUILD__ === "boolean" &&
   __DEVELOPER_BUILD__;
@@ -14,6 +16,14 @@ export interface NativeBridge {
   log(level: string, text: string): void;
   randomBytes(count: number): number[];
 }
+
+/** Hermes's own, which another engine lacks. */
+declare const HermesInternal: {
+  enablePromiseRejectionTracker(options: {
+    allRejections: boolean;
+    onUnhandled(id: number, reason: unknown): void;
+  }): void;
+} | undefined;
 
 declare global {
   var __native: NativeBridge & Record<string, unknown>;
@@ -299,3 +309,15 @@ define("crypto", {
     }-${text.slice(20)}`;
   },
 });
+
+// A rejection nothing has caught within two seconds, a tenth of one for a
+// TypeError and its like, is thrown from a timer, so the host reports it as it
+// does any exception. A game that enables a tracker of its own replaces this one.
+if (typeof HermesInternal === "object") {
+  HermesInternal.enablePromiseRejectionTracker({
+    allRejections: true,
+    onUnhandled(_id, reason) {
+      throw globalThis.__refresh?.readError(reason) ?? reason;
+    },
+  });
+}

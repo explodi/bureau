@@ -72,7 +72,7 @@ export function libraryPage(
   const count = groups.reduce((sum, group) => sum + group.specimens.length, 0);
   return {
     path,
-    title: "The kit: Bureau's components",
+    title: "Library: the components of Bureau's kit",
     description:
       `Windows, dialogs, keys, fields, sheets, meters, charts and controller prompts: ${components.size} components of Bureau's kit, each drawn by Bureau.`,
     section: "library",

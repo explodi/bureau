@@ -594,7 +594,8 @@ TEST_CASE("Linux draws the system styles' tick, ™ and Latin from bundled faces
     const auto paragraph = setting.set("✓ Bureau™", {}, style);
     REQUIRE(paragraph.lines.size() == 1);
     const auto& glyphs = paragraph.lines[0].glyphs;
-    CHECK(glyphs.size() == 14);
+    // One each: the tick, the space, six letters and the ™.
+    CHECK(glyphs.size() == 9);
     for (const auto& glyph : glyphs) {
       CHECK_MESSAGE(glyph.glyph != 0, style);
       CHECK(setting.fonts.sourceOf(glyph.font).starts_with("/fonts/"));

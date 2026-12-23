@@ -223,6 +223,12 @@ struct Ui::Impl {
     return true;
   }
 
+  /** As the host reports what its own tasks throw (Host::Impl::report). */
+  void reportHandler(const std::string& message) const {
+    std::fprintf(stderr, "[js] %s\n", message.c_str());
+    if (options.onError) options.onError(message);
+  }
+
   void installNative(jsi::Runtime& js) {
     // A reload starts the tree again.
     view->clear();
@@ -230,9 +236,18 @@ struct Ui::Impl {
     installViewBridge(js, native, *view);
     view->setDispatch([this, call = view->dispatch()](
                           int node, std::string_view handler,
-                          const nlohmann::json& args) {
+                          const nlohmann::json& args) -> nlohmann::json {
       const Doing calling(this, callName(*view, node, handler, args));
-      return call(node, handler, args);
+      // The view is built without exceptions, so one that a handler throws
+      // stops here: it is reported, and the view goes on as if unanswered.
+      try {
+        return call(node, handler, args);
+      } catch (const jsi::JSError& caught) {
+        reportHandler(caught.getMessage() + "\n" + caught.getStack());
+      } catch (const std::exception& caught) {
+        reportHandler(caught.what());
+      }
+      return nullptr;
     });
     installServices(js, native);
     if (options.install) options.install(js, native);
@@ -568,6 +583,8 @@ void Ui::setClock(std::optional<double> ms, double nowMs) {
 
 void Ui::reload(std::vector<std::uint8_t> bytecode, std::string tokens) {
   Impl* impl = impl_.get();
+  std::lock_guard lock(impl->mutex);
+  if (impl->stopped || !impl->host) return;
   if (!tokens.empty()) {
     impl->host->post([impl, tokens = std::move(tokens)](jsi::Runtime&) {
       impl->view->loadTokens(tokens);

@@ -14,6 +14,7 @@
 #include <set>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "bureau/bridge.h"
 #include "bureau/ui.h"
@@ -44,6 +45,10 @@ const std::string kPicture = "/icons/controller-xbox-a.png";
 /** A little game: the hello bundle, with its one function of its own. */
 struct Game {
   std::atomic<int> pressed{0};
+  /** Set, `pressed` throws into the press's handler instead of counting. */
+  std::atomic<bool> pressThrows{false};
+  std::mutex errorsMutex;
+  std::vector<std::string> errors;
   /** What the UI's thread said it was doing inside the press's handler, and
    * inside the read of each path. */
   std::string doingInPress;
@@ -85,15 +90,25 @@ struct Game {
     options.install = [this](jsi::Runtime& js, jsi::Object& native) {
       bureau::bridge::define(
           js, native, "pressed",
-          [this](jsi::Runtime&, const jsi::Value&, const jsi::Value* args,
-                 size_t count) {
+          [this](jsi::Runtime& runtime, const jsi::Value&,
+                 const jsi::Value* args, size_t count) {
             doingInPress = ui->doing();
+            if (pressThrows) throw jsi::JSError(runtime, "the till is shut");
             pressed = static_cast<int>(bureau::bridge::numberArg(args, count, 0));
             return jsi::Value::undefined();
           });
     };
+    options.onError = [this](const std::string& message) {
+      std::lock_guard lock(errorsMutex);
+      errors.push_back(message);
+    };
     ui = std::make_unique<bureau::Ui>(std::move(options));
     ui->start();
+  }
+
+  std::vector<std::string> errorsSoFar() {
+    std::lock_guard lock(errorsMutex);
+    return errors;
   }
 
   /** Runs the game's frames until `done`, or fails after a while. */
@@ -174,6 +189,37 @@ TEST_CASE("a handler at work is named with the node it is on") {
   game.click(game.rectOf("press"));
   game.until([&] { return game.pressed.load() == 1; });
   CHECK(game.doingInPress == "onPress #press");
+  game.ui->stop();
+}
+
+TEST_CASE("a handler that throws is reported, and the next press is heard") {
+  Game game;
+  game.until([&] { return game.drew(); });
+  game.pressThrows = true;
+  game.click(game.rectOf("press"));
+  game.until([&] { return !game.errorsSoFar().empty(); });
+  const auto errors = game.errorsSoFar();
+  CHECK(errors.size() == 1);
+  CHECK(errors[0].find("the till is shut") != std::string::npos);
+  std::string doing = "unread";
+  game.ui->invoke([&](jsi::Runtime&) { doing = game.ui->doing(); });
+  CHECK(doing == "");
+
+  game.pressThrows = false;
+  game.click(game.rectOf("press"));
+  game.until([&] { return game.pressed.load() == 1; });
+  CHECK(game.errorsSoFar().size() == 1);
+  game.ui->stop();
+}
+
+TEST_CASE("an async handler that fails is reported once nothing has caught it") {
+  Game game;
+  game.until([&] { return game.drew(); });
+  game.click(game.rectOf("save"));
+  game.until([&] { return !game.errorsSoFar().empty(); });
+  const auto errors = game.errorsSoFar();
+  CHECK(errors.size() == 1);
+  CHECK(errors[0].find("the disk is full") != std::string::npos);
   game.ui->stop();
 }
 
@@ -270,6 +316,14 @@ TEST_CASE("the UI's thread between handlers is doing nothing") {
   game.ui->invoke([&](jsi::Runtime&) { doing = game.ui->doing(); });
   CHECK(doing == "");
   game.ui->stop();
+}
+
+TEST_CASE("a reload asked of a UI that has stopped does nothing") {
+  Game game;
+  game.until([&] { return game.drew(); });
+  game.ui->stop();
+  game.ui->reload({}, "{}");
+  CHECK(game.ui->host() == nullptr);
 }
 
 TEST_CASE("a resize draws the next list at the new size") {

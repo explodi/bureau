@@ -8,6 +8,7 @@
 #include "../src/tree/tree.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
@@ -94,6 +95,25 @@ TEST_CASE("reload runs the same bytecode on a fresh runtime") {
   host.advance(0);
   CHECK(host.take_commits() == first);
   CHECK(host.take_error().empty());
+}
+
+TEST_CASE("a host let go while a reload and a frame wait runs them first") {
+  std::atomic<int> starts{0};
+  {
+    auto options = literal_options();
+    options.install = [&starts, install = options.install](
+                          facebook::jsi::Runtime& runtime) {
+      install(runtime);
+      ++starts;
+    };
+    bureau::js::Host host(read_bytes(BUREAU_LITERAL_BUNDLE), options);
+    host.post([](facebook::jsi::Runtime&) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    });
+    host.reloadBundle(read_bytes(BUREAU_LITERAL_BUNDLE));
+    host.frame(0);
+  }
+  CHECK(starts == 2);
 }
 
 TEST_CASE("a bytecode version mismatch names both versions") {

@@ -1,13 +1,16 @@
 /**
  * The frame around every page of the website: the document, the menu bar
  * along its top and the footer. Links are relative, so the site works at any
- * address; only 404.html, served at any address, carries a `<base>`.
+ * address; only 404.html, served at any address, carries a `<base>`. What a
+ * page tells other sites about itself is absolute, from SITE_URL.
  */
 import * as posix from "@std/path/posix";
 import { type Html, html, type Part } from "./html.ts";
 
 export const REPOSITORY = Deno.env.get("SITE_REPOSITORY_URL") ??
   "https://github.com/explodi/bureau";
+const SITE = (Deno.env.get("SITE_URL") ?? "https://bureau.tubatuba.net")
+  .replace(/\/$/, "");
 
 export type Section =
   | "home"
@@ -92,7 +95,10 @@ function footer(page: Page): Html {
     </p>
     <p>
       Every picture of the kit on this site was drawn by Bureau through its
-      Metal backend, from the TSX shown beside it.
+      Metal backend. The <a href="${
+    href(page.path, "library.html")
+  }">library</a> shows
+      the TSX behind each of its own.
       The site is set in <a href="${
     href(page.path, "rathaus.html")
   }">Rathaus</a>
@@ -117,6 +123,7 @@ function footer(page: Page): Html {
 }
 
 export function documentOf(page: Page): string {
+  const address = `${SITE}/${page.path === "index.html" ? "" : page.path}`;
   const scripts: Part = (page.scripts ?? []).map((script) =>
     html`<script src="${href(page.path, script)}" defer></script>`
   );
@@ -130,6 +137,15 @@ export function documentOf(page: Page): string {
     <meta name="description" content="${page.description}">
     <meta property="og:title" content="${page.title}">
     <meta property="og:description" content="${page.description}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Bureau">
+    <meta property="og:image" content="${SITE}/pictures/hero.png">
+    <meta property="og:image:alt" content="A game's screen drawn by Bureau: a budget window, a district instrument and controller prompts over a city map.">
+    <meta name="twitter:card" content="summary_large_image">
+    ${page.base ? "" : html`
+      <meta property="og:url" content="${address}">
+      <link rel="canonical" href="${address}">
+    `}
     <link rel="icon" type="image/svg+xml" href="${href(
       page.path,
       "favicon.svg",
@@ -142,7 +158,8 @@ export function documentOf(page: Page): string {
     ${scripts}
       </head>
       <body class="page-${page.section}">
-    <a class="skip" href="#main">Skip to the content</a>
+    ${// A `<base>` would send the fragment to another page.
+    page.base ? "" : html`<a class="skip" href="#main">Skip to the content</a>`}
     ${menuBar(page)}
     <main id="main">
     ${page.body}

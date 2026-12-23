@@ -317,7 +317,7 @@ export function rathausPage(pictures: Pictures): Page {
             </div>
           </div>
           <div>
-            <h3>One character, four regions</h3>
+            <h3>Five characters, four regions</h3>
             <table class="regional">
               ${REGIONS.map(({ language, name }) =>
                 html`
@@ -336,8 +336,8 @@ export function rathausPage(pictures: Pictures): Page {
         <div class="band-head">
           <h2 id="sizes-title">From a poster down to a footnote</h2>
           <p>
-            The kit's smallest label is 10 pixels and its body text 15 or 18. Your
-            browser draws this list; Bureau draws the one after it.
+            The kit sets a badge's count at 10 pixels and its body text at 15 or 18.
+            Your browser draws this list; Bureau draws the one after it.
           </p>
         </div>
         <ol class="waterfall">

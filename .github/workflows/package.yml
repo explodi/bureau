@@ -91,6 +91,76 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: ctest --test-dir build --verbose --no-tests=error -R "^bureau_opengl_tests$"
 
+      # A build of its own: a developer's links the Hermes that has a debugger.
+      - name: Live reload
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          cmake -S . -B build/live -G Ninja -DBUREAU_INSPECTOR=ON -DBUREAU_BACKENDS=OFF
+          cmake --build build/live --target bureau_live_game
+          ctest --test-dir build/live --output-on-failure --no-tests=error -R "^bureau_live_tests$"
+
+  # Apart from Direct3D, whose tests need no Hermes: a run that finds none kept
+  # compiles it, and its ICU, from source.
+  windows:
+    name: Live reload on Windows
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.6
+
+      - name: Dependencies
+        run: deno install --frozen
+
+      # They need no game, so a path that Windows writes its own way shows here
+      # before Hermes is built.
+      - name: Test what replaces the modules
+        run: deno test --allow-all --no-check tools/refresh_bundle.test.ts tools/refresh_program.test.ts
+
+      - name: MSYS2 for the pinned static ICU
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MSYS
+          install: make
+
+      # Kept as soon as it is built, so that a test that fails after it costs the
+      # next run only the test.
+      - name: Take the pinned Hermes of an earlier run
+        id: hermes
+        uses: actions/cache/restore@v4
+        with:
+          path: third_party/hermes
+          key: hermes-${{ runner.os }}-${{ hashFiles('third_party/hermes.pin.json', 'tools/fetch_hermes.ts', 'tools/build_hermes.ts', 'tools/build_icu.ts', 'tools/windows_icu.ts', 'tools/msvc.ts') }}
+
+      - name: Hermes
+        env:
+          MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+        run: deno task hermes
+
+      - name: Keep the pinned Hermes
+        if: steps.hermes.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: third_party/hermes
+          key: ${{ steps.hermes.outputs.cache-primary-key }}
+
+      - name: Build
+        env:
+          CL: /MP
+        run: |
+          cmake -S . -B build/live -DBUREAU_INSPECTOR=ON -DBUREAU_BACKENDS=OFF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build/live --config Release --parallel --target bureau_live_game
+
+      - name: Live reload
+        run: ctest --test-dir build/live -C Release --output-on-failure --no-tests=error -R "^bureau_live_tests$"
+
   direct3d:
     name: Direct3D 11 and 12 on WARP
     runs-on: windows-2025

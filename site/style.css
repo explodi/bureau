@@ -700,7 +700,70 @@ fieldset.play-control .choices {
   margin-top: 32px;
 }
 
+/* A component edited as its game runs. Every save's picture and code stand in
+ * one place, so the band keeps its height, and the chosen one shows. */
+.band-live {
+  background: var(--ice);
+}
+.live {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin-top: 48px;
+}
+.live-saves {
+  grid-column: 1 / -1;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.live-saves legend {
+  float: left;
+  margin-right: 8px;
+  padding: 0;
+}
+.live-stage,
+.live-code,
+.live-told {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.live-stage {
+  line-height: 0;
+}
+:is(.live-stage, .live-code, .live-told) > * {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.live:has([value="first"]:checked) .live-first,
+.live:has([value="price"]:checked) .live-price,
+.live:has([value="meter"]:checked) .live-meter,
+.live:has([value="broken"]:checked) .live-broken {
+  visibility: visible;
+}
+.live pre {
+  font-size: 14px;
+}
+.live mark {
+  display: inline-block;
+  min-width: 100%;
+  color: inherit;
+  background: var(--navy);
+}
+.live-told pre {
+  padding: 14px 22px;
+  background: var(--black);
+}
+.live-game > p {
+  margin: 24px 0 0;
+}
+
 /* A racing game's looks: the band is as dark as its garage is loud. */
+.band-looks .prose code {
+  color: var(--black);
+}
 .band-looks {
   background: var(--valhalla);
   color: var(--white);
@@ -1533,6 +1596,7 @@ output {
 .regional td {
   font-size: 40px;
   line-height: 1.25;
+  white-space: nowrap;
 }
 
 .waterfall {
@@ -1617,6 +1681,9 @@ output {
 .doc-index a {
   text-decoration: none;
 }
+.doc-index .depth-3 {
+  padding-left: 16px;
+}
 .doc-body {
   max-width: 860px;
   padding-top: 48px;
@@ -1636,6 +1703,9 @@ output {
 }
 .doc-body pre {
   margin: 20px 0 28px;
+}
+.table-scroll {
+  overflow-x: auto;
 }
 .doc-body table {
   border-collapse: collapse;
@@ -1688,6 +1758,7 @@ output {
   .hero-foot,
   .band .prose:has(> h2),
   .band-head,
+  .live,
   .sides,
   .primitive,
   .primitive-more article,
@@ -1781,10 +1852,11 @@ output {
     flex-wrap: nowrap;
     width: 100%;
     overflow-x: auto;
-    padding: 0 calc(var(--gutter) - 10px);
+    padding: 0 calc(var(--gutter) - 6px);
   }
   .menubar-links a {
-    padding: 12px 10px 14px;
+    padding: 13px 6px 16px;
+    font-size: 15px;
   }
   .page-home .hero {
     background: linear-gradient(

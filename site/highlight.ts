@@ -72,7 +72,16 @@ const CPP_KEYWORDS = [
   "while",
 ];
 
-const SHELL_KEYWORDS = ["cd", "curl", "tar", "deno", "cmake", "git"];
+const SHELL_KEYWORDS = [
+  "cd",
+  "cmake",
+  "cp",
+  "curl",
+  "deno",
+  "git",
+  "mkdir",
+  "tar",
+];
 
 const CMAKE_KEYWORDS = [
   "add_subdirectory",

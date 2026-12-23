@@ -3,7 +3,12 @@
 Write your C++ game's UI in React and TypeScript, and draw it in your own render
 pass on Metal, Vulkan, Direct3D or OpenGL, with no browser in the way.
 
-It's the UI technology used in [Microlandia](https://microlandia.city)
+Save a component, and it changes in the running game: nothing is recompiled, and
+what is on screen keeps its state.
+
+It is the UI technology of [Microlandia](https://microlandia.city).
+[The website](https://bureau.tubatuba.net) shows the kit, drawn by Bureau, and
+[Integrating Bureau](docs/integrating.md) says how to put it in your game.
 
 ## The problem
 
@@ -73,6 +78,28 @@ immediate-mode library. Bureau needs a JavaScript engine in your game and a
 TypeScript toolchain in your build, which is only worth it for an interface your
 players will spend time in.
 
+## Change it while the game runs
+
+Save a component and it changes in the running game, which is neither rebuilt nor
+restarted. The windows that are open stay open and keep their state, as with React
+Native's Fast Refresh. It works for your components and for Bureau's own.
+
+```
+$ deno run -A --config third_party/bureau/deno.json ui/dev.ts
+updated ui/Market.tsx
+Market threw TypeError: Cannot read property 'price' of undefined
+    at Market (ui/Market.tsx:20:38)
+updated ui/Market.tsx
+```
+
+An edit that does not compile, or throws as it renders, leaves the last version on
+screen, and says which file and line to look at. Microlandia's interface is written this way, with the
+city running behind it, and a save is on screen there within 0.2 seconds. A bundle for
+players takes no edits.
+
+[Edit it while the game runs](docs/integrating.md#edit-it-while-the-game-runs) sets it
+up. It is tested on a Mac and on Linux, and has not been run on Windows yet.
+
 ## How it works
 
 Your TSX is compiled ahead of time. The game ships bytecode, not source.
@@ -109,7 +136,7 @@ backend.upload(frame.uploads);
 if (frame.list) list = std::move(frame.list);
 
 // ...draw your game, then, in the same pass:
-if (list) backend.draw(*list, encoder, width, height);
+if (list) backend.draw(*list, encoder, pixelWidth, pixelHeight);
 
 ui.refresh(nowMs);
 ```
@@ -139,13 +166,13 @@ A display list is a plain array of textured quads with their clips, so there is
 one simple pipeline to draw it: premultiplied blending, one scissor per run. A
 backend does that on your device, inside your pass:
 
-| Your renderer | Target          | State                                                       |
-| ------------- | --------------- | ----------------------------------------------------------- |
-| Metal         | `bureau_metal`  | Tested                                                      |
-| OpenGL 3.3    | `bureau_opengl` | Tested on macOS; the ES 3.0 path has not been run           |
-| Vulkan        | `bureau_vulkan` | Tested on lavapipe, Mesa's software renderer                |
-| Direct3D 11   | `bureau_d3d11`  | Built with MSVC, tested on WARP, Windows' software renderer |
-| Direct3D 12   | `bureau_d3d12`  | Built with MSVC, tested on WARP, Windows' software renderer |
+| Your renderer | Target          | State                                                                                       |
+| ------------- | --------------- | ------------------------------------------------------------------------------------------- |
+| Metal         | `bureau_metal`  | Tested                                                                                      |
+| OpenGL 3.3    | `bureau_opengl` | Tested on macOS and on llvmpipe, Mesa's software renderer; the ES 3.0 path has not been run |
+| Vulkan        | `bureau_vulkan` | Tested on lavapipe, Mesa's software renderer                                                |
+| Direct3D 11   | `bureau_d3d11`  | Built with MSVC, tested on WARP, Windows' software renderer                                 |
+| Direct3D 12   | `bureau_d3d12`  | Built with MSVC, tested on WARP, Windows' software renderer                                 |
 
 Microlandia ships Bureau on Metal, Direct3D 12 and 11, Vulkan and OpenGL ES
 through its own renderer. This table covers the ready-made backends.
@@ -155,7 +182,9 @@ values worked out by hand, so a backend that is new to your platform has a test
 waiting for it. With a renderer of your own, `bureau::backends::batchesOf` gives
 you the vertices and the runs to draw yourself.
 
-To put it in your game, read [Integrating Bureau](docs/integrating.md).
+To put it in your game, read [Integrating Bureau](docs/integrating.md). To see every
+component, with the code that drew it, look at
+[the library](https://bureau.tubatuba.net/library.html).
 
 Bureau is MIT licensed. Its fonts and other third-party parts keep their own
 terms: see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

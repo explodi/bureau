@@ -216,6 +216,22 @@ if(BUREAU_BUILD_TESTS)
     add_test(NAME bureau_ui_tests COMMAND bureau_ui_tests)
   endif()
 
+  # The guide's live reload, through the debugger a developer build opens.
+  if(TARGET bureau_js AND BUREAU_INSPECTOR)
+    add_executable(bureau_live_game tests/live/game.cpp)
+    target_compile_definitions(bureau_live_game PRIVATE
+      BUREAU_ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
+    target_link_libraries(bureau_live_game PRIVATE bureau_js)
+    set_target_properties(bureau_live_game PROPERTIES BUILD_RPATH
+      "${bureau_hermes_framework_dir}")
+    add_test(NAME bureau_live_tests
+      COMMAND ${DENO_EXECUTABLE} test --allow-all --no-check
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/live/live_reload.test.ts
+      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    set_tests_properties(bureau_live_tests PROPERTIES ENVIRONMENT
+      "BUREAU_LIVE_GAME=$<TARGET_FILE:bureau_live_game>")
+  endif()
+
   # The website's pictures: Bureau draws its own kit through the Metal backend
   # (site/specimens/render.mm, run by `deno task site:pictures`).
   if(TARGET bureau_js AND TARGET bureau_metal)

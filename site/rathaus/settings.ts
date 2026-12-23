@@ -44,7 +44,7 @@ export const PAIRS: string[] = [
   "“„”",
 ];
 
-/** One character, as each region draws it: OpenType's `locl`. */
+/** The regions that draw REGIONAL's characters their own way: OpenType's `locl`. */
 export const REGIONS: { language: string; name: string }[] = [
   { language: "ja", name: "Japan" },
   { language: "zh", name: "Mainland China" },

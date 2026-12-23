@@ -6,6 +6,7 @@ import { type Html, html } from "../html.ts";
 import { highlight } from "../highlight.ts";
 import { href, type Page, REPOSITORY } from "../layout.ts";
 import type { Pictures } from "../picture.ts";
+import { liveBand } from "./live.ts";
 import { looksBand } from "./looks.ts";
 import { playgrounds } from "./play.ts";
 import type { SpecimenGroup } from "../specimens/specimen.ts";
@@ -32,12 +33,12 @@ backend.upload(frame.uploads);
 if (frame.list) list = std::move(frame.list);
 
 // ...draw your game, then, in the same pass:
-if (list) backend.draw(*list, encoder, width, height);
+if (list) backend.draw(*list, encoder, pixelWidth, pixelHeight);
 
 ui.refresh(nowMs);`;
 
-const GET =
-  `curl -L https://github.com/explodi/bureau/releases/latest/download/bureau.tar.gz |
+const GET = `mkdir -p third_party
+curl -L https://github.com/explodi/bureau/releases/latest/download/bureau.tar.gz |
   tar -xz -C third_party`;
 
 const TASKS = `cd third_party/bureau
@@ -46,7 +47,9 @@ deno task tokens ../../ui/tokens.json               # the looks, as JSON
 deno task bundle ../../ui/main.tsx ../../build/ui   # your TSX, as bytecode`;
 
 const CMAKE = `add_subdirectory(third_party/bureau)
-target_link_libraries(game PRIVATE bureau_js bureau_metal)`;
+target_link_libraries(game PRIVATE bureau_js bureau_metal)
+# On Apple, Hermes is a framework: this is where it is.
+set_target_properties(game PROPERTIES BUILD_RPATH "\${BUREAU_HERMES_FRAMEWORKS}")`;
 
 /** The renderers Bureau has a backend for, and the target a game links. Short names
  * come first, so the list widens as it goes down the page. */
@@ -140,7 +143,8 @@ function hero(path: string, pictures: Pictures): Html {
       <div class="hero-foot">
         <p class="lead">
           Bureau draws it in your own render pass, on Metal, Vulkan, Direct3D or
-          OpenGL, with no browser in the way.
+          OpenGL, with no browser in the way. Save a component, and it changes in
+          the running game.
         </p>
         <div>
           <p class="keys">
@@ -182,7 +186,7 @@ function hero(path: string, pictures: Pictures): Html {
                 },
               )}</div>
               <input class="xray-handle" type="range" min="0" max="100" value="58"
-                aria-label="How much of the display list to show">
+                aria-label="How much of the finished screen to show; the rest shows its display list">
             `
             : ""}
         </div>
@@ -253,6 +257,8 @@ export function homePage(
           </p>
         </div>
       </section>
+
+      ${liveBand(path, pictures)}
 
       <section class="band" aria-labelledby="sides-title">
         <div class="band-row">
@@ -468,7 +474,8 @@ export function homePage(
             <p>
               You need CMake, Ninja, a C++20 compiler and
               <a href="https://deno.com">Deno</a>, which runs the TypeScript
-              toolchain. Each commit of <code>main</code> that passes its tests is
+              toolchain. The guide lists what Linux and Windows need besides. Each
+              commit of <code>main</code> that passes its tests is
               published as a package.
             </p>
           </div>

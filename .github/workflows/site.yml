@@ -102,6 +102,8 @@ jobs:
           SITE_PICTURES: pictures
           # The path the site is served under, such as /bureau, for 404.html.
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          # The site's whole address, for what its pages tell other sites.
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
 
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

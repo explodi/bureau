@@ -8,7 +8,7 @@
  * Block scoping is lowered even though `hermesc` compiles `let`: without it,
  * the closures a `let` loop makes share one binding (section 10, J3.2).
  */
-import { transformAsync } from "@babel/core";
+import { transformAsync, type TransformOptions } from "@babel/core";
 import blockScoping from "@babel/plugin-transform-block-scoping";
 import destructuring from "@babel/plugin-transform-destructuring";
 import asyncGenerators from "@babel/plugin-transform-async-generator-functions";
@@ -18,21 +18,23 @@ import privateIn from "@babel/plugin-transform-private-property-in-object";
 import namedGroups from "@babel/plugin-transform-named-capturing-groups-regex";
 import unicodeRegex from "@babel/plugin-transform-unicode-regex";
 
+export const DESTRUCTURING = [destructuring, { useBuiltIns: true }] as const;
+
 /** The preset's order: its first override, then its last. */
-const PLUGINS = [
+export const LOWERING = [
   blockScoping,
   [privateMethods, { loose: true }],
   [privateIn, { loose: true }],
   unicodeRegex,
   namedGroups,
-  [destructuring, { useBuiltIns: true }],
+  DESTRUCTURING,
   asyncGenerators,
   asyncToGenerator,
-];
+] as const;
 
 export async function lowerForHermesWithMap(
   code: string,
-  inputSourceMap?: object,
+  inputSourceMap?: TransformOptions["inputSourceMap"],
 ): Promise<{ code: string; map: object | null }> {
   const result = await transformAsync(code, {
     babelrc: false,
@@ -43,10 +45,10 @@ export async function lowerForHermesWithMap(
     sourceType: "script",
     sourceMaps: Boolean(inputSourceMap),
     inputSourceMap,
-    plugins: PLUGINS,
+    plugins: [...LOWERING],
   });
   if (!result?.code) throw new Error("Babel returned no code");
-  return { code: result.code, map: result.map };
+  return { code: result.code, map: result.map ?? null };
 }
 
 export async function lowerForHermes(code: string): Promise<string> {

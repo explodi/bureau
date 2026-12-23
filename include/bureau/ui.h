@@ -180,7 +180,8 @@ class Ui {
    * `nowMs` when running. */
   void setClock(std::optional<double> ms, double nowMs);
 
-  /** The engine again, on new bytecode and looks. Tokens are kept when empty. */
+  /** The engine again, on new bytecode and looks. Tokens are kept when empty.
+   * Nothing once the UI has stopped. */
   void reload(std::vector<std::uint8_t> bytecode, std::string tokens = {});
 
   /** The view and the engine, for what the above does not cover. The view is

@@ -9,6 +9,12 @@ const native = globalThis.__native as unknown as {
   pressed(times: number): void;
 };
 
+/** A save the disk has no room for, told a moment after the press. */
+async function save() {
+  await new Promise((resolve) => setTimeout(resolve, 1));
+  throw new Error("the disk is full");
+}
+
 function Hello() {
   const [times, setTimes] = useState(0);
   return (
@@ -23,6 +29,7 @@ function Hello() {
       >
         Press
       </Button>
+      <Button id="save" onPress={save}>Save</Button>
       <Image id="picture" source="/icons/controller-xbox-a.png" />
     </Box>
   );

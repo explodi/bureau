@@ -26,7 +26,10 @@ export function rewriteLink(link: string, page: string): string {
   if (target.startsWith("docs/") && target.endsWith(".md")) {
     return href(page, target.replace(/\.md$/, ".html")) + suffix;
   }
-  if (target === "README.md") return href(page, "index.html");
+  // The home page stands for the README, but has none of its headings.
+  if (target === "README.md" && fragment === undefined) {
+    return href(page, "index.html");
+  }
   const kind = target.endsWith("/") || !posix.extname(target) ? "tree" : "blob";
   return `${REPOSITORY}/${kind}/main/${target}${suffix}`;
 }
@@ -58,13 +61,18 @@ export function docPages(): Page[] {
     };
     const parsed = marked.parse(source, { async: false, renderer, gfm: true });
     // The document's own title goes across the top of the page.
-    const body = parsed.replace(/<h1[^>]*>.*?<\/h1>\n?/s, "");
+    const body = parsed.replace(/<h1[^>]*>.*?<\/h1>\n?/s, "")
+      .replaceAll(
+        "<table>",
+        '<div class="table-scroll" tabindex="0" role="group" aria-label="Table"><table>',
+      )
+      .replaceAll("</table>", "</table></div>");
     const title = headings.find((heading) => heading.depth === 1)?.text ??
       entry.name;
-    const sections = headings.filter((heading) => heading.depth === 2);
+    const sections = headings.filter(({ depth }) => depth === 2 || depth === 3);
     pages.push({
       path,
-      title: `${title}: Bureau`,
+      title: title.includes("Bureau") ? title : `${title}: Bureau`,
       description: source.split("\n\n")[1]?.replace(/\s+/g, " ").trim() ??
         title,
       section: "docs",
@@ -76,7 +84,7 @@ export function docPages(): Page[] {
           <nav class="doc-index" aria-label="On this page">
             <p>On this page</p>
             <ul>${sections.map((heading) =>
-              html`<li><a href="#${heading.id}">${heading.text}</a></li>`
+              html`<li class="depth-${heading.depth}"><a href="#${heading.id}">${heading.text}</a></li>`
             )}</ul>
           </nav>
           <article class="doc-body">${raw(body)}</article>

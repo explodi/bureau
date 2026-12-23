@@ -181,7 +181,8 @@ struct Host::Impl {
     invoke([](jsi::Runtime&) {});
   }
 
-  ~Impl() {
+  /** Runs what is queued, then ends the thread. */
+  void finish() {
     debuggerCommand(R"({"id":0,"method":"Debugger.resume"})");
     {
       std::lock_guard lock(mutex);
@@ -663,7 +664,9 @@ struct Host::Impl {
 Host::Host(std::vector<uint8_t> bytecode) : Host(std::move(bytecode), {}) {}
 Host::Host(std::vector<uint8_t> bytecode, Options options)
     : impl_(std::make_unique<Impl>(std::move(bytecode), std::move(options))) {}
-Host::~Host() = default;
+// Here and not as Impl goes: a queued task may reach for impl_, which is null by
+// then.
+Host::~Host() { impl_->finish(); }
 
 void Host::debuggerCommand(std::string message) {
   impl_->debuggerCommand(std::move(message));

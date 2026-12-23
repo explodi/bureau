@@ -246,8 +246,8 @@ export function foundationsPage(
         <h2 id="layers-title">Layers</h2>
         <p>
           A <code>Layer</code> lifts what it holds out of its box's place in the
-          stacking order, to one of these levels. A later one paints over an earlier
-          one and takes the pointer first.
+          stacking order, to one of these levels. The list runs from the top down:
+          each level paints over those below it and takes the pointer first.
         </p>
         <ol class="layers" reversed>
           ${[...LAYERS].reverse().map((layer) =>

@@ -738,7 +738,7 @@ export const WINDOWS: SpecimenGroup = {
       id: "loading-state",
       title: "LoadingState",
       about:
-        "The wait while a program's first fetch is in flight. It stands on the window's own ground, or a tabbed window's darker one, so nothing changes colour when the data arrives, and its words are optional.",
+        "The wait while a program's first fetch is in flight. It stands on the window's own ground, or a tabbed window's darker one, so nothing changes colour when the data arrives. Give it words, unless your assets hold a picture for it at `/img/hourglass.gif`: Bureau ships none, and without either it is blank.",
       source: "kit/States.tsx",
       names: ["LoadingState"],
       render: LoadingStateSpecimen,
