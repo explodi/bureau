@@ -299,31 +299,15 @@ jobs:
 
       # GLFW, which opens raylib's windows, takes no OpenGL without a GPU, and GitHub's
       # Macs have none for it (glfw/glfw#2570). This has it ask for Apple's software
-      # renderer. caffeinate wakes the display: raylib opens no window while it sleeps. As it
-      # wakes, the part of it free for windows lies at infinity, and AppKit stops a game that
-      # raylib puts there. So this waits for a screen with a size, and uses all of it.
+      # renderer. caffeinate wakes the display: raylib opens no window while it sleeps.
       - name: Example game on Apple's software OpenGL
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 15
         run: |
           sed -i '' 's/ADD_ATTRIB(NSOpenGLPFAAccelerated)/SET_ATTRIB(NSOpenGLPFARendererID, kCGLRendererGenericFloatID)/' \
             build/film/_deps/raylib-src/src/external/glfw/src/nsgl_context.m
-          sed -i '' 's/\[monitor->ns.screen visibleFrame\]/[monitor->ns.screen frame]/' \
-            build/film/_deps/raylib-src/src/external/glfw/src/cocoa_monitor.m
           cmake --build build/film
           ctest --test-dir build/film/liquid_assets --output-on-failure --no-tests=error -R "^company_test$"
-          cat > "$RUNNER_TEMP/screen.swift" <<'EOF'
-          import AppKit
-          for _ in 1...60 {
-            CFRunLoopRunInMode(.defaultMode, 1, false)
-            guard let screen = NSScreen.screens.first else { continue }
-            print("frame", screen.frame, "free", screen.visibleFrame)
-            if screen.frame.width.isFinite && screen.frame.width > 0 { exit(0) }
-          }
-          print("No screen came on")
-          exit(1)
-          EOF
-          caffeinate -du swift "$RUNNER_TEMP/screen.swift"
           caffeinate -du deno run -A tests/example/play.ts build/film
 
       - name: Keep the example game's picture

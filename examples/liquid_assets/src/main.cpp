@@ -32,7 +32,10 @@ struct Window {
   Window() {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_HIGHDPI | FLAG_MSAA_4X_HINT |
                    FLAG_VSYNC_HINT);
-    InitWindow(kWidth, kHeight, "Liquid Assets");
+    // At its smallest, then as large as the screen has room for. raylib centres a window by
+    // unsigned sums, which put one larger than the screen so far off it that macOS stops
+    // the game.
+    InitWindow(kLeastWidth, kLeastHeight, "Liquid Assets");
     if (!IsWindowReady()) return;
     SetExitKey(KEY_NULL);  // Escape closes a window of the interface, not the game
     // The smallest it may be, in points on a Mac and in pixels elsewhere.
@@ -41,7 +44,8 @@ struct Window {
 #else
     const float unit = GetWindowScaleDPI().x;
 #endif
-    SetWindowMinSize(static_cast<int>(720 * unit), static_cast<int>(450 * unit));
+    SetWindowMinSize(static_cast<int>(kLeastWidth * unit),
+                     static_cast<int>(kLeastHeight * unit));
     fitScreen(unit);
   }
   ~Window() {
@@ -51,15 +55,18 @@ struct Window {
  private:
   static constexpr int kWidth = 1280;
   static constexpr int kHeight = 720;
+  static constexpr int kLeastWidth = 720;
+  static constexpr int kLeastHeight = 450;
 
-  /** A laptop's screen at 150% has no room for the window and its title bar: raylib would
-   * open it with the bar above the screen's edge. */
+  /** Sizes the window and centres it. A laptop's screen at 150% has no room for all of it
+   * and its title bar, and gets a smaller one. */
   static void fitScreen(float unit) {
     const int monitor = GetCurrentMonitor();
     const auto across = static_cast<float>(GetMonitorWidth(monitor));
     const auto down = static_cast<float>(GetMonitorHeight(monitor));
-    const float share = 0.88f * std::min(across / (kWidth * unit), down / (kHeight * unit));
-    if (share <= 0 || share >= 1) return;
+    const float room = 0.88f * std::min(across / (kWidth * unit), down / (kHeight * unit));
+    if (room <= 0) return;
+    const float share = std::min(room, 1.0f);
     const float width = kWidth * unit * share;
     const float height = kHeight * unit * share;
     SetWindowSize(static_cast<int>(width), static_cast<int>(height));
