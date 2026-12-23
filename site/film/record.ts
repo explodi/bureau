@@ -21,10 +21,19 @@ const RAW = join(ROOT, "build/film/raw.mp4");
 
 /** The game's window, in points: at a scale of 2, twice this in pixels. */
 const SIZE = "800 500";
-/** How long the last frames take to become the first ones. */
-const DISSOLVE = 0.5;
+// The film is to be calm: one thing happens at a time, and then there is time to look.
+/** The town's pace, of what a player sees. */
+const PACE = 0.5;
+/** Before the first key. */
+const OPENS = 1.4;
 /** From the last key to the save. */
-const SAVES_AFTER = 0.15;
+const SAVES_AFTER = 0.6;
+/** From a change, or the pointer's leaving, to the next key. */
+const LOOKS = 2.2;
+/** On the finished window. */
+const RESTS = 3.4;
+/** How long the last frames take to become the first ones. */
+const DISSOLVE = 1.2;
 
 /** A company whose basin is filling, with days enough behind it for a chart. */
 const BEFORE = [
@@ -57,15 +66,17 @@ const BEFORE = [
   "move 430 450",
   "pointer on",
 ];
-/** Where an advert's key is, for the pointer to press as the next piece is typed. */
+/** The pointer goes to an advert's key, presses it, and leaves again. */
 const PRESSES = [
-  "move 219 268 0.5",
-  "wait 0.55",
+  "wait 1.2",
+  "move 219 268 1.1",
+  "wait 1.3",
   "press",
-  "wait 0.1",
+  "wait 0.15",
   "release",
+  "wait 0.9",
+  "move 430 450 1.1",
 ];
-const RESTS = ["wait 0.35", "move 430 450 0.6"];
 
 /** The game, through ui/dev.ts and driver.cpp. */
 class Game {
@@ -141,29 +152,29 @@ async function save(text: string) {
 }
 
 const steps: { starts: number; saved: number; shown: number }[] = [];
-let undone = 0;
+let ends = 0;
 try {
   await game.hear("ready");
   await game.do(...BEFORE);
   // The first edit of a session is the slowest, so it is made before the film.
   Deno.writeTextFileSync(SHOP, opening!);
   await game.hear("updated");
-  await game.do("wait 0.5", `film ${RAW}`);
+  await game.do(`pace ${PACE}`, "wait 0.5", `film ${RAW}`);
 
   let text = opening!;
-  let starts = 0.6;
+  // What the first ones dissolve out of is cut from the beginning.
+  let starts = DISSOLVE + OPENS;
   for (const [index, next] of saves.entries()) {
     const typed = typing(text, next).at(-1)!.ms / 1000;
     await until(starts + typed + SAVES_AFTER);
     const step = { starts, ...await save(next) };
     steps.push(step);
-    if (index === 1) await game.tell("wait 0.25", ...PRESSES, ...RESTS);
+    if (index === 1) await game.do(...PRESSES);
     text = next;
-    starts = step.shown + (index === 1 ? 1.2 : 0.9);
+    starts = await time() + LOOKS;
   }
-  await until(steps.at(-1)!.shown + 1.3);
-  undone = (await save(opening!)).shown;
-  await until(undone + 0.45 + DISSOLVE + 0.2);
+  ends = steps.at(-1)!.shown + RESTS + DISSOLVE;
+  await until(ends + 0.2);
   await game.tell("film stop");
   console.log(await game.hear("film stop"));
   await game.end();
@@ -171,19 +182,19 @@ try {
   putBack();
 }
 
-const seconds = undone + 0.45;
-const round = (value: number) => Math.round(value * 1000) / 1000;
+/** By the video's clock, which starts once the dissolve is cut. */
+const round = (value: number) => Math.round((value - DISSOLVE) * 1000) / 1000;
 await Deno.writeTextFile(
   join(HERE, "film.json"),
   JSON.stringify(
     {
-      seconds: round(seconds),
+      seconds: round(ends),
       steps: steps.map(({ starts, saved, shown }) => ({
         starts: round(starts),
         saved: round(saved),
         shown: round(shown),
       })),
-      undone: round(undone),
+      undone: round(ends - DISSOLVE / 2),
     } satisfies typeof film,
     null,
     2,
@@ -197,17 +208,18 @@ async function ffmpeg(...args: string[]) {
   if (!success) throw new Error("ffmpeg failed");
 }
 
-// Its end dissolves into its beginning: the interface is the same in both, and only the
-// ducks are further on.
+// Its end dissolves into the moments before its beginning, so that it loops.
 const loop = [
-  `[0]trim=0:${seconds},setpts=PTS-STARTPTS[film]`,
-  `[0]trim=${seconds}:${seconds + DISSOLVE},setpts=PTS-STARTPTS[after]`,
-  `[after][film]xfade=duration=${DISSOLVE}:offset=0,format=yuv420p`,
+  `[0]trim=${DISSOLVE}:${ends},setpts=PTS-STARTPTS[film]`,
+  `[0]trim=0:${DISSOLVE},setpts=PTS-STARTPTS[before]`,
+  `[film][before]xfade=duration=${DISSOLVE}:offset=${
+    ends - 2 * DISSOLVE
+  },format=yuv420p`,
 ].join(";");
 const video = join(HERE, "film.mp4");
 // deno-fmt-ignore
 await ffmpeg("-i", RAW, "-filter_complex", loop, "-an",
-  "-c:v", "libx264", "-crf", "21", "-preset", "slow", "-tune", "animation",
+  "-c:v", "libx264", "-crf", "24", "-preset", "slow", "-tune", "animation",
   "-movflags", "+faststart", video);
 // What stands there until the video plays is its first frame.
 await ffmpeg(
@@ -220,6 +232,8 @@ await ffmpeg(
   join(HERE, "poster.jpg"),
 );
 for (const { saved, shown } of steps) {
-  console.log(`saved at ${saved.toFixed(2)}, on screen ${shown.toFixed(2)}`);
+  console.log(
+    `saved at ${round(saved)}, on screen ${round(shown)}`,
+  );
 }
-console.log(`${seconds.toFixed(1)} seconds`);
+console.log(`${round(ends)} seconds`);

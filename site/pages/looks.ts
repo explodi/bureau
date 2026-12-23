@@ -49,7 +49,7 @@ export function looksBand(path: string, pictures: Pictures): Html {
     <section class="band band-looks" aria-labelledby="looks-title">
       <div class="band-row">
         <div class="prose">
-          <h2 id="looks-title">Or make it yours</h2>
+          <h2 id="looks-title">...Or make it yours</h2>
           <p>
             Bureau's look is only its default. A game writes the inks, the bevels
             and the typefaces it wants in a <code>looks.ts</code> of its own, and

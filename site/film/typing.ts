@@ -14,10 +14,10 @@ export interface Stroke {
   inserted: string;
 }
 
-const KEY_MS = 22;
-const LINE_MS = 90;
+const KEY_MS = 60;
+const LINE_MS = 280;
 /** Before moving to another part of the file. */
-const MOVE_MS = 380;
+const MOVE_MS = 700;
 
 /** Runs of lines that differ: `from` lines at `a` become `to`. */
 interface Hunk {

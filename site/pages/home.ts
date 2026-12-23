@@ -7,7 +7,7 @@ import { highlight } from "../highlight.ts";
 import { href, type Page, REPOSITORY } from "../layout.ts";
 import type { Pictures } from "../picture.ts";
 import { LOOP, PRICE } from "./example.ts";
-import { film, liveBand } from "./live.ts";
+import { film } from "./live.ts";
 import { looksBand } from "./looks.ts";
 import { playgrounds } from "./play.ts";
 import type { SpecimenGroup } from "../specimens/specimen.ts";
@@ -88,7 +88,7 @@ function hero(path: string): Html {
         <p class="lead">
           Bureau draws it in your own render pass, on Metal, Vulkan, Direct3D or
           OpenGL, with no browser in the way. Save a component, and it changes in
-          the running game.
+          the running game with hot-reload.
         </p>
         <div>
           <p class="keys">
@@ -176,7 +176,6 @@ export function homePage(
     body: html`
       ${hero(path)}
 
-      ${liveBand(path)}
 
       <section class="band band-problem" aria-labelledby="problem-title">
         <div class="band-row">

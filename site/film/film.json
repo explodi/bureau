@@ -1,21 +1,21 @@
 {
-  "seconds": 9.233,
+  "seconds": 28.55,
   "steps": [
     {
-      "starts": 0.6,
-      "saved": 1.383,
-      "shown": 1.5
+      "starts": 1.4,
+      "saved": 3.7,
+      "shown": 3.8
     },
     {
-      "starts": 2.4,
-      "saved": 4.2,
-      "shown": 4.3
+      "starts": 6.017,
+      "saved": 11.15,
+      "shown": 11.25
     },
     {
-      "starts": 5.5,
-      "saved": 7.083,
-      "shown": 7.317
+      "starts": 19.3,
+      "saved": 23.833,
+      "shown": 23.95
     }
   ],
-  "undone": 8.783
+  "undone": 27.95
 }

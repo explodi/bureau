@@ -46,6 +46,11 @@ function playFilm(film) {
     }
     const step = steps.findLast(({ starts }) => starts <= seconds);
     const shown = steps.findLast(({ shown }) => shown <= seconds);
+    // The file goes and comes back as the picture dissolves.
+    film.classList.toggle(
+      "film-turns",
+      seconds > undone - 0.6 && seconds < undone,
+    );
     unsaved.hidden = !step || seconds >= step.saved;
     // What the script beside the game prints.
     const says = shown && seconds < undone ? "updated ui/Shop.tsx" : "";
@@ -78,12 +83,13 @@ function playFilm(film) {
     if (isStopped) video.pause();
     else start();
   });
+  // The finished window beside the finished file.
+  const finished = steps.at(-1).shown + 1;
   if (isStopped) {
-    // The finished window beside the finished file.
     video.pause();
-    video.currentTime = undone - 0.1;
+    video.currentTime = finished;
   }
-  show(isStopped ? undone - 0.1 : video.currentTime);
+  show(isStopped ? finished : video.currentTime);
   // It costs a phone nothing while it is off the screen.
   new IntersectionObserver(([entry]) => {
     if (entry.isIntersecting) start();

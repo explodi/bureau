@@ -14,6 +14,7 @@
 //   pointer on | off     draws the pointer, which is otherwise in no picture
 //   show                 the window itself
 //   wait SECONDS
+//   pace SHARE           the game's clock from here on: at 0.5 a day of it takes twice as long
 //   shot PATH.png        the next frame, in pixels
 //   film PATH.mp4        every frame from the next one on
 //   film stop
@@ -27,7 +28,7 @@
 // line of all is "ready W H SCALE", and a command that cannot be done answers "error …".
 //
 // A film has 60 frames a second, and so does the clock that the game is given: frame N
-// shows the game N/60 seconds after "film". That clock is held to the real one, which the
+// shows the game N/60 seconds after "film", or its "pace" of that. The film's clock is held to the real one, which the
 // interface's own timers go by. Where a frame came too late the one before it is shown
 // again in its place, and "film stop" answers how many were.
 #include "capture.h"
@@ -176,6 +177,9 @@ struct Driver {
   Reader reader;
   std::unique_ptr<Film> film;
   double now = 0;
+  /** The game's clock, and how much of a second it goes on in one. */
+  double gameTime = 0;
+  double pace = 1;
   double frameTime = 1.0 / kRate;
   double filmStart = 0;
   double waitsUntil = 0;
@@ -295,6 +299,10 @@ struct Driver {
       double seconds = 0;
       if (!(given >> seconds)) return "how long?";
       waitsUntil = now + seconds;
+    } else if (command == "pace") {
+      double share = 0;
+      if (!(given >> share) || share <= 0) return "how fast?";
+      pace = share;
     } else if (command == "shot") {
       shot = (kStartedIn / rest).string();
       shotCommand = line;
@@ -384,7 +392,8 @@ struct Driver {
     const double last = now;
     now = film ? filmStart + double(film->next) / kRate
                : std::max(now + 1.0 / kRate, GetTime());
-    frameTime = now - last;
+    frameTime = (now - last) * pace;
+    gameTime += frameTime;
     if (const double early = now - GetTime(); early > 0) WaitTime(early);
   }
 };
@@ -407,7 +416,7 @@ void DrivenInitWindow(int width, int height, const char* title) {
   SetConfigFlags(FLAG_WINDOW_HIDDEN);
   InitWindow(width, height, title);
   ClearWindowState(FLAG_VSYNC_HINT);
-  driver().now = GetTime();
+  driver().now = driver().gameTime = GetTime();
 }
 
 void DrivenCloseWindow() {
@@ -431,7 +440,7 @@ void DrivenEndDrawing() {
   script.step();
 }
 
-double DrivenGetTime() { return driver().now; }
+double DrivenGetTime() { return driver().gameTime; }
 float DrivenGetFrameTime() { return static_cast<float>(driver().frameTime); }
 /** The same game each time. */
 int DrivenGetRandomValue(int least, int) { return least; }

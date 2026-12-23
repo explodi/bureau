@@ -25,9 +25,14 @@ Deno.test("Its keys type every save in time, and then undo them all", () => {
   assertEquals(at(undone), opening);
 });
 
-Deno.test("It is as short as it was asked to be", () => {
+Deno.test("It is calm, and still short", () => {
   const { seconds, steps, undone } = film;
-  assertEquals(seconds >= 7 && seconds <= 10, true);
+  assertEquals(seconds >= 18 && seconds <= 30, true);
+  // Two seconds to look at each change before the next key.
+  steps.forEach(({ shown }, index) => {
+    const next = steps[index + 1]?.starts ?? undone;
+    assertEquals(next - shown >= 2, true);
+  });
   const times = steps.flatMap(({ starts, saved, shown }) => [
     starts,
     saved,

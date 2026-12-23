@@ -300,7 +300,6 @@ p {
 .hero-figure {
   margin: clamp(24px, 2.6vw, 40px) 0 0;
 }
-.hero-figure figcaption,
 .xray-figure figcaption {
   margin-top: 16px;
   max-width: 62ch;
@@ -724,9 +723,6 @@ fieldset.play-control .choices {
 
 /* The film of a game whose interface is written as it runs: the file and the
  * game are one figure, side by side, over the keys that play it. */
-.band-live {
-  background: var(--ice);
-}
 .film {
   display: grid;
   grid-template-columns: minmax(0, 11fr) minmax(0, 14fr);
@@ -790,6 +786,12 @@ fieldset.play-control .choices {
   width: 2px;
   height: 1lh;
   background: var(--yellow);
+}
+.film-live :is(pre, .film-told) {
+  transition: opacity 0.5s;
+}
+.film-turns :is(pre, .film-told) {
+  opacity: 0;
 }
 /* What the script beside the game prints. */
 .film-told {

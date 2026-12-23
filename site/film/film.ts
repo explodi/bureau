@@ -103,7 +103,7 @@ export function filmed() {
       lines = next;
     }
   });
-  // Undone in one go, so that the end is the beginning again.
+  // Undone in one go as the picture dissolves, so that the end is the beginning again.
   const [first] = typing(opening!, saved[0]!);
   keys.push({
     ...keyOf(film.undone, lines, colouredLines(opening!)),
