@@ -1581,6 +1581,41 @@ TEST_CASE("Enter presses the focused key; Space presses as it comes up") {
   CHECK(fixture.handled("onPress").size() == 2);
 }
 
+TEST_CASE("Tab goes round every control, and Shift with it goes back") {
+  Fixture fixture;
+  const Json key = {{"width", 36}, {"height", 36}, {"onPress", true}};
+  fixture.commit(Stream()
+                     .create(1, "bureau-box", key)
+                     .create(2, "bureau-box", {{"width", 36}, {"height", 36}})
+                     .create(3, "bureau-layer", {{"stacking", "hud"}})
+                     .create(4, "bureau-box", key)
+                     .create(5, "bureau-box", key)
+                     .append(3, 4)
+                     .append(0, 1)
+                     .append(0, 2)
+                     .append(0, 3)
+                     .append(0, 5));
+  const auto press = [&](bool shift, bool control = false) {
+    bureau::KeyEvent tab;
+    tab.key = tab.code = "Tab";
+    tab.shift = shift;
+    tab.control = control;
+    fixture.view.key(tab);
+    tab.down = false;
+    fixture.view.key(tab);
+    return fixture.view.focused();
+  };
+  std::vector<int> forwards;
+  for (int i = 0; i < 4; ++i) forwards.push_back(press(false));
+  CHECK(forwards == std::vector<int>{1, 5, 4, 1});
+  CHECK(press(true) == 4);
+  CHECK(press(true) == 5);
+  CHECK(press(false, true) == 5);
+
+  fixture.view.blur(5);
+  CHECK(press(true) == 4);
+}
+
 TEST_CASE("the cancel key reaches every listener as Escape") {
   Fixture fixture;
   fixture.view.setCancelKey("KeyX");
@@ -1767,6 +1802,29 @@ void clickAt(Fixture& fixture, float x, float y, int button = 0) {
 }
 
 }  // namespace
+
+TEST_CASE("a control hears whether its focus is marked") {
+  Fixture fixture;
+  fixture.commit(Stream()
+                     .create(1, "bureau-box",
+                             {{"width", 36}, {"height", 36}, {"onPress", true},
+                              {"onFocusChange", true}})
+                     .append(0, 1));
+  const auto lastHeard = [&] { return fixture.handled("onFocusChange").back().args; };
+  clickAt(fixture, 18, 18);
+  CHECK(lastHeard() == Json::array({true, false}));
+  fixture.view.blur(1);
+  CHECK(lastHeard() == Json::array({false}));
+  bureau::KeyEvent tab;
+  tab.key = tab.code = "Tab";
+  fixture.view.key(tab);
+  CHECK(lastHeard() == Json::array({true, true}));
+
+  clickAt(fixture, 300, 300);
+  fixture.view.setGamepadConnected(true);
+  fixture.view.focus(1, true);
+  CHECK(lastHeard() == Json::array({true, true}));
+}
 
 TEST_CASE("a box pressed twice in quick succession hears a press count of 2") {
   Fixture fixture;

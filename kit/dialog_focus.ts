@@ -9,7 +9,7 @@ interface DialogScope {
   gridId?: string;
 }
 
-/** A loading body's first control takes focus unless the player has moved it. */
+/** A loading body's first control takes focus unless it has moved meanwhile. */
 export function manageDialogFocus(scope: DialogScope): () => void {
   const previousFocus = getFocusedNode();
   const marked = new Map<HostNode, () => void>();
@@ -47,9 +47,10 @@ export function manageDialogFocus(scope: DialogScope): () => void {
     // Hints need the committed layout before focus measures their anchor.
     cancelFocus = host.afterLayout(() => {
       const active = getFocusedNode();
-      const playerMoved = active !== scope.root && active !== autoFocused &&
-        host.contains(scope.root, active);
-      if (playerMoved) {
+      // By the player, or by a window that opened over this one.
+      const hasMoved = active !== null && active !== previousFocus &&
+        active !== scope.root && active !== autoFocused;
+      if (hasMoved) {
         initialFocusSettled = true;
         return;
       }

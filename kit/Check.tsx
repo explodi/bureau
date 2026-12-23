@@ -34,7 +34,7 @@ import {
 } from "bureau/primitives";
 import { host, type HostNode } from "bureau/host";
 import { playKitSound } from "./sounds.ts";
-import { useStatus } from "./bureau_status.ts";
+import { useHint } from "./bureau_status.ts";
 import { DeadGroup } from "./dead_group.ts";
 
 export type CheckProps = {
@@ -203,16 +203,13 @@ function CheckControl({
   padCursor,
   ...access
 }: CheckControlProps) {
-  const setStatus = useStatus();
+  const hinted = useHint(hint);
   const node = useRef<HostNode | null>(null);
   useEffect(() => {
     if (padCursor) host.scrollIntoView(node.current);
   }, [padCursor]);
   const groupDead = useContext(DeadGroup);
   const dead = Boolean(disabled) || groupDead;
-  const showHint = (shown: boolean) => {
-    if (hint) setStatus(shown ? hint : "");
-  };
   const toggle = () => {
     const next = type === "radio" ? true : !checked;
     // A check control sounds itself, and directionally: marking is an accent,
@@ -238,8 +235,7 @@ function CheckControl({
       minHeight={36}
       padding={4}
       onPress={toggle}
-      onHoverChange={showHint}
-      onFocusChange={showHint}
+      {...hinted}
     >
       {padCursor && (
         <Box

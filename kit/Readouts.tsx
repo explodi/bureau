@@ -341,8 +341,8 @@ export function Stamp(
         hintProps.onHoverChange?.(inside);
         tipProps.onHoverChange?.(inside);
       }}
-      onFocusChange={(focused) => {
-        hintProps.onFocusChange?.(focused);
+      onFocusChange={(focused, marked) => {
+        hintProps.onFocusChange?.(focused, marked);
         tipProps.onFocusChange?.(focused);
       }}
       align="center"

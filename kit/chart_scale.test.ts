@@ -17,6 +17,14 @@ Deno.test("an axis whose figures already print apart keeps its ticks", () => {
   );
 });
 
+Deno.test("a low plot takes no more figures than stand clear of each other", () => {
+  const ticks = (atMost?: number) =>
+    printableScale(0, 10, String, { integerOnly: true, atMost }).ticks;
+  assertEquals(ticks(), [0, 2, 4, 6, 8, 10]);
+  assertEquals(ticks(4), [0, 5, 10]);
+  assertEquals(ticks(1), [0, 10], "the two ends always stand");
+});
+
 Deno.test("a fractional run gets round half-steps that enclose it", () => {
   // The median-age chart: 49.33 .. 50.69.
   assertEquals(niceScale(49.33, 50.69), {

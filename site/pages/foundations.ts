@@ -68,23 +68,40 @@ function swatch(hex: string | undefined): Html {
   return html`<span class="swatch" style="--ink: ${hex}"></span>`;
 }
 
+/** A section whose words stand beside its picture. */
 function figure(
   path: string,
   pictures: Pictures,
-  showcase: SpecimenGroup,
-  id: string,
+  { id, title, words, alt }: {
+    id: string;
+    title: string;
+    words: Html;
+    alt: string;
+  },
   headingId: string,
 ): Html {
-  const specimen = showcase.specimens.find((each) => each.id === id);
-  if (!specimen) throw new Error(`no showcase specimen ${id}`);
   return html`<section class="foundation" aria-labelledby="${headingId}">
-  <h2 id="${headingId}">${specimen.title}</h2>
-  <p>${inline(specimen.about)}</p>
-  <div class="stage">${
-    pictures.tag(path, id, `${specimen.title}, drawn by Bureau`)
-  }</div>
+  <div>
+    <h2 id="${headingId}">${title}</h2>
+    <p>${words}</p>
+  </div>
+  <div class="stage">${pictures.tag(path, id, alt)}</div>
 </section>`;
 }
+
+/** The parts of the page, in order: each heading's id, and its short name. */
+const PARTS: [id: string, name: string][] = [
+  ["yours-title", "Make it yours"],
+  ["palette-title", "Palette"],
+  ["chromes-title", "Two chromes"],
+  ["roles-title", "Role inks"],
+  ["type-title", "Type styles"],
+  ["bevels-title", "Bevel recipes"],
+  ["patterns-title", "Patterns"],
+  ["glyphs-title", "Input glyphs"],
+  ["motion-title", "Motion"],
+  ["layers-title", "Layers"],
+];
 
 export function foundationsPage(
   showcase: SpecimenGroup,
@@ -93,6 +110,17 @@ export function foundationsPage(
   const path = "foundations.html";
   const animations = Object.keys(ANIMATIONS);
   const typeStyles = Object.keys(TYPE_METRICS).length;
+  const shown = (id: string, headingId: string, alt: string) => {
+    const specimen = showcase.specimens.find((each) => each.id === id);
+    if (!specimen) throw new Error(`no showcase specimen ${id}`);
+    const { title, about } = specimen;
+    return figure(
+      path,
+      pictures,
+      { id, title, words: inline(about), alt },
+      headingId,
+    );
+  };
   return {
     path,
     title: "Foundations: Bureau's looks, as data",
@@ -112,59 +140,71 @@ export function foundationsPage(
         </p>
         </div>
       </header>
-      <div class="foundations">
+      <nav class="primitive-index" aria-label="On this page">
+        ${PARTS.map(([id, name]) => html`<a href="#${id}">${name}</a>`)}
+      </nav>
 
-      <section class="foundation" aria-labelledby="yours-title">
-        <h2 id="yours-title">Make it yours</h2>
-        <p>
-          Bureau comes with a lot of conventions: a palette, two chromes, type
-          that already lines up. They are there to get you started quickly, and
-          they are made for changing. Keep a <code>looks.ts</code> beside your UI
-          and write down only what differs. The rest stays Bureau's, and so do
-          its updates, since your file is outside its folder.
-        </p>
-        <div class="stage yours">
-          ${pictures.tag(
-            path,
-            "yours-shipped",
-            "A harbour window in the looks Bureau ships: grey, with a navy title bar",
-          )}
-          ${pictures.tag(
-            path,
-            "yours-changed",
-            "The same window in a game's own looks: sand, serif type and heavier buttons",
-          )}
+      <section class="band" aria-labelledby="yours-title">
+        <div class="band-head">
+          <h2 id="yours-title">Make it yours</h2>
+          <p>
+            Bureau comes with a lot of conventions: a palette, two chromes, type
+            that already lines up. They are there to get you started quickly, and
+            they are made for changing. Keep a <code>looks.ts</code> beside your UI
+            and write down only what differs. The rest stays Bureau's, and so do
+            its updates, since your file is outside its folder.
+          </p>
         </div>
-        <p>
-          One window, twice. No component changed; this file did it:
-        </p>
-        <pre><code>${highlight(
-          Deno.readTextFileSync(YOURS_LOOKS).trim(),
-          "ts",
-        )}</code></pre>
-        <p>Give the same file to both tools:</p>
-        <pre><code>${highlight(
-          "deno task tokens ../../ui/tokens.json --looks ../../ui/looks.ts\n" +
-            "deno task bundle ../../ui/main.tsx ../../build/ui --looks ../../ui/looks.ts",
-          "sh",
-        )}</code></pre>
-        <p>
-          A change reaches everything that reads from it: a palette colour every
-          ink that names it, a key's height every key. The <code>Looks</code> type
-          knows every name, so your editor catches a misspelt one. When a look is not enough, the kit's
-          components are ordinary TSX over the same
-          <a href="${href(path, "primitives.html")}">primitives</a> you have:
-          write your own beside them.
-        </p>
+        <div class="yours">
+          <div class="stage">
+            ${pictures.tag(
+              path,
+              "yours-shipped",
+              "A harbour window in the looks Bureau ships: grey, with a navy title bar",
+            )}
+            ${pictures.tag(
+              path,
+              "yours-changed",
+              "The same window in a game's own looks: sand, serif type and heavier buttons",
+            )}
+          </div>
+          <figure class="code-well">
+            <figcaption>looks.ts, which is all that changed</figcaption>
+            <pre><code>${highlight(
+              Deno.readTextFileSync(YOURS_LOOKS).trim(),
+              "ts",
+            )}</code></pre>
+          </figure>
+        </div>
+        <div class="yours-tools">
+          <div>
+            <p>Give the same file to both tools:</p>
+            <pre><code>${highlight(
+              "deno task tokens ../../ui/tokens.json --looks ../../ui/looks.ts\n" +
+                "deno task bundle ../../ui/main.tsx ../../build/ui --looks ../../ui/looks.ts",
+              "sh",
+            )}</code></pre>
+          </div>
+          <p>
+            A change reaches everything that reads from it: a palette colour every
+            ink that names it, a key's height every key. The <code>Looks</code> type
+            knows every name, so your editor catches a misspelt one. When a look is
+            not enough, the kit's components are ordinary TSX over the same
+            <a href="${href(path, "primitives.html")}">primitives</a> you have:
+            write your own beside them.
+          </p>
+        </div>
       </section>
 
-      <section class="foundation" aria-labelledby="palette-title">
-        <h2 id="palette-title">Palette</h2>
-        <p>
-          DawnBringer's 32 colours, which the chrome and the art share. A component
-          names a role, such as <code>face</code> or <code>ink-bad</code>, and each
-          chrome says which of these it is.
-        </p>
+      <section class="band" aria-labelledby="palette-title">
+        <div class="band-head">
+          <h2 id="palette-title">Palette</h2>
+          <p>
+            DawnBringer's 32 colours, which the chrome and the art share. A component
+            names a role, such as <code>face</code> or <code>ink-bad</code>, and each
+            chrome says which of these it is.
+          </p>
+        </div>
         <ul class="palette">
           ${Object.entries(DB32).map(([name, hex]) =>
             html`<li>${
@@ -174,16 +214,28 @@ export function foundationsPage(
         </ul>
       </section>
 
-      <section class="foundation" aria-labelledby="roles-title">
-        <h2 id="roles-title">Role inks, in both chromes</h2>
-        <p>
-          The light chrome is for windows a player opens, titles and closes; the dark
-          one is for instruments kept over the game and read at a glance. A box with
-          <code>chrome="dark"</code> restates every role below it, so no component is
-          told which chrome it sits on.
-        </p>
+      ${shown(
+        "chromes",
+        "chromes-title",
+        "One district's figures and two keys, on the light chrome and on the dark",
+      )}
+
+      <section class="band" aria-labelledby="roles-title">
+        <div class="band-head">
+          <h2 id="roles-title">Role inks, in both chromes</h2>
+          <p>
+            The roles a component asks for most, and the colour each chrome answers
+            with. No component is told which chrome it sits on.
+          </p>
+        </div>
         <table class="sheet roles">
-          <thead><tr><th scope="col">Role</th><th scope="col">Light</th><th scope="col">Dark</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col">Role</th>
+              <th scope="col">Light</th>
+              <th scope="col">Dark</th>
+            </tr>
+          </thead>
           <tbody>
             ${ROLES.map((role) => {
               const light = resolve("light", role);
@@ -191,8 +243,12 @@ export function foundationsPage(
               return html`
                 <tr>
                   <th scope="row"><code>${role}</code></th>
-                  <td>${swatch(light)} ${light ? nameOf(light) : ""}</td>
-                  <td>${swatch(dark)} ${dark ? nameOf(dark) : ""}</td>
+                  <td>${swatch(light)}<span>${light
+                    ? nameOf(light)
+                    : ""}</span></td>
+                  <td>${swatch(dark)}<span>${dark
+                    ? nameOf(dark)
+                    : ""}</span></td>
                 </tr>
               `;
             })}
@@ -200,14 +256,26 @@ export function foundationsPage(
         </table>
       </section>
 
-      ${figure(path, pictures, showcase, "chromes", "chromes-title")}
-      ${figure(path, pictures, showcase, "type-styles", "type-title")}
-      ${figure(path, pictures, showcase, "bevels", "bevels-title")}
-      ${figure(path, pictures, showcase, "patterns", "patterns-title")}
-
-      <section class="foundation" aria-labelledby="glyphs-title">
-        <h2 id="glyphs-title">Input glyphs</h2>
-        <p>
+      ${shown(
+        "type-styles",
+        "type-title",
+        "One line set in ten type styles, from 32 pixels down to 12, each beside its name",
+      )}
+      ${shown(
+        "bevels",
+        "bevels-title",
+        "Twelve boxes, one in each bevel recipe, over its name",
+      )}
+      ${shown(
+        "patterns",
+        "patterns-title",
+        "Eight boxes, one on each pattern, over its name",
+      )}
+      ${figure(path, pictures, {
+        id: "primitive-inputglyph",
+        title: "Input glyphs",
+        alt: "Buttons, keys and a chord of two, at each of the six sizes",
+        words: html`
           Six named heights, from <code>small</code> at ${String(
             INPUT_GLYPH_METRICS.sizes.small.height,
           )} pixels to <code>large</code> at ${String(
@@ -218,44 +286,43 @@ export function foundationsPage(
             "primitives.html#primitive-inputglyph",
           )}">InputGlyph</a>,
           a primitive, for the pixels each height has.
-        </p>
-        <div class="stage">${pictures.tag(
-          path,
-          "primitive-inputglyph",
-          "Input glyphs at six sizes",
-        )}</div>
-      </section>
+        `,
+      }, "glyphs-title")}
 
-      <section class="foundation" aria-labelledby="motion-title">
-        <h2 id="motion-title">Motion</h2>
-        <p>
-          Two tempos time the kit: <code>snap</code>, ${TEMPOS
-            .snap} ms, for a key
-          latching or a box appearing, and <code>fill</code>, ${TEMPOS
-            .fill} ms, for
-          a meter reaching its figure. ${animations.length} named animations are
-          keyframes and held moments in the same table, which the view plays on the
-          UI's thread and stills under reduced motion.
-        </p>
-        <ul class="names">${animations.map((name) =>
+      <section class="band" aria-labelledby="motion-title">
+        <div class="band-head">
+          <h2 id="motion-title">Motion</h2>
+          <p>
+            Two tempos time the kit: <code>snap</code>, ${TEMPOS
+              .snap} ms, for a key
+            latching or a box appearing, and <code>fill</code>, ${TEMPOS
+              .fill} ms, for
+            a meter reaching its figure. ${animations
+              .length} named animations are
+            keyframes and held moments in the same table, which the view plays on the
+            UI's thread and stills under reduced motion.
+          </p>
+        </div>
+        <ul class="names">${animations.toSorted().map((name) =>
           html`<li><code>${name}</code></li>`
         )}</ul>
       </section>
 
       <section class="foundation" aria-labelledby="layers-title">
-        <h2 id="layers-title">Layers</h2>
-        <p>
-          A <code>Layer</code> lifts what it holds out of its box's place in the
-          stacking order, to one of these levels. The list runs from the top down:
-          each level paints over those below it and takes the pointer first.
-        </p>
+        <div>
+          <h2 id="layers-title">Layers</h2>
+          <p>
+            A <code>Layer</code> lifts what it holds out of its box's place in the
+            stacking order, to one of these levels. The list runs from the top down:
+            each level paints over those below it and takes the pointer first.
+          </p>
+        </div>
         <ol class="layers" reversed>
           ${[...LAYERS].reverse().map((layer) =>
             html`<li><code>${layer}</code></li>`
           )}
         </ol>
       </section>
-      </div>
     `,
   };
 }

@@ -144,6 +144,8 @@ const PLOT_INSET = 10;
 /** Half a square marker keeps the end samples whole at a parent's margin. */
 const WELL_PLOT_INSET_X = 3;
 const AXIS_STYLE = "mono-10-axis";
+/** From one axis figure to the next, at the least. */
+const AXIS_LINE = 11;
 const TIME_STYLE = "mono-9-axis";
 /** The well's edge to the axis figures, on a well of the chart's own. */
 const AXIS_MARGIN = 8;
@@ -189,6 +191,7 @@ function buildScale(
   totals: readonly number[] | undefined,
   columnCount: number,
   formatValue: (value: number) => string,
+  mostTicks: number,
 ): ChartScale | undefined {
   if (columnCount === 0) return undefined;
   const values = totals ??
@@ -209,6 +212,7 @@ function buildScale(
   }
   return printableScale(low, high, formatValue, {
     integerOnly: values.every(Number.isInteger),
+    atMost: mostTicks,
   });
 }
 
@@ -530,10 +534,6 @@ export function Chart({
     () => isStacked ? stackTotals(series, columnCount) : undefined,
     [isStacked, series, columnCount],
   );
-  const scale = useMemo(
-    () => buildScale(series, totals, columnCount, formatValue),
-    [series, totals, columnCount, formatValue],
-  );
   // A stack reads from the top down; so do its key and its reading.
   const readingOrder = isStacked ? [...series].reverse() : series;
   // Icons and labelled readings need room above the highest mark.
@@ -541,6 +541,13 @@ export function Chart({
   const insetTop = annotations.length > 0 || hasMarkerLabels
     ? PLOT_INSET + ICON_SIZE + 4
     : PLOT_INSET;
+  const insetBottom = PLOT_INSET + (hasXAxis ? X_AXIS_HEIGHT : 0);
+  const mostTicks =
+    Math.floor((wellSize.height - insetTop - insetBottom) / AXIS_LINE) + 1;
+  const scale = useMemo(
+    () => buildScale(series, totals, columnCount, formatValue, mostTicks),
+    [series, totals, columnCount, formatValue, mostTicks],
+  );
 
   // The well's room changes with the window and with the caption under it.
   useLayoutEffect(() => {
@@ -558,6 +565,7 @@ export function Chart({
     return host.observeLayout(measure);
   }, []);
 
+  const isLabelled = emptyLabel !== undefined;
   const drawing = useMemo((): {
     commands: PlotCommand[];
     columnXs: number[];
@@ -565,10 +573,12 @@ export function Chart({
     const { width, height } = wellSize;
     if (width === 0 || height === 0) return { commands: [], columnXs: [] };
     const top = insetTop;
-    const bottom = height - PLOT_INSET - (hasXAxis ? X_AXIS_HEIGHT : 0);
+    const bottom = height - insetBottom;
 
     if (!scale) {
-      // Nothing to plot yet: the rules alone, evenly spaced.
+      // Nothing to plot yet: what the game says about it, or the rules alone,
+      // evenly spaced.
+      if (isLabelled) return { commands: [], columnXs: [] };
       const ys = Array.from(
         { length: EMPTY_GRIDLINES },
         (_, i) => top + ((bottom - top) * i) / (EMPTY_GRIDLINES - 1),
@@ -652,6 +662,7 @@ export function Chart({
     annotations,
     insetTop,
     insetX,
+    isLabelled,
     onWell,
   ]);
 
@@ -761,7 +772,7 @@ export function Chart({
             commands={drawing.commands}
           />
         </Box>
-        {isEmpty && emptyLabel !== undefined && (
+        {isEmpty && isLabelled && (
           <Box
             position="absolute"
             inset={{ top: 0, right: 0, bottom: 0, left: 0 }}

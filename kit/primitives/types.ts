@@ -206,7 +206,8 @@ export interface BoxProps extends Layout, Access {
    * nothing. Hover and focus both wait for that.
    */
   onHoverChange?: (inside: boolean) => void;
-  onFocusChange?: (focused: boolean) => void;
+  /** `marked`: the focus it took is drawn on it, as a click's is not. */
+  onFocusChange?: (focused: boolean, marked?: boolean) => void;
   onKey?: (key: KeyEvent) => boolean;
   /**
    * A pointer pressed on the box and moved: its travel since the press, as it
@@ -428,7 +429,7 @@ export interface FieldProps extends Layout, Access {
   readOnly?: boolean;
   onChange?: (value: string) => void;
   onSubmit?: (value: string) => void;
-  onFocusChange?: (focused: boolean) => void;
+  onFocusChange?: (focused: boolean, marked?: boolean) => void;
   onKey?: (key: KeyEvent) => boolean;
 }
 export type Point = readonly [x: number, y: number];

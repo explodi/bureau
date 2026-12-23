@@ -6,7 +6,9 @@ your renderer, change it while the game runs, and give it looks of your own.
 ## A small game
 
 This is a whole small game's side of it, first in TypeScript and then in C++. The steps
-that build it follow.
+that build it follow. [Liquid Assets](../examples/liquid_assets/README.md) is a game you can
+play with those steps taken, for Windows, a Mac and Linux. It says in which order to read its
+files, and how to start your own from them.
 
 ```tsx
 // ui/main.tsx
@@ -113,9 +115,9 @@ curl -L https://github.com/explodi/bureau/releases/latest/download/bureau.tar.gz
 ```
 
 That makes `third_party/bureau`, and replacing the folder updates it. `bureau.json`,
-beside the archive, names its commit and SHA-256. A particular commit's package is
-at `releases/download/main-<its first 12 characters>/bureau.tar.gz`, and its bytes
-never change.
+beside the archive, names its version, commit and SHA-256. A version's package stays
+at `releases/download/<version>/bureau.tar.gz`, and its bytes never change. The last
+number of a version is how many commits `main` had, so a later package has a higher one.
 
 From Bureau's folder, fetch Hermes, then write out the looks and compile your TSX:
 
@@ -134,6 +136,7 @@ Then, in your CMake project:
 ```cmake
 project(game LANGUAGES C CXX)
 if(APPLE)
+  enable_language(OBJC)     # for a window library such as GLFW or raylib
   enable_language(OBJCXX)   # for a game that draws with Metal
 endif()
 add_executable(game game.mm)
@@ -145,6 +148,11 @@ target_link_libraries(game PRIVATE bureau_js bureau_metal)
 # On Apple, Hermes is a framework. This runs the game from its build tree.
 set_target_properties(game PROPERTIES BUILD_RPATH "${BUREAU_HERMES_FRAMEWORKS}")
 ```
+
+On a Mac, leave both languages on in a game that draws with OpenGL too. Bureau turns on
+Objective-C++ in its own folder, and a window library brings Objective-C of its own: with
+neither named at the top, CMake stops at a `CMAKE_OBJCXX_` variable that is missing, and with
+`OBJCXX` alone it compiles the library's files as Objective-C++, which fails.
 
 Bureau's own fonts and icons are asked for through `Options::readAsset` too, by paths such
 as `/fonts/Rathaus-Regular.ttf`. Copy what is inside its `assets/` into your game's:
@@ -217,8 +225,10 @@ Ship `bundle.hbc`, `tokens.json` and your assets, with Bureau's among them. Bund
 `--developer`, and leave `BUREAU_INSPECTOR` off. Keep the `.map` files the bundler writes, to
 read a stack from a player's log.
 
-On Linux and Windows, Hermes is linked into the game. On a Mac it is a framework, which goes
-into the app:
+On Linux and Windows, Hermes is linked into the game. On Windows the game also needs the Visual
+C++ runtime, which not every player has: put its DLLs beside the game
+([the example's `CMakeLists.txt`](../examples/liquid_assets/CMakeLists.txt) does), or have your
+installer run Microsoft's. On a Mac Hermes is a framework, which goes into the app:
 
 ```cmake
 set_target_properties(game PROPERTIES
@@ -257,8 +267,10 @@ Native's Fast Refresh. It works for your own TSX and for Bureau's `kit/`.
 
 A bundle made for this holds each source file as a module of its own. A script beside
 your game watches the files and sends it the modules that changed, through the debugger
-that a developer build opens. This is tested on a Mac and on Linux, and has not been run
-on Windows yet.
+that a developer build opens. This is tested on a Mac, Linux and Windows.
+
+To see it before you set it up, run `deno task example` in Bureau's folder and save a file in
+`examples/liquid_assets/ui/`.
 
 ### In the game
 
@@ -636,6 +648,15 @@ from this guide, launches a small game with it and edits the game's interface:
 cmake -S . -B build/live -G Ninja -DBUREAU_INSPECTOR=ON
 cmake --build build/live --target bureau_live_game
 ctest --test-dir build/live --output-on-failure -R bureau_live_tests
+```
+
+The example game is played by a script, in a window that stays hidden. The test fails when
+the town or the interface is missing from the picture it leaves in `build/film/town.png`:
+
+```sh
+cmake -S site/film -B build/film -G Ninja -DBUREAU_INSPECTOR=ON
+cmake --build build/film
+deno run -A tests/example/play.ts
 ```
 
 The website in `site/` shows every component as a picture Bureau draws of

@@ -296,6 +296,8 @@ class View {
   bool dispatchKeyChain(int from, const KeyEvent& event);
   void editField(int id, const KeyEvent& event);
   void setFocus(int id, bool visible);
+  /** Tab's step round everything that takes the focus, as in a browser. */
+  void focusNext(bool backwards);
   /** How far a Scroll's content runs past its window along each axis it
    * scrolls, in its own pixels: nothing along one where it all fits. */
   struct ScrollRoom {

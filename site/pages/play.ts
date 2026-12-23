@@ -18,7 +18,7 @@ import {
 /** A value's own code in colour: a prop of a tag, or a bare value. */
 function valueCode({ code }: PlayValue): string {
   // A prop is only a prop inside its tag, so it is read in one.
-  if (!code.startsWith(" ")) return highlight(code, "tsx").value;
+  if (!/^\s/.test(code)) return highlight(code, "tsx").value;
   const before = highlight("<Box", "tsx").value;
   return highlight(`<Box${code}`, "tsx").value.slice(before.length);
 }

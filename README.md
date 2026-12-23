@@ -9,6 +9,8 @@ what is on screen keeps its state.
 It is the UI technology of [Microlandia](https://microlandia.city).
 [The website](https://bureau.tubatuba.net) shows the kit, drawn by Bureau, and
 [Integrating Bureau](docs/integrating.md) says how to put it in your game.
+[Liquid Assets](examples/liquid_assets/README.md) is a small company game made with it, to
+play, to read, and to start your own from.
 
 ## The problem
 
@@ -98,7 +100,8 @@ city running behind it, and a save is on screen there within 0.2 seconds. A bund
 players takes no edits.
 
 [Edit it while the game runs](docs/integrating.md#edit-it-while-the-game-runs) sets it
-up. It is tested on a Mac and on Linux, and has not been run on Windows yet.
+up. It is tested on a Mac, Linux and Windows. To try it on the example game, run
+`deno task example` and save a file in `examples/liquid_assets/ui/`.
 
 ## How it works
 

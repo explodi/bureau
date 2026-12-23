@@ -35,7 +35,7 @@ import {
   Text,
   type TypeStyle,
 } from "bureau/primitives";
-import { useStatus } from "./bureau_status.ts";
+import { useHint } from "./bureau_status.ts";
 
 const EDIT_KEYS = ["Backspace", "Tab", "ArrowLeft", "ArrowRight", "Delete"];
 
@@ -128,11 +128,7 @@ export const TextField = React.forwardRef<HostNode, TextFieldProps>(
     },
     ref,
   ) {
-    const status = useStatus();
-    // A field with no hint of its own must not wipe what the window is saying.
-    const showHint = (shown: boolean) => {
-      if (hint) status(shown ? hint : "");
-    };
+    const hinted = useHint(hint);
     const inputRef = useRef<HostNode | null>(null);
     const [keyboardOpen, setKeyboardOpen] = useState(false);
     const [focused, setFocused] = useState(false);
@@ -225,7 +221,7 @@ export const TextField = React.forwardRef<HostNode, TextFieldProps>(
             : undefined}
           height={32}
           padding={[0, attention ? 10 : 8]}
-          onHoverChange={showHint}
+          onHoverChange={hinted.onHoverChange}
         >
           {prefix !== undefined && affix(prefix)}
           <Field
@@ -255,10 +251,10 @@ export const TextField = React.forwardRef<HostNode, TextFieldProps>(
             onSubmit={onEnter}
             onKey={(key) => Boolean(digitsOnly) && key.phase === "down" &&
               !isDigitEditKey(key)}
-            onFocusChange={(focused) => {
+            onFocusChange={(focused, marked) => {
               if (!focused) dismissNativeKeyboard();
               setFocused(focused);
-              showHint(focused);
+              hinted.onFocusChange(focused, marked);
               onFocusChange?.(focused);
             }}
           />

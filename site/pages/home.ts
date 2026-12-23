@@ -6,50 +6,11 @@ import { type Html, html } from "../html.ts";
 import { highlight } from "../highlight.ts";
 import { href, type Page, REPOSITORY } from "../layout.ts";
 import type { Pictures } from "../picture.ts";
-import { liveBand } from "./live.ts";
+import { LOOP, PRICE } from "./example.ts";
+import { film, liveBand } from "./live.ts";
 import { looksBand } from "./looks.ts";
 import { playgrounds } from "./play.ts";
 import type { SpecimenGroup } from "../specimens/specimen.ts";
-
-const TSX = `import { useState } from "react";
-import { Box, Text } from "bureau/primitives";
-import { Button } from "bureau/kit/Bureau.tsx";
-import { render } from "bureau/kit/render.ts";
-
-function Menu() {
-  const [presses, setPresses] = useState(0);
-  return (
-    <Box direction="column">
-      <Text>{\`Pressed \${presses} times\`}</Text>
-      <Button onPress={() => setPresses(presses + 1)}>Press</Button>
-    </Box>
-  );
-}
-
-render(<Menu />);`;
-
-const CPP = `auto frame = ui.takeFrame();
-backend.upload(frame.uploads);
-if (frame.list) list = std::move(frame.list);
-
-// ...draw your game, then, in the same pass:
-if (list) backend.draw(*list, encoder, pixelWidth, pixelHeight);
-
-ui.refresh(nowMs);`;
-
-const GET = `mkdir -p third_party
-curl -L https://github.com/explodi/bureau/releases/latest/download/bureau.tar.gz |
-  tar -xz -C third_party`;
-
-const TASKS = `cd third_party/bureau
-deno task hermes                                    # the pinned Hermes, once
-deno task tokens ../../ui/tokens.json               # the looks, as JSON
-deno task bundle ../../ui/main.tsx ../../build/ui   # your TSX, as bytecode`;
-
-const CMAKE = `add_subdirectory(third_party/bureau)
-target_link_libraries(game PRIVATE bureau_js bureau_metal)
-# On Apple, Hermes is a framework: this is where it is.
-set_target_properties(game PROPERTIES BUILD_RPATH "\${BUREAU_HERMES_FRAMEWORKS}")`;
 
 /** The renderers Bureau has a backend for, and the target a game links. Short names
  * come first, so the list widens as it goes down the page. */
@@ -108,15 +69,7 @@ const MOSAIC = [
   "prompt-styles",
   "menu-bar",
   "gamepad-keyboard-ja",
-  "card-hint",
-];
-
-const LANGUAGES: [string, string][] = [
-  ["en", "English"],
-  ["pl", "Polish"],
-  ["ru", "Russian"],
-  ["ja", "Japanese"],
-  ["zh", "Chinese"],
+  "instrument",
 ];
 
 function code(text: string, language: string, label: string): Html {
@@ -126,20 +79,11 @@ function code(text: string, language: string, label: string): Html {
 </figure>`;
 }
 
-function hero(path: string, pictures: Pictures): Html {
-  const quads = pictures.has("hero-quads");
-  // How many quads the renderer was handed for the frame, written beside it.
-  const counted = pictures.read("hero-quads.json") as
-    | { quads: number; clips: number }
-    | undefined;
-  const handed = counted
-    ? `${
-      counted.quads.toLocaleString("en")
-    } textured quads in order, each with one of ${counted.clips} clips`
-    : "textured quads, in order, each with its clip";
+function hero(path: string): Html {
   return html`
     <section class="hero" aria-labelledby="hero-title">
       <h1 id="hero-title">Write your C++ game's UI in React</h1>
+      ${film(path)}
       <div class="hero-foot">
         <p class="lead">
           Bureau draws it in your own render pass, on Metal, Vulkan, Direct3D or
@@ -163,40 +107,53 @@ function hero(path: string, pictures: Pictures): Html {
           </p>
         </div>
       </div>
-      <figure class="hero-figure">
-        <div class="xray" ${quads
-          ? html`
-            data-xray
-          `
-          : ""}>
-          ${pictures.tag(
-            path,
-            "hero",
-            "A game's screen drawn by Bureau: a budget window, a district instrument and controller prompts over a city map.",
-            { eager: true, className: "xray-ui" },
-          )}
-          ${quads
-            ? html`
-              <div class="xray-quads" aria-hidden="true">${pictures.tag(
-                path,
-                "hero-quads",
-                "",
-                {
-                  eager: true,
-                },
-              )}</div>
-              <input class="xray-handle" type="range" min="0" max="100" value="58"
-                aria-label="How much of the finished screen to show; the rest shows its display list">
-            `
-            : ""}
-        </div>
-        <figcaption>
-          A screen drawn by Bureau through its Metal backend.${quads
-            ? ` Drag across it to see what your renderer is handed for the frame: ${handed}.`
-            : ""}
-        </figcaption>
-      </figure>
     </section>
+  `;
+}
+
+/** A screen that is dragged aside to show the quads it is made of. */
+function displayList(path: string, pictures: Pictures): Html {
+  const quads = pictures.has("hero-quads");
+  // How many quads the renderer was handed for the frame, written beside it.
+  const counted = pictures.read("hero-quads.json") as
+    | { quads: number; clips: number }
+    | undefined;
+  const handed = counted
+    ? `${
+      counted.quads.toLocaleString("en")
+    } textured quads in order, each with one of ${counted.clips} clips`
+    : "textured quads, in order, each with its clip";
+  return html`
+    <figure class="xray-figure">
+      <div class="xray" ${quads
+        ? html`
+          data-xray
+        `
+        : ""}>
+        ${pictures.tag(
+          path,
+          "hero",
+          "A game's screen drawn by Bureau: a budget window, a district instrument and controller prompts over a city map.",
+          { className: "xray-ui" },
+        )}
+        ${quads
+          ? html`
+            <div class="xray-quads" aria-hidden="true">${pictures.tag(
+              path,
+              "hero-quads",
+              "",
+            )}</div>
+            <input class="xray-handle" type="range" min="0" max="100" value="58"
+              aria-label="How much of the finished screen to show; the rest shows its display list">
+          `
+          : ""}
+      </div>
+      <figcaption>
+        A screen drawn by Bureau through its Metal backend.${quads
+          ? ` Drag across it to see what your renderer is handed for the frame: ${handed}.`
+          : ""}
+      </figcaption>
+    </figure>
   `;
 }
 
@@ -215,9 +172,11 @@ export function homePage(
     description:
       "Write your C++ game's UI in React and TypeScript, and draw it in your own render pass on Metal, Vulkan, Direct3D or OpenGL, with no browser in the way.",
     section: "home",
-    scripts: ["xray.js", "play.js"],
+    scripts: ["xray.js", "live.js", "play.js"],
     body: html`
-      ${hero(path, pictures)}
+      ${hero(path)}
+
+      ${liveBand(path)}
 
       <section class="band band-problem" aria-labelledby="problem-title">
         <div class="band-row">
@@ -258,8 +217,6 @@ export function homePage(
         </div>
       </section>
 
-      ${liveBand(path, pictures)}
-
       <section class="band" aria-labelledby="sides-title">
         <div class="band-row">
           <div class="prose">
@@ -270,46 +227,17 @@ export function homePage(
               it input, and each frame takes the newest display list and draws it in
               the pass it already has.
             </p>
-          </div>
-          <div class="sides">
-            ${code(TSX, "tsx", "ui/main.tsx")}
-            ${code(CPP, "cpp", "A frame of your game")}
-          </div>
-        </div>
-      </section>
-
-      <section class="band band-threads" aria-labelledby="threads-title">
-        <div class="band-row">
-          <div class="prose">
-            <h2 id="threads-title">Two threads that meet over immutable data</h2>
             <p>
-              At run time the UI lives on a thread of its own, so a slow screen
-              never holds up your frame. React commits into the view as a stream of
-              integers; the view lays out with Yoga, sets text with HarfBuzz and
-              paints into quads. Your render thread takes the newest list when it
-              draws.
+              Here is how
+              <a href="${REPOSITORY}/tree/main/examples/liquid_assets">Liquid
+              Assets</a> sets the price of a rubber duck, and the loop that draws
+              the window it is set in.
             </p>
           </div>
-          <ol class="threads" aria-label="One frame, from your input to your pass">
-            <li class="thread thread-ui">
-              <h3>UI thread, in Hermes</h3>
-              <ol>
-                <li>React renders your components</li>
-                <li>Commits, as a stream of integers, into the view</li>
-                <li>Layout (Yoga), text (HarfBuzz) and painting into quads</li>
-                <li>Events reach your handlers</li>
-              </ol>
-            </li>
-            <li class="thread thread-game">
-              <h3>Your render thread</h3>
-              <ol>
-                <li><code>ui.pointer()</code>, <code>ui.key()</code>: input goes in</li>
-                <li><code>ui.takeFrame()</code>: the newest display list and atlas pixels</li>
-                <li><code>backend.draw()</code> in your own pass</li>
-                <li><code>ui.refresh(nowMs)</code>: the UI's animation frames</li>
-              </ol>
-            </li>
-          </ol>
+          <div class="sides sides-game">
+            ${code(PRICE, "tsx", "ui/Price.tsx")}
+            ${code(LOOP, "cpp", "src/main.cpp, shortened")}
+          </div>
         </div>
       </section>
 
@@ -416,31 +344,6 @@ export function homePage(
         </div>
       </section>
 
-      <section class="band band-languages" aria-labelledby="languages-title">
-        <div class="band-row">
-          <div class="prose">
-            <h2 id="languages-title">“3 coins” in Polish, without a browser</h2>
-            <p>
-              Bureau handles Latin, Cyrillic and CJK text, and formats numbers, dates
-              and plurals itself. Each language maps the kit's type roles to fonts
-              that carry its script, and breaks its lines by its own rules. This is
-              one component in five languages.
-            </p>
-          </div>
-          <ul class="languages">
-            ${LANGUAGES.map(([language, name]) =>
-              html`<li lang="${language}">${
-                pictures.tag(
-                  path,
-                  `treasury-${language}`,
-                  `The treasury window in ${name}`,
-                )
-              }<span lang="en">${name}</span></li>`
-            )}
-          </ul>
-        </div>
-      </section>
-
       <section class="band band-backends" aria-labelledby="backends-title">
         <div class="band-row">
           <div class="prose">
@@ -459,47 +362,12 @@ export function homePage(
               that is new to your platform has a test waiting for it.
             </p>
           </div>
+          ${displayList(path, pictures)}
           <ul class="renderers">
             ${RENDERERS.map(([name, target]) =>
               html`<li>${name} <code>${target}</code></li>`
             )}
           </ul>
-        </div>
-      </section>
-
-      <section class="band band-start" aria-labelledby="start-title">
-        <div class="band-row">
-          <div class="prose">
-            <h2 id="start-title">Put it in your game</h2>
-            <p>
-              You need CMake, Ninja, a C++20 compiler and
-              <a href="https://deno.com">Deno</a>, which runs the TypeScript
-              toolchain. The guide lists what Linux and Windows need besides. Each
-              commit of <code>main</code> that passes its tests is
-              published as a package.
-            </p>
-          </div>
-          <ol class="steps">
-            <li>
-              <h3>Copy the newest package into your repository</h3>
-              ${code(GET, "sh", "Shell")}
-            </li>
-            <li>
-              <h3>Fetch Hermes, write out the looks, compile your TSX</h3>
-              ${code(TASKS, "sh", "Shell")}
-            </li>
-            <li>
-              <h3>Link Bureau and the backend you draw with</h3>
-              ${code(CMAKE, "cmake", "CMakeLists.txt")}
-            </li>
-          </ol>
-          <p class="keys">
-            <a class="key" href="${href(
-              path,
-              "docs/integrating.html",
-            )}">Read the guide</a>
-            <a class="key" href="${REPOSITORY}">Bureau on GitHub</a>
-          </p>
         </div>
       </section>
     `,

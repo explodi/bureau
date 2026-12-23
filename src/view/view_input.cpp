@@ -286,13 +286,26 @@ void View::setFocus(int id, bool visible) {
     }
     caretMovedMs_ = nowMs_;
     if (fresh != nullptr && flag(*fresh, "onFocusChange")) {
-      call(id, "onFocusChange", Json::array({true}));
+      const bool isMarked = focusMarkOf(id) != FocusMark::None;
+      call(id, "onFocusChange", Json::array({true, isMarked}));
     }
     if (inputMode_ == "gamepad" && isNavigable(id)) {
       call(0, "__feedback", Json::array({"move"}));
     }
   }
   call(0, "__focus", Json::array({id}));
+}
+
+void View::focusNext(bool backwards) {
+  const std::vector<int> stops = focusables(0, true);
+  if (stops.empty()) return;
+  const auto at = std::find(stops.begin(), stops.end(), focused_);
+  const bool isFirst = at == stops.begin();
+  const bool isLast = at == stops.end() || at + 1 == stops.end();
+  const int next = backwards ? (isFirst ? stops.back() : *(at - 1))
+                             : (isLast ? stops.front() : *(at + 1));
+  setFocus(next, true);
+  scrollIntoView(next);
 }
 
 View::ScrollRoom View::scrollRoom(int id) const {
@@ -1069,6 +1082,8 @@ void View::deliverKey(KeyEvent event) {
   call(0, "__keyHold", Json::array({key}));
   if (truthy(call(0, "__captureKeys", Json::array({key})))) return;
   if (focused_ != 0 && dispatchKeyChain(focused_, event)) return;
+  const bool isShortcut = event.control || event.alt || event.meta;
+  if (event.key == "Tab" && event.down && !isShortcut) focusNext(event.shift);
   // A field edits with the keys that are not characters, and with the
   // clipboard's; the characters arrive as typed text.
   const bool clipboardKey = event.meta || event.control;

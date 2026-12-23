@@ -34,7 +34,16 @@ const PROPS: Record<string, string[]> = {
     "binding",
     "count",
   ],
-  Image: ["source", "pixelScale", "tint", "silhouette", "outline", "frames"],
+  Image: [
+    "source",
+    "pixelScale",
+    "outline",
+    "tint",
+    "silhouette",
+    "stipple",
+    "shadow",
+    "frames",
+  ],
   Scroll: ["axis", "scrollbar", "header", "offset", "onScroll"],
   Field: ["value", "kind", "min", "max", "maxLength", "onChange", "onSubmit"],
   Plot: ["width", "height", "commands", "stipple"],
@@ -47,7 +56,9 @@ const KIT = new URL("../../kit/", import.meta.url);
 /** The kit's components that import each primitive, by file name. */
 function builtOn(): Map<string, string[]> {
   const users = new Map<string, string[]>();
-  for (const entry of Deno.readDirSync(KIT)) {
+  const files = [...Deno.readDirSync(KIT)]
+    .toSorted((a, b) => a.name.localeCompare(b.name, "en"));
+  for (const entry of files) {
     if (!entry.name.endsWith(".tsx") || entry.name.includes(".test.")) continue;
     const source = Deno.readTextFileSync(new URL(entry.name, KIT));
     const imports = [

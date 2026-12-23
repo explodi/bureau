@@ -120,6 +120,8 @@ code {
   padding: 0 4px;
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--ice);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 h1,
@@ -144,6 +146,7 @@ h3 {
 p {
   margin: 0 0 1em;
   max-width: 62ch;
+  text-wrap: pretty;
 }
 .lead {
   font-size: clamp(22px, 2.1vw, 30px);
@@ -290,38 +293,49 @@ p {
   white-space: nowrap;
 }
 
-/* The home page's picture hangs over the edge of its floor. */
+/* The film is what the home page opens on, so its words make room for it. */
 .page-home .hero {
-  padding-bottom: 0;
-  background: linear-gradient(
-    var(--floor) calc(100% - 260px),
-    var(--white) calc(100% - 260px)
-  );
-  border-bottom: 0;
+  padding-top: clamp(28px, 3.4vw, 56px);
 }
 .hero-figure {
-  margin: clamp(40px, 5vw, 72px) 0 0;
+  margin: clamp(24px, 2.6vw, 40px) 0 0;
 }
-.hero-figure figcaption {
+.hero-figure figcaption,
+.xray-figure figcaption {
   margin-top: 16px;
   max-width: 62ch;
+}
+.xray-figure {
+  margin: clamp(40px, 5vw, 72px) 0 0;
 }
 .xray {
   --reveal: 100%;
   position: relative;
-  width: fit-content;
-  max-width: 100%;
+  /* Its pictures have a few clear pixels round them, for shadows. They hang
+   * over, so that what is drawn stands at the column's edge. */
+  margin: 0 -0.39%;
   line-height: 0;
+}
+/* site/xray.js moves the divider to the pointer: a finger's sideways, while up
+ * and down still scrolls the page. */
+.xray[data-xray] {
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.xray[data-xray] img {
+  pointer-events: none;
 }
 .xray-ui {
   display: block;
-  width: min(100%, 1312px);
+  width: 100%;
 }
+/* The ground behind the outlines stops where the other picture does. */
 .xray-quads {
   position: absolute;
   inset: 0;
   background: var(--valhalla);
-  clip-path: inset(0 0 0 var(--reveal));
+  clip-path: inset(0.62% 0.39% 0.62% var(--reveal));
 }
 .xray-quads img {
   display: block;
@@ -340,14 +354,29 @@ p {
   outline: 2px solid var(--black);
   pointer-events: none;
 }
+/* What marks the divider as something to take hold of. */
+.xray[data-xray]::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: var(--reveal);
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  background: var(--yellow)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M8 5v10L3 10zM12 5v10l5-5z'/%3E%3C/svg%3E")
+    center / 32px;
+  outline: 2px solid var(--black);
+  pointer-events: none;
+}
+/* The keyboard's and the screen reader's way to move it. */
 .xray-handle {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   margin: 0;
   opacity: 0;
-  cursor: ew-resize;
+  pointer-events: none;
 }
 .xray:has(.xray-handle:focus-visible) {
   outline: 3px solid var(--navy);
@@ -358,6 +387,8 @@ p {
 
 .band {
   padding: clamp(56px, 7vw, 112px) var(--edge);
+  /* A divider waiting at a picture's edge is half outside it. */
+  overflow-x: clip;
 }
 .band + .band {
   border-top: var(--rule);
@@ -411,19 +442,31 @@ p {
   margin: 0;
 }
 
+/* Two wells as tall as each other, the wider for the code with longer lines. */
 .sides {
   margin-top: 48px;
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 24px;
-  align-items: start;
+}
+.sides-game {
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+}
+.sides-game pre {
+  padding: 20px 16px;
 }
 
 .code-well {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   margin: 0;
 }
+.code-well pre {
+  flex: 1;
+}
 .code-well figcaption {
-  display: inline-block;
+  align-self: flex-start;
   font-size: 17px;
   line-height: 1;
   padding: 9px 14px 8px;
@@ -464,40 +507,6 @@ pre {
   color: var(--tan);
 }
 
-.threads {
-  list-style: none;
-  margin: 48px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: var(--rule);
-}
-.thread {
-  padding: 24px 28px 30px;
-}
-.thread h3 {
-  margin-bottom: 18px;
-}
-.thread ol {
-  margin: 0;
-  padding-left: 1.3em;
-}
-.thread li + li {
-  margin-top: 8px;
-}
-.thread-ui {
-  background: var(--ice);
-}
-.thread-game {
-  background: var(--slate);
-  color: var(--white);
-}
-.thread-game code {
-  background: none;
-  box-shadow: none;
-  padding: 0;
-}
-
 .band-ledger h2 {
   max-width: 12em;
 }
@@ -524,6 +533,17 @@ pre {
 }
 .ledger-isnt {
   color: var(--gray-dark);
+}
+@media (min-width: 701px) {
+  /* Each thing it is stands level with one it isn't. */
+  .ledger ul {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+  }
+  .ledger li:last-child {
+    padding-bottom: 0;
+  }
 }
 
 /* The primitives, named as large as the page allows. */
@@ -579,7 +599,8 @@ pre {
   grid-row: 1 / span 2;
   display: grid;
   place-items: center;
-  min-height: 420px;
+  /* As tall as the longest code beside it, so no tab moves the page. */
+  min-height: 480px;
   padding: 24px;
   overflow: hidden;
   line-height: 0;
@@ -607,7 +628,7 @@ pre {
   outline-offset: -6px;
 }
 .play-side {
-  padding: 24px 28px 26px;
+  padding: 24px 24px 26px;
 }
 .play-invitation {
   font-size: 24px;
@@ -694,70 +715,113 @@ fieldset.play-control .choices {
 .play-code {
   grid-column: 2;
   min-height: 200px;
+  padding: 20px 24px;
   font-size: 14px;
 }
 .band-primitives > .band-row > .keys {
   margin-top: 32px;
 }
 
-/* A component edited as its game runs. Every save's picture and code stand in
- * one place, so the band keeps its height, and the chosen one shows. */
+/* The film of a game whose interface is written as it runs: the file and the
+ * game are one figure, side by side, over the keys that play it. */
 .band-live {
   background: var(--ice);
 }
-.live {
+.film {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-  margin-top: 48px;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 14fr);
+  position: relative;
+  border: var(--rule);
+  background: var(--valhalla);
 }
-.live-saves {
-  grid-column: 1 / -1;
+/* The game says how tall the figure is; the file scrolls inside that. */
+.film-file {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  contain: size;
+  color: var(--white);
+}
+.film p {
+  max-width: none;
+}
+.film-tab {
+  display: flex;
   align-items: center;
+  gap: 10px;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: 12px 22px 0;
+  font-size: 17px;
 }
-.live-saves legend {
-  float: left;
-  margin-right: 8px;
-  padding: 0;
+.film-tab span {
+  width: 10px;
+  height: 10px;
+  background: var(--yellow);
 }
-.live-stage,
-.live-code,
-.live-told {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+.film-tab span[hidden] {
+  display: none;
 }
-.live-stage {
-  line-height: 0;
-}
-:is(.live-stage, .live-code, .live-told) > * {
-  grid-area: 1 / 1;
-  visibility: hidden;
-}
-.live:has([value="first"]:checked) .live-first,
-.live:has([value="price"]:checked) .live-price,
-.live:has([value="meter"]:checked) .live-meter,
-.live:has([value="broken"]:checked) .live-broken {
-  visibility: visible;
-}
-.live pre {
-  font-size: 14px;
-}
-.live mark {
-  display: inline-block;
-  min-width: 100%;
-  color: inherit;
-  background: var(--navy);
-}
-.live-told pre {
+.film pre {
+  position: relative;
   padding: 14px 22px;
-  background: var(--black);
+  font-size: 13px;
+  background: none;
+  overflow: hidden;
 }
-.live-game > p {
-  margin: 24px 0 0;
+/* The caret counts in characters of the size around it. */
+.film pre code {
+  font-size: 1em;
+}
+/* Room to have any line at the editor's top. */
+.film-live pre::after {
+  content: "";
+  display: block;
+  height: 100%;
+}
+.film-caret {
+  display: none;
+}
+.film-live .film-caret {
+  position: absolute;
+  top: calc(14px + var(--row, 0) * 1lh);
+  left: calc(22px + var(--column, 0) * 1ch);
+  display: block;
+  width: 2px;
+  height: 1lh;
+  background: var(--yellow);
+}
+/* What the script beside the game prints. */
+.film-told {
+  margin: 0;
+  padding: 10px 22px 12px;
+  min-height: calc(1lh + 22px);
+  font: 13px/1.5 var(--mono);
+  white-space: pre-wrap;
+  border-top: 2px solid var(--gray-dark);
+}
+.film-game {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+/* The film plays by itself. Tab finds the way to stop it. */
+.film-pause {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 17px;
+  color: var(--black);
+  background: var(--yellow);
+  border: var(--rule);
+}
+.film-pause:not(:focus-visible) {
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 
 /* A racing game's looks: the band is as dark as its garage is loud. */
@@ -769,24 +833,20 @@ fieldset.play-control .choices {
   color: var(--white);
 }
 .look-choices {
-  align-items: center;
+  display: flow-root;
   margin: 48px 0 24px;
   padding: 0;
   border: 0;
 }
 .look-choices legend {
   float: left;
+  margin-right: 16px;
+  padding: 4px 0 0;
+}
+.look-choices .choice {
   margin-right: 8px;
-  padding: 0;
-}
-.looks {
-  width: min(100%, 1312px);
-}
-.looks .xray-ui {
-  width: 100%;
 }
 .band-looks .code-well pre {
-  max-height: 560px;
   background: var(--black);
 }
 .band-looks .code-well figcaption {
@@ -818,12 +878,20 @@ fieldset.play-control .choices {
   list-style: none;
   margin: 56px 0 0;
   padding: 0;
-  columns: 2 420px;
-  column-gap: 40px;
 }
 .mosaic li {
   break-inside: avoid;
-  margin-bottom: 40px;
+  padding-bottom: 40px;
+}
+@media (min-width: 701px) {
+  /* Four and four, which come out as tall as each other. */
+  .mosaic {
+    columns: 2;
+    column-gap: 40px;
+  }
+  .mosaic li:nth-child(5) {
+    break-before: column;
+  }
 }
 .mosaic a {
   display: inline-block;
@@ -832,32 +900,16 @@ fieldset.play-control .choices {
 .mosaic a:hover {
   background: none;
 }
-.mosaic img,
-.languages img {
+.mosaic img {
   display: block;
 }
-.mosaic span,
-.languages span {
+.mosaic span {
   display: block;
   margin-top: 10px;
 }
 .mosaic a:hover span {
   text-decoration: underline;
   text-decoration-thickness: 2px;
-}
-.languages {
-  list-style: none;
-  margin: 48px calc(-1 * var(--edge)) 0;
-  padding: 0 var(--edge) 12px;
-  display: flex;
-  gap: 24px;
-  overflow-x: auto;
-}
-.languages li {
-  flex: none;
-}
-.languages img {
-  max-width: none;
 }
 
 .sheet {
@@ -907,40 +959,19 @@ fieldset.play-control .choices {
   box-shadow: none;
 }
 
-.steps {
-  list-style: none;
-  counter-reset: step;
-  margin: 56px 0 40px;
-  padding: 0;
-  display: grid;
-  gap: 40px;
-}
-.steps li {
-  counter-increment: step;
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 16px 64px;
-  border-top: var(--rule);
-  padding-top: 18px;
-}
-.steps h3::before {
-  content: counter(step) ". ";
-}
-
 /* ── Stages: what a picture stands on ────────────────────────────────── */
 
 .stage {
   padding: 32px;
-  overflow-x: auto;
   line-height: 0;
   background: var(--paper);
 }
-.stage img {
-  max-width: none;
-}
+/* A long list of names goes on under its first line, a little further in. */
 .import {
-  padding: 14px 18px;
+  padding: 14px 18px 14px calc(18px + 2ch);
   font-size: 14px;
+  text-indent: -2ch;
+  white-space: pre-wrap;
 }
 .hero .import {
   white-space: pre-wrap;
@@ -986,6 +1017,7 @@ fieldset.play-control .choices {
 }
 .facts dd {
   margin: 0;
+  text-wrap: pretty;
 }
 
 /* ── Primitives ──────────────────────────────────────────────────────── */
@@ -1004,7 +1036,8 @@ fieldset.play-control .choices {
   gap: 32px 64px;
   padding: clamp(48px, 5vw, 80px) var(--edge);
 }
-.primitive + .primitive {
+.primitive + .primitive,
+.primitives + .band {
   border-top: var(--rule);
 }
 .primitive h2 {
@@ -1096,33 +1129,52 @@ fieldset.play-control .choices {
 
 /* ── Foundations ─────────────────────────────────────────────────────── */
 
-.foundations {
-  padding: 72px var(--edge) 96px;
-}
+/* Words beside what they are about. The rest of the page is bands. */
 .foundation {
-  margin-bottom: 96px;
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 32px 48px;
+  align-items: start;
+  padding: clamp(48px, 5vw, 80px) var(--edge);
+  border-top: var(--rule);
 }
-.yours {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 32px;
-  align-items: flex-start;
-}
-.foundation > p + pre {
-  margin: 16px 0 24px;
-}
-.foundation > .stage + p {
-  margin-top: 28px;
-}
-.foundation > h2 {
+.foundation h2 {
   margin-bottom: 20px;
 }
+.foundation p {
+  margin: 0;
+}
+.foundation + .band {
+  border-top: var(--rule);
+}
+/* One window in two looks, one over the other, beside the file between them. */
+.yours {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 48px;
+}
+.yours .stage {
+  display: grid;
+  gap: 24px;
+  align-content: center;
+}
+.yours-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 24px 64px;
+  margin-top: 48px;
+}
+.yours-tools p:last-child {
+  margin: 0;
+}
+/* Its 32 colours fill every row: eight, four or two to each. */
 .palette {
   list-style: none;
-  margin: 28px 0 0;
+  margin: 48px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   border-top: var(--rule);
   border-left: var(--rule);
 }
@@ -1157,17 +1209,32 @@ fieldset.play-control .choices {
 .swatch-none {
   background: repeating-linear-gradient(45deg, #fff 0 3px, #ccc 3px 6px);
 }
+.roles td > .swatch {
+  margin-right: 10px;
+}
+/* A long name breaks beside its swatch, not under it. */
+.roles .swatch + span {
+  display: inline-block;
+  max-width: calc(100% - 34px);
+  vertical-align: top;
+}
 .names {
   list-style: none;
-  margin: 24px 0 0;
+  margin: 48px 0 0;
   padding: 0;
   columns: 4 240px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.names code {
+  padding: 0;
+  background: none;
+  box-shadow: none;
 }
 .layers {
-  margin: 28px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
-  max-width: 460px;
   border: var(--rule);
 }
 .layers li {
@@ -1206,15 +1273,59 @@ input[type="search"] {
   border: 2px solid var(--black);
   border-radius: 0;
 }
-input[type="range"] {
+select {
+  appearance: none;
+  padding-right: 34px;
+  background: var(--white)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 3h10L6 10z'/%3E%3C/svg%3E")
+    right 11px center / 12px no-repeat;
+  cursor: pointer;
+}
+/* A slider is a key on a rule, and a box is ticked in the keys' yellow. */
+:where(input[type="range"]) {
   width: 150px;
-  accent-color: var(--black);
+}
+input[type="range"]:not(.xray-handle) {
+  appearance: none;
+  height: 28px;
+  margin: 0;
+  background: linear-gradient(var(--black), var(--black)) center / 100% 2px
+    no-repeat;
+  cursor: pointer;
+}
+input[type="range"]:not(.xray-handle)::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 26px;
+  background: var(--white);
+  border: 2px solid var(--black);
+  border-radius: 5px;
+  box-shadow: inset 0 -3px 0 0 var(--gray-medium);
+}
+input[type="range"]:not(.xray-handle)::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 18px;
+  height: 26px;
+  background: var(--white);
+  border: 2px solid var(--black);
+  border-radius: 5px;
+  box-shadow: inset 0 -3px 0 0 var(--gray-medium);
 }
 input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
+  appearance: none;
+  flex: none;
+  width: 24px;
+  height: 24px;
   margin: 0;
-  accent-color: var(--black);
+  background: var(--white);
+  border: 2px solid var(--black);
+  cursor: pointer;
+}
+input[type="checkbox"]:checked {
+  background: var(--yellow)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10l4.5 4.5L16 6' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 output {
   font-variant-numeric: tabular-nums;
@@ -1225,19 +1336,23 @@ output {
   border-bottom: var(--rule);
 }
 .desk-controls,
+.desk-ticks,
 .explorer-tools {
   display: flex;
   flex-wrap: wrap;
   gap: 14px 30px;
   align-items: center;
+}
+.desk-controls,
+.explorer-tools {
   margin: 28px 0 0;
 }
 .desk-controls output {
   min-width: 3.6em;
 }
 .desk-paper {
-  margin: 24px calc(-1 * var(--gutter)) 24px;
-  padding: 24px var(--gutter);
+  margin: 24px calc(-1 * var(--edge)) 24px;
+  padding: 24px var(--edge);
   min-height: 240px;
   background: var(--paper);
   overflow: hidden;
@@ -1261,6 +1376,15 @@ output {
   gap: 4px 26px;
   margin: 48px 0 0;
   font-size: 22px;
+}
+@media (min-width: 701px) {
+  /* Sixteen names, in two rows of eight or four of four. */
+  .poem-index {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    column-gap: 0;
+    justify-items: start;
+  }
 }
 .poem-index a {
   text-decoration: none;
@@ -1555,15 +1679,16 @@ output {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 14px 20px;
+  /* Sixteen of them, so in fours. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 12px;
 }
 .pairs li {
   white-space: nowrap;
 }
 .pair-large {
   display: block;
-  font-size: 38px;
+  font-size: 36px;
   line-height: 1.1;
 }
 .pair-small {
@@ -1629,24 +1754,34 @@ output {
   overflow-x: auto;
   line-height: 0;
 }
+/* Its clear pixels are enlarged with the rest: nine of them on the left. */
 .raster img {
   max-width: none;
+  margin-left: -9px;
 }
 .raster figcaption {
   margin-top: 14px;
 }
 .in-use {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 32px;
-  align-items: flex-start;
   margin-top: 48px;
   line-height: 0;
 }
-.in-use > :first-child {
-  width: 100%;
+.in-use-row {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
 }
-.in-use > :first-child img {
+.in-use-row img {
+  flex: none;
+}
+/* The sheet and the keyboard, brought to one height that fills the page. */
+.in-use-row:last-child img {
+  width: auto;
+  height: min(350px, 27vw);
+}
+.in-use-row img:only-child {
   width: 100%;
 }
 
@@ -1662,7 +1797,9 @@ output {
   position: sticky;
   top: 0;
   align-self: start;
-  padding-top: 56px;
+  max-height: 100vh;
+  overflow-y: auto;
+  padding: 56px 0 24px;
   font-size: 17px;
   line-height: 1.3;
 }
@@ -1737,28 +1874,105 @@ output {
   background: var(--black);
   color: var(--white);
 }
+/* The page's own columns: the words, then the way to the rest of the site. */
 .footer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  column-gap: 64px;
   padding: 48px var(--edge) 56px;
 }
 .footer a:hover {
   color: var(--black);
 }
+.footer :focus-visible {
+  outline-color: var(--yellow);
+}
 .footer-links {
+  grid-column: 2;
+  grid-row: 1 / span 2;
   list-style: none;
-  margin: 32px 0 0;
+  margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 28px;
+  columns: 2;
+  column-gap: 28px;
+}
+.footer-links li {
+  margin-bottom: 8px;
+}
+
+/* In a system's own high contrast, the controls are the system's too. */
+@media (forced-colors: active) {
+  select,
+  input[type="checkbox"],
+  input[type="range"]:not(.xray-handle) {
+    appearance: auto;
+    background: none;
+  }
+}
+
+/* ── Fingers ─────────────────────────────────────────────────────────── */
+
+@media (pointer: coarse) {
+  .key-small,
+  .code summary {
+    min-height: 44px;
+  }
+  .choice span {
+    padding: 12px 13px 14px;
+  }
+  .choice input:checked + span {
+    padding: 14px 13px 12px;
+  }
+  fieldset.play-control legend {
+    padding-top: 12px;
+  }
+  .check {
+    min-height: 44px;
+  }
+  input[type="range"]:not(.xray-handle) {
+    height: 44px;
+  }
+  .primitive-index a,
+  .library-index > ul > li > a,
+  .doc-index a,
+  .footer-links a {
+    display: inline-block;
+    padding: 7px 0;
+  }
 }
 
 /* ── Narrow screens ──────────────────────────────────────────────────── */
+
+/* Two columns of code, or a picture beside its code, need a wide page. */
+@media (max-width: 1279px) {
+  .sides,
+  .sides-game,
+  .yours,
+  .yours-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .yours .stage {
+    grid-template-columns: repeat(2, auto);
+    justify-content: start;
+  }
+  .play {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto;
+  }
+  .play-stage {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    min-height: 340px;
+    border-right: 0;
+    border-bottom: var(--rule);
+  }
+}
 
 @media (max-width: 1000px) {
   .hero-foot,
   .band .prose:has(> h2),
   .band-head,
-  .live,
+  .film,
   .sides,
   .primitive,
   .primitive-more article,
@@ -1767,19 +1981,41 @@ output {
   .poem,
   .explorer-body,
   .pair-row,
-  .play,
-  .steps li {
+  .play {
     grid-template-columns: minmax(0, 1fr);
   }
-  .play-stage {
-    grid-row: auto;
-    min-height: 340px;
-    padding: 20px;
-    border-right: 0;
+  .foundation,
+  .mixed li,
+  .footer-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The game above, and as much of the file as fits under it. */
+  .film-game {
+    grid-row: 1;
     border-bottom: var(--rule);
+  }
+  .film-file {
+    height: 402px;
+  }
+  .play-stage {
+    padding: 20px;
   }
   .play-code {
     grid-column: 1;
+  }
+  .palette,
+  .poem-index {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .in-use-row {
+    flex-wrap: wrap;
+  }
+  .in-use-row:last-child img {
+    height: auto;
+  }
+  .footer-links {
+    grid-area: auto;
+    margin-top: 20px;
   }
   .band .prose > :not(h2),
   .band-head > :not(h2),
@@ -1829,8 +2065,13 @@ output {
   body {
     font-size: 18px;
   }
+  .film pre {
+    font-size: 11px;
+  }
+  .film-file {
+    height: 350px;
+  }
   .options,
-  .threads,
   .ledger {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1840,6 +2081,35 @@ output {
   }
   .stage {
     padding: 16px;
+  }
+  pre {
+    padding: 16px;
+    font-size: 14px;
+  }
+  .import {
+    padding: 14px 16px 14px calc(16px + 2ch);
+  }
+  .yours .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .palette {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .play-side {
+    padding: 20px 16px 22px;
+  }
+  .play-code {
+    min-height: 0;
+    padding: 16px;
+  }
+  /* What a control turns stands over its choices. */
+  fieldset.play-control legend {
+    float: none;
+    width: auto;
+    padding: 0 0 8px;
+  }
+  fieldset.play-control .choices {
+    margin-left: 0;
   }
   .menubar-row {
     padding: 0;
@@ -1858,14 +2128,8 @@ output {
     padding: 13px 6px 16px;
     font-size: 15px;
   }
-  .page-home .hero {
-    background: linear-gradient(
-      var(--floor) calc(100% - 200px),
-      var(--white) calc(100% - 200px)
-    );
-  }
-  .mixed li {
-    grid-template-columns: minmax(0, 1fr);
+  .pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .regions {
     grid-template-columns: repeat(2, minmax(0, 1fr));

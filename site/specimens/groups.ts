@@ -10,7 +10,6 @@ import { PRIMITIVES } from "./primitives.tsx";
 import { SHOWCASE } from "./showcase.tsx";
 import { PLAY_SPECIMENS } from "./play.tsx";
 import { GARAGE_SPECIMENS } from "./garage.tsx";
-import { LIVE_SPECIMENS } from "./live.tsx";
 
 export { PRIMITIVES, SHOWCASE };
 
@@ -29,6 +28,5 @@ export const EVERY_SPECIMEN = [
   ...PRIMITIVES.specimens,
   ...SHOWCASE.specimens,
   ...GARAGE_SPECIMENS,
-  ...LIVE_SPECIMENS,
   ...PLAY_SPECIMENS,
 ];

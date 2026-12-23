@@ -4,7 +4,14 @@
  * control's help text goes into its window's status bar while it is focused or
  * hovered (see Bureau.tsx for the why).
  */
-import { createContext, useCallback, useContext, useMemo } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 
 export type StatusContextValue = {
   hint: string;
@@ -26,17 +33,37 @@ export function useStatus(): (next: string) => void {
 }
 
 /**
- * Props that route a primitive `Box`'s help text into the status bar while it
- * is hovered or focused: spread them onto the box.
+ * What a control does with its hint: it stands in the status bar while the
+ * control is pointed at or its focus is marked, and leaves with a control
+ * that goes away. The focus a click leaves is not marked, and says nothing.
  */
-export function useBoxHint(hint?: string) {
-  const setStatus = useStatus();
+export function useHint(hint?: string) {
+  const setHint = useContext(StatusContext)?.setHint;
+  const isShown = useRef(false);
+  useEffect(() => () => {
+    if (isShown.current) setHint?.("");
+  }, [setHint]);
   return useMemo(() => {
-    if (!hint) return {};
+    const show = (shown: boolean) => {
+      if (!hint) return;
+      isShown.current = shown;
+      setHint?.(shown ? hint : "");
+    };
     return {
-      focusable: true,
-      onHoverChange: (inside: boolean) => setStatus(inside ? hint : ""),
-      onFocusChange: (focused: boolean) => setStatus(focused ? hint : ""),
-    } as const;
-  }, [hint, setStatus]);
+      onHoverChange: show,
+      onFocusChange: (focused: boolean, marked = false) => {
+        if (!focused || marked) show(focused);
+      },
+    };
+  }, [hint, setHint]);
+}
+
+/** The same for a primitive `Box`: spread these props onto it. */
+export function useBoxHint(hint?: string) {
+  const hinted = useHint(hint);
+  return useMemo(
+    (): Partial<typeof hinted> & { focusable?: true } =>
+      hint ? { focusable: true, ...hinted } : {},
+    [hint, hinted],
+  );
 }

@@ -1,5 +1,7 @@
 # Each commit of main that passes its tests is published as a package to vendor:
-# a release holding bureau.tar.gz and bureau.json (its commit and SHA-256). GitHub's
+# a release holding bureau.tar.gz and bureau.json (its version, commit and SHA-256).
+# Its version is package.json's major and minor, set by hand, and the number of
+# commits on main: package.json's own patch stays 0 and is never read. GitHub's
 # own archives are made on demand and their bytes may change, so they cannot be
 # pinned by hash; a release's files stay as they were uploaded.
 #
@@ -17,7 +19,8 @@ permissions:
 
 # Each test runs on the cheapest machine that can run it, and none needs a GPU:
 # Vulkan and OpenGL draw on Mesa's software renderers, Direct3D on WARP. A Mac is
-# the slowest to get, so it runs only what no other machine can.
+# the slowest to get, so it runs only what no other machine can. The example game
+# is for all three systems, so each of them builds it and plays it, once.
 jobs:
   test:
     name: Unit tests, Vulkan and OpenGL
@@ -37,7 +40,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build \
             libvulkan1 mesa-vulkan-drivers \
-            libegl-dev libgl-dev libegl-mesa0 libgl1-mesa-dri
+            libegl-dev libgl-dev libegl-mesa0 libgl1-mesa-dri \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev \
+            libglx-mesa0 xvfb xauth
           deno install --frozen
 
       - name: Format, lint and types
@@ -91,13 +96,35 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: ctest --test-dir build --verbose --no-tests=error -R "^bureau_opengl_tests$"
 
-      # A build of its own: a developer's links the Hermes that has a debugger.
+      # A build of its own: a developer's links the Hermes that has a debugger. The
+      # example game needs one too, so the two share it (site/film/CMakeLists.txt).
       - name: Live reload
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          cmake -S . -B build/live -G Ninja -DBUREAU_INSPECTOR=ON -DBUREAU_BACKENDS=OFF
-          cmake --build build/live --target bureau_live_game
-          ctest --test-dir build/live --output-on-failure --no-tests=error -R "^bureau_live_tests$"
+          cmake -S site/film -B build/film -G Ninja -DBUREAU_INSPECTOR=ON -DBUREAU_BUILD_TESTS=ON
+          cmake --build build/film --target bureau_live_game
+          ctest --test-dir build/film/liquid_assets/bureau --output-on-failure --no-tests=error -R "^bureau_live_tests$"
+
+      # The game's rules by their own test, and then the game, in a window that nobody
+      # sees: play.ts fails when it does not start, or when its picture lacks the town
+      # or the interface.
+      - name: Example game on llvmpipe
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          cmake --build build/film
+          ctest --test-dir build/film/liquid_assets --output-on-failure --no-tests=error -R "^company_test$"
+          xvfb-run -a -s "-screen 0 1280x800x24" deno run -A tests/example/play.ts build/film
+
+      # For a person to look at, above all when the step before did not like it.
+      - name: Keep the example game's picture
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: liquid-assets-linux
+          path: build/film/town.png
 
   # Apart from Direct3D, whose tests need no Hermes: a run that finds none kept
   # compiles it, and its ICU, from source.
@@ -161,6 +188,56 @@ jobs:
       - name: Live reload
         run: ctest --test-dir build/live -C Release --output-on-failure --no-tests=error -R "^bureau_live_tests$"
 
+      # The example game is here for the sake of Hermes, which this job has. It compiles
+      # Bureau again: Visual Studio's solution for a game leaves out Bureau's own tests,
+      # so the build above cannot be shared as on Linux.
+      - name: Build the example game
+        timeout-minutes: 30
+        env:
+          CL: /MP
+        run: |
+          cmake -S site/film -B build/film -DBUREAU_INSPECTOR=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build/film --config Release --parallel
+
+      # The runner has no GPU, and the OpenGL that Windows has without one is version 1.1.
+      # Mesa's two libraries come before it for a program they lie beside.
+      - name: Put Mesa's OpenGL beside it
+        run: |
+          $mesa = "$env:RUNNER_TEMP\mesa.7z"
+          Invoke-WebRequest -OutFile $mesa https://github.com/pal1000/mesa-dist-win/releases/download/26.3.2/mesa3d-26.3.2-release-msvc.7z
+          if ((Get-FileHash $mesa).Hash -ne "c84f03ab5732298821e9d72c9d459f5301a1f1a98ce9a195f0e5fabfc8056d08") { throw "This is not the pinned Mesa" }
+          7z e $mesa -y "-obuild\film\game" x64\opengl32.dll x64\libgallium_wgl.dll
+
+      # As on Linux: tests/example/play.ts says what makes it fail.
+      - name: Example game on llvmpipe
+        timeout-minutes: 10
+        env:
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          ctest --test-dir build/film/liquid_assets -C Release --output-on-failure --no-tests=error -R "^company_test$"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          deno run -A tests/example/play.ts build/film
+
+      # What a player gets: no debugger, bytecode, and the C++ runtime beside the game.
+      - name: Build the example game for a player
+        timeout-minutes: 30
+        env:
+          CL: /MP
+        run: |
+          deno task example:build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($file in "liquid_assets.exe", "ui/bundle.hbc", "tokens.json", "vcruntime140.dll", "msvcp140.dll") {
+            if (!(Test-Path "examples/liquid_assets/build/player/game/$file")) { throw "The player's folder has no $file" }
+          }
+
+      - name: Keep the example game's picture
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: liquid-assets-windows
+          path: build/film/town.png
+
   direct3d:
     name: Direct3D 11 and 12 on WARP
     runs-on: windows-2025
@@ -198,18 +275,46 @@ jobs:
         with:
           deno-version: v2.9.6
 
-      - name: Build
+      # Hermes, for the example game alone, is a download on a Mac.
+      - name: Dependencies
         run: |
           brew install ninja
-          cmake -S . -B build -G Ninja
-          cmake --build build --target bureau_metal_tests bureau_tests
+          deno install --frozen
+          deno task hermes
+
+      # One build for Bureau's tests and the example game, as on Linux.
+      - name: Build
+        id: build
+        run: |
+          cmake -S site/film -B build/film -G Ninja -DBUREAU_INSPECTOR=ON -DBUREAU_BUILD_TESTS=ON
+          cmake --build build/film --target bureau_metal_tests bureau_tests
 
       - name: Draw the scene
-        run: ctest --test-dir build --verbose --no-tests=error -R "^bureau_metal_tests$"
+        run: ctest --test-dir build/film/liquid_assets/bureau --verbose --no-tests=error -R "^bureau_metal_tests$"
 
       # The one unit test of code only Apple has: its system fonts, by Core Text.
       - name: Set text in the system's fonts
-        run: build/bureau_tests --test-case="*on Apple"
+        run: build/film/liquid_assets/bureau/bureau_tests --test-case="*on Apple"
+
+      # GLFW, which opens raylib's windows, takes no OpenGL without a GPU, and GitHub's
+      # Macs have none for it (glfw/glfw#2570). This has it ask for Apple's software
+      # renderer. caffeinate wakes the display: raylib opens no window while it sleeps.
+      - name: Example game on Apple's software OpenGL
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 15
+        run: |
+          sed -i '' 's/ADD_ATTRIB(NSOpenGLPFAAccelerated)/SET_ATTRIB(NSOpenGLPFARendererID, kCGLRendererGenericFloatID)/' \
+            build/film/_deps/raylib-src/src/external/glfw/src/nsgl_context.m
+          cmake --build build/film
+          ctest --test-dir build/film/liquid_assets --output-on-failure --no-tests=error -R "^company_test$"
+          caffeinate -du deno run -A tests/example/play.ts build/film
+
+      - name: Keep the example game's picture
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: liquid-assets-mac
+          path: build/film/town.png
 
   package:
     needs: [test, direct3d, metal]
@@ -222,19 +327,31 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          # All of main's history, which the version counts.
+          fetch-depth: 0
 
+      - name: Version
+        run: |
+          version="$(jq -r '.version' package.json | cut -d. -f1,2).$(git rev-list --count HEAD)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version: $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # The package's own package.json says which version it is.
       - name: Package
         run: |
-          git archive --format=tar.gz --prefix=bureau/ --output=bureau.tar.gz HEAD
+          jq --arg version "$VERSION" '.version = $version' package.json > stamped.json
+          mv stamped.json package.json
+          git add package.json
+          git archive --format=tar.gz --prefix=bureau/ --output=bureau.tar.gz "$(git write-tree)"
           sha256=$(sha256sum bureau.tar.gz | cut -d' ' -f1)
-          printf '{\n  "commit": "%s",\n  "sha256": "%s"\n}\n' "$GITHUB_SHA" "$sha256" > bureau.json
+          jq -n --arg version "$VERSION" --arg commit "$GITHUB_SHA" --arg sha256 "$sha256" \
+            '{$version, $commit, $sha256}' > bureau.json
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="main-$(git rev-parse --short=12 HEAD)"
-          gh release create "$tag" bureau.tar.gz bureau.json \
+          gh release create "$VERSION" bureau.tar.gz bureau.json \
             --target "$GITHUB_SHA" \
-            --title "$tag" \
+            --title "Bureau $VERSION" \
             --notes "$(git log -1 --format=%s)"

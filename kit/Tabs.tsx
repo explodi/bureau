@@ -46,7 +46,7 @@ import {
   useHintDevice,
 } from "./input/useGamepad.ts";
 import { InputPrompt } from "./InputPrompt.tsx";
-import { useStatus } from "./bureau_status.ts";
+import { useHint } from "./bureau_status.ts";
 import { cycledTabIndex, tabIndexForKey } from "./tab_keys.ts";
 
 /** A mark on a tab for a sheet that wants attention while another one is open. */
@@ -172,13 +172,13 @@ function TabKey(
     onKey: (key: KeyEvent) => boolean;
   },
 ) {
-  const setStatus = useStatus();
   const [hovered, setHovered] = useState(false);
   const drop = selected ? 0 : FILED_CARD_DROP;
   // Card filed behind the page lifts under the pointer; the open tab never
   // changes at all.
   const face: Ink = hovered && !selected ? LIFTED[ground] : ground;
   const { badge, hint } = tab;
+  const hinted = useHint(hint);
   return (
     <Box
       nodeRef={nodeRef}
@@ -205,11 +205,9 @@ function TabKey(
       onKey={onKey}
       onHoverChange={(inside) => {
         setHovered(inside);
-        if (hint) setStatus(inside ? hint : "");
+        hinted.onHoverChange(inside);
       }}
-      onFocusChange={(inside) => {
-        if (hint) setStatus(inside ? hint : "");
-      }}
+      onFocusChange={hinted.onFocusChange}
     >
       <Box
         position="absolute"

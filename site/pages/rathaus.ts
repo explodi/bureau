@@ -97,14 +97,24 @@ function poemEntry(poem: Poem): Html {
 </article>`;
 }
 
-/** The kit's own pictures, which are set in Rathaus throughout. */
-const IN_USE = [
-  "hero",
-  "treasury-ja",
-  "treasury-ru",
-  "sheet",
-  "prompt-in-text",
-  "gamepad-keyboard-ja",
+/** The kit's own pictures, which are set in Rathaus throughout, in rows. */
+const IN_USE: [id: string, alt: string][][] = [
+  [[
+    "hero",
+    "A game's screen: a budget window, a district's figures and controller prompts over a city map",
+  ]],
+  [
+    ["treasury-ja", "A treasury's window in Japanese"],
+    ["treasury-ru", "The same window in Russian"],
+    [
+      "prompt-in-text",
+      "A help page with controller buttons standing in its sentences",
+    ],
+  ],
+  [
+    ["sheet", "A football squad's sheet: ages, fitness, wages and values"],
+    ["gamepad-keyboard-ja", "An on-screen keyboard for Japanese"],
+  ],
 ];
 
 export function rathausPage(pictures: Pictures): Page {
@@ -139,20 +149,22 @@ export function rathausPage(pictures: Pictures): Page {
       <section class="desk" aria-labelledby="desk-title" data-desk>
         <h2 id="desk-title">Set your own words</h2>
         <div class="desk-controls">
-          <label>Size <input type="range" name="size" min="8" max="240" value="96" data-size>
-            <output data-size-out>96 px</output></label>
+          <label>Size <input type="range" name="size" min="8" max="240" value="80" data-size>
+            <output data-size-out>80 px</output></label>
           <label>Line height <input type="range" name="leading" min="80" max="200" value="100" data-leading>
             <output data-leading-out>1.0</output></label>
           <label>Language <select name="language" data-language>
             ${POEMS.map((poem) =>
               html`<option value="${poem.language}">${poem.name}</option>`
             )}</select></label>
-          <label
-            class="check"><input type="checkbox" name="capitals" data-capitals> Capitals</label>
-          <label
-            class="check"><input type="checkbox" name="tabular" data-tabular> Tabular figures</label>
-          <label
-            class="check"><input type="checkbox" name="dark" data-dark> On the dark chrome</label>
+          <div class="desk-ticks">
+            <label
+              class="check"><input type="checkbox" name="capitals" data-capitals> Capitals</label>
+            <label
+              class="check"><input type="checkbox" name="tabular" data-tabular> Tabular figures</label>
+            <label
+              class="check"><input type="checkbox" name="dark" data-dark> On the dark chrome</label>
+          </div>
         </div>
         <div class="desk-paper" contenteditable="true" spellcheck="false"
           role="textbox"
@@ -376,9 +388,9 @@ export function rathausPage(pictures: Pictures): Page {
           </p>
         </div>
         <div class="in-use">
-          ${IN_USE.map((id) =>
-            html`<div>${
-              pictures.tag(path, id, "Part of an interface set in Rathaus")
+          ${IN_USE.map((row) =>
+            html`<div class="in-use-row">${
+              row.map(([id, alt]) => pictures.tag(path, id, alt))
             }</div>`
           )}
         </div>

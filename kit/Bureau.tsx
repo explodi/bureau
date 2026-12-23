@@ -19,7 +19,7 @@ import React, {
   useState,
 } from "react";
 import { CONTROL_METRICS, ICON_SIZES, WIDGET_WIDTH } from "./tokens.ts";
-import { StatusContext } from "./bureau_status.ts";
+import { StatusContext, useHint } from "./bureau_status.ts";
 import { Mark, type MarkName, RIGHTWARD_MARKS } from "./Mark.tsx";
 import { holdsOnlyIcons } from "./icon_only.ts";
 import { Glyph } from "./Glyph.tsx";
@@ -68,7 +68,7 @@ function setNodeRefs(node: HostNode | null, ...refs: NodeRef[]) {
 }
 
 /* ── The hint bus ────────────────────────────────────────────────────────── */
-// The context and the hooks that write to it (useStatus, useBoxHint)
+// The context and the hooks that write to it (useStatus, useHint, useBoxHint)
 // live in bureau_status.ts.
 
 export function Frame({ children }: { children: React.ReactNode }) {
@@ -516,7 +516,7 @@ export type ButtonProps = {
   /** Fires as the pointer arrives, whether or not the tooltip shows. */
   onPointerEnter?: () => void;
   onHoverChange?: (inside: boolean) => void;
-  onFocusChange?: (focused: boolean) => void;
+  onFocusChange?: (focused: boolean, marked?: boolean) => void;
   onKey?: (key: KeyEvent) => boolean;
   /**
    * The press as it is held, for a key that acts while held: `start` when the
@@ -1075,7 +1075,6 @@ function Key(
     close: boolean;
   },
 ) {
-  const ctx = useContext(StatusContext);
   const strip = useContext(KeyStripContext);
   // Footer keys use the strip's 12px type; the strip owns their spacing.
   const place = useContext(InstrumentPlace);
@@ -1190,10 +1189,7 @@ function Key(
     });
   }, [onActivate]);
 
-  const setStatus = (next: string) => {
-    if (!hint || !ctx) return;
-    ctx.setHint(next);
-  };
+  const hinted = useHint(hint);
   const hudSolid = Boolean(pressed) || held || holding;
   const sound = feedback ??
     (isDefault ? "accept" : variant === "danger" ? "cancel" : "click");
@@ -1235,14 +1231,14 @@ function Key(
         }}
         onHoverChange={(inside) => {
           if (variant === "hud") setHovered(inside);
-          setStatus(inside ? hint ?? "" : "");
+          hinted.onHoverChange(inside);
           tip?.show(inside, true);
           onHoverChange?.(inside);
         }}
-        onFocusChange={(focused) => {
-          setStatus(focused ? hint ?? "" : "");
+        onFocusChange={(focused, marked) => {
+          hinted.onFocusChange(focused, marked);
           tip?.show(focused, false);
-          onFocusChange?.(focused);
+          onFocusChange?.(focused, marked);
         }}
       >
         {variant === "hud" && (

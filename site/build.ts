@@ -119,12 +119,17 @@ for (
   const file of [
     "style.css",
     "xray.js",
+    "live.js",
     "play.js",
     "rathaus.js",
     "favicon.svg",
   ]
 ) {
   await Deno.copyFile(join(SITE, file), join(OUT, file));
+}
+await Deno.mkdir(join(OUT, "film"));
+for (const file of ["film.mp4", "poster.jpg"]) {
+  await Deno.copyFile(join(SITE, "film", file), join(OUT, "film", file));
 }
 
 console.log(

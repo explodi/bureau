@@ -21,7 +21,7 @@ const STARTS: LookName = "speedway";
 const SPECIMENS = new URL("../specimens/", import.meta.url);
 
 /** The lines of a specimen's file from the one that starts with `from` to
- * the next that is `to`, with their shared indent taken off. */
+ * the next that is `to`, indent and all, with their shared indent taken off. */
 function excerpt(file: string, from: string, to: string): string {
   const lines = Deno.readTextFileSync(new URL(file, SPECIMENS)).split("\n");
   const first = lines.findIndex((line) => line.trimStart().startsWith(from));
@@ -49,7 +49,7 @@ export function looksBand(path: string, pictures: Pictures): Html {
     <section class="band band-looks" aria-labelledby="looks-title">
       <div class="band-row">
         <div class="prose">
-          <h2 id="looks-title">Or make it look like 1999</h2>
+          <h2 id="looks-title">Or make it yours</h2>
           <p>
             Bureau's look is only its default. A game writes the inks, the bevels
             and the typefaces it wants in a <code>looks.ts</code> of its own, and
@@ -101,7 +101,7 @@ export function looksBand(path: string, pictures: Pictures): Html {
             "speedway.ts and racing.ts, which name them all",
             [
               excerpt("looks/speedway.ts", "export default racing", "});"),
-              excerpt("looks/racing.ts", "export function racing", "}"),
+              excerpt("looks/racing.ts", "bevels: {", "    },"),
             ].join("\n\n"),
           )}
         </div>

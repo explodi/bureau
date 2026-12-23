@@ -94,20 +94,80 @@ function TextPrimitiveSpecimen() {
   );
 }
 
-function ImagePrimitiveSpecimen() {
-  const art = "/icons/controller-xbox-a.png";
+/** Pictures in a tray, under it the prop they show and what it is for. */
+function Tray({ prop, use, wide, children }: {
+  prop: string;
+  use: string;
+  wide?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <Plate direction="row" gap={22} padding={24}>
-      <Image source={art} pixelScale={1} />
-      <Image source={art} pixelScale={2} />
-      <Image source={art} pixelScale={4} />
-      <Image source={art} pixelScale={4} tint="db32-blue-slate" />
-      <Image source={art} pixelScale={4} silhouette="grey" />
-      <Image source={art} pixelScale={4} stipple />
+    <Box direction="column" gap={7} width={wide ? 264 : 126}>
+      <Box
+        surface="well"
+        fill="paper"
+        height={118}
+        gap={8}
+        align="center"
+        justify="center"
+      >
+        {children}
+      </Box>
+      <Text typeStyle="ui-15-solid">{prop}</Text>
+      <Text typeStyle="ui-13-solid">{use}</Text>
+    </Box>
+  );
+}
+
+function ImagePrimitiveSpecimen() {
+  return (
+    <Plate padding={16}>
+      <Box wrap gap={[16, 12]} width={540}>
+        <Tray prop="pixelScale" use="Whole pixels at every size" wide>
+          <Image source="/art/duck.png" pixelScale={1} />
+          <Image source="/art/duck.png" pixelScale={2} />
+          <Image source="/art/duck.png" pixelScale={3} />
+        </Tray>
+        <Tray prop="outline" use="The one that is chosen" wide>
+          <Image source="/art/gum.png" pixelScale={2} />
+          <Image
+            source="/art/latex.png"
+            pixelScale={2}
+            outline="db32-blue-sky"
+          />
+          <Image source="/art/tyre.png" pixelScale={2} />
+        </Tray>
+        <Tray prop="tint" use="One mark, any ink">
+          <Image source="/art/duck_mark.png" pixelScale={2} tint="ink-good" />
+          <Image source="/art/duck_mark.png" pixelScale={2} tint="ink-warn" />
+          <Image source="/art/duck_mark.png" pixelScale={2} tint="ink-bad" />
+        </Tray>
+        <Tray prop="silhouette" use="Not yet met">
+          <Image source="/art/goose.png" pixelScale={2} silhouette="black" />
+        </Tray>
+        <Tray prop="stipple" use="Out of reach">
+          <Image source="/art/band.png" pixelScale={3} stipple />
+        </Tray>
+        <Tray prop="shadow" use="Lying on the desk">
+          <Image
+            source="/art/letter.png"
+            pixelScale={3}
+            shadow={{ ink: "db32-gray-medium", offset: 6 }}
+          />
+        </Tray>
+      </Box>
+    </Plate>
+  );
+}
+
+function ImageFramesSpecimen() {
+  return (
+    <Plate direction="row" gap={24} padding={24}>
+      <Image source="/art/duck_bob.png" pixelScale={1} />
       <Image
-        source={art}
-        pixelScale={4}
-        shadow={{ ink: "db32-gray-medium", offset: 4 }}
+        source="/art/duck_bob.png"
+        pixelScale={6}
+        frames={{ count: 6, frameMs: 140 }}
       />
     </Plate>
   );
@@ -304,8 +364,6 @@ const SIZES: InputGlyphSize[] = [
 function InputGlyphSizesSpecimen() {
   const glyphs: (InputGlyphPart | InputGlyphPart[])[] = [
     glyphFor("A"),
-    glyphFor("Triangle"),
-    glyphFor("LB"),
     glyphFor("RT"),
     glyphFor("Menu"),
     glyphFor("LeftStick"),
@@ -315,10 +373,10 @@ function InputGlyphSizesSpecimen() {
     [glyphFor("LB"), glyphFor("A")],
   ];
   return (
-    <Plate gap={14} padding={24}>
+    <Plate>
       {SIZES.map((size) => (
-        <Row key={size} gap={14}>
-          <Box width={64}>
+        <Row key={size} gap={12}>
+          <Box width={52}>
             <Text typeStyle="ui-14-solid">{size}</Text>
           </Box>
           {glyphs.map((glyph, index) => (
@@ -334,23 +392,25 @@ function InputGlyphShapesSpecimen() {
   const shapes: [string, InputGlyphPart[]][] = [
     ["key, space", [glyphForKey("KeyE"), glyphForKey("Space")]],
     ["round", [glyphFor("B"), glyphFor("Circle")]],
-    ["pill", [glyphFor("View"), glyphFor("Options")]],
+    ["pill", [glyphFor("View"), glyphFor("Menu")]],
     ["bumper", [glyphFor("LB"), glyphFor("RB")]],
     ["trigger", [glyphFor("LT"), glyphFor("RT")]],
     ["paddle", [glyphFor("L4"), glyphFor("R4")]],
+    ["stick", [glyphFor("LeftStick"), glyphFor("RightStickPress")]],
     ["dpad", [glyphFor("Dpad"), glyphFor("DpadRight")]],
-    ["trackpad, dish", [
-      glyphFor("LeftTrackpad"),
+    ["trackpad", [glyphFor("LeftTrackpad"), glyphFor("RightTrackpad")]],
+    ["dish", [
+      glyphFor("LeftTrackpad", "steam-controller"),
       glyphFor("RightTrackpad", "steam-controller"),
     ]],
     ["touchpad", [glyphFor("Touchpad"), glyphFor("TouchpadPress")]],
-    ["mouse", [glyphForKey("Mouse1"), glyphForKey("Mouse2")]],
+    ["mouse", [glyphForKey("Mouse1"), glyphForKey("Mouse3")]],
   ];
   return (
-    <Plate padding={24} width={780}>
-      <Box wrap gap={[22, 12]}>
+    <Plate>
+      <Box wrap gap={[22, 12]} width={536}>
         {shapes.map(([name, glyphs]) => (
-          <Box key={name} direction="column" gap={10} width={172}>
+          <Box key={name} direction="column" gap={10} width={125}>
             <Row gap={8}>
               {glyphs.map((glyph) => (
                 <InputGlyph key={glyph.name} glyph={glyph} size="large" />
@@ -372,15 +432,15 @@ function InputGlyphSticksSpecimen() {
     { name: "left", direction: "left" },
     { name: "right", direction: "right" },
     { name: "across", direction: "horizontal" },
-    { name: "up or down", direction: "vertical" },
+    { name: "up, down", direction: "vertical" },
     { name: "clicked", pressed: true },
   ] as const;
   return (
-    <Plate chrome="dark" gap={18} padding={24}>
+    <Plate chrome="dark" gap={18}>
       {(["large", "text", "small"] as const).map((size) => (
         <Row key={size} gap={0}>
           {pushes.map(({ name, ...push }) => (
-            <Box key={name} width={82} direction="column" gap={8}>
+            <Box key={name} width={67} direction="column" gap={8}>
               <InputGlyph
                 glyph={{
                   kind: "control",
@@ -403,7 +463,7 @@ function InputGlyphSticksSpecimen() {
 function InputGlyphStatesSpecimen() {
   const key = glyphForKey("KeyF");
   return (
-    <Row gap={16}>
+    <Box direction="column" gap={12}>
       {([undefined, "dark"] as const).map((chrome) => (
         <Plate key={chrome ?? "light"} chrome={chrome} direction="row" gap={18}>
           <InputGlyph glyph={key} size="large" />
@@ -422,7 +482,7 @@ function InputGlyphStatesSpecimen() {
           />
         </Plate>
       ))}
-    </Row>
+    </Box>
   );
 }
 
@@ -460,8 +520,19 @@ export const PRIMITIVES: SpecimenGroup = {
     ),
     primitive(
       "Image",
-      "A PNG at a whole number of screen pixels to each of its own, or an SVG at any size. It can take a tint, an outline or a hard shadow, or be reduced to its silhouette.",
+      "A PNG at a whole number of screen pixels to each of its own, or an SVG at any size. One file serves for the thing itself and for the thing chosen, out of reach or not yet found.",
       ImagePrimitiveSpecimen,
+    ),
+    primitive(
+      "Image",
+      "An animation is one PNG, its frames one under another. `frames` says how many there are and how long each is shown, and the native view plays them without running any JavaScript.",
+      ImageFramesSpecimen,
+      {
+        id: "primitive-image-frames",
+        title: "Its frames",
+        frames: 6,
+        frameMs: 140,
+      },
     ),
     primitive(
       "Scroll",

@@ -94,18 +94,20 @@ export function niceScale(
  * A figure printed to one decimal cannot label a step of 0.05: 0.45 and 0.5
  * both read "0.5". Rather than label two gridlines alike, the axis takes
  * fewer, coarser ticks until every one reads as its own figure; with two
- * left, it keeps them.
+ * left, it keeps them. It does the same where the plot is too low for its
+ * figures: `atMost` is how many of them stand clear of each other.
  */
 export function printableScale(
   low: number,
   high: number,
   format: (value: number) => string,
-  { integerOnly = false } = {},
+  { integerOnly = false, atMost = Infinity } = {},
 ): ChartScale {
   for (let maxTicks = 6; maxTicks > 2; maxTicks--) {
     const scale = niceScale(low, high, { maxTicks, integerOnly });
     const printed = new Set(scale.ticks.map(format));
-    if (printed.size === scale.ticks.length) return scale;
+    const { length } = scale.ticks;
+    if (printed.size === length && length <= atMost) return scale;
   }
   return niceScale(low, high, { maxTicks: 2, integerOnly });
 }

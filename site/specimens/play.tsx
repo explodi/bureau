@@ -110,7 +110,7 @@ const BOX: Playground = {
       values: [
         value("none"),
         ...(["hatch", "stipple-mid", "census-grid"] satisfies Pattern[])
-          .map((pattern) => value(pattern, ` pattern="${pattern}"`)),
+          .map((pattern) => value(pattern, `\n  pattern="${pattern}"`)),
       ],
     },
     {
@@ -124,7 +124,9 @@ const BOX: Playground = {
   width={340} height={180} align="center" justify="center"
   onPress={openTheDoor}
 >
-  <Text typeStyle="ui-22-compact" ink="ink">Open the door</Text>
+  <Text typeStyle="ui-22-compact" ink="ink">
+    Open the door
+  </Text>
 </Box>`,
   render: ({ surface, pattern, chrome }) => (
     <Box
@@ -209,12 +211,12 @@ const TEXT: Playground = {
 
 const EFFECTS: Record<string, [string, Partial<ImageProps>]> = {
   none: ["", {}],
-  tint: [' tint="db32-blue-slate"', { tint: "db32-blue-slate" }],
-  silhouette: [' silhouette="black"', { silhouette: "black" }],
-  stipple: [" stipple", { stipple: true }],
-  outline: [' outline="db32-red"', { outline: "db32-red" }],
+  tint: ['\n  tint="db32-blue-slate"', { tint: "db32-blue-slate" }],
+  silhouette: ['\n  silhouette="black"', { silhouette: "black" }],
+  stipple: ["\n  stipple", { stipple: true }],
+  outline: ['\n  outline="db32-blue-sky"', { outline: "db32-blue-sky" }],
   shadow: [
-    ' shadow={{ ink: "db32-gray-medium", offset: 6 }}',
+    '\n  shadow={{ ink: "db32-gray-medium", offset: 6 }}',
     { shadow: { ink: "db32-gray-medium", offset: 6 } },
   ],
 };
@@ -237,12 +239,12 @@ const IMAGE: Playground = {
       values: Object.entries(EFFECTS).map(([id, [code]]) => value(id, code)),
     },
   ],
-  code: `<Image source="/icons/controller-xbox-a.png"
-  pixelScale={{{pixelScale}}}{{effect}} />`,
+  code:
+    `<Image source="/art/duck.png" pixelScale={{{pixelScale}}}{{effect}} />`,
   render: ({ pixelScale, effect }) => (
     <Box padding={8}>
       <Image
-        source="/icons/controller-xbox-a.png"
+        source="/art/duck.png"
         pixelScale={Number(pixelScale) as ImageProps["pixelScale"]}
         {...EFFECTS[effect!]![1]}
       />
@@ -464,7 +466,8 @@ const PLOT: Playground = {
       ],
     },
   ],
-  code: `// Commands are data: { kind: "wedge", x, y, radius, start, end, ink }
+  code: `// Commands are data:
+// { kind: "wedge", x, y, radius, start, end, ink }
 <Plot width={360} height={200}
   commands={{{kind}}({ share: {{share}} })} />`,
   render: ({ share, kind }) => (
@@ -512,7 +515,9 @@ const LAYER: Playground = {
 >
   <Note>Fountain closed</Note>
 </Layer>
-<Layer stacking="hud" anchor={{ kind: "screen", left: 130, top: 100 }}>
+<Layer stacking="hud"
+  anchor={{ kind: "screen", left: 130, top: 100 }}
+>
   <Sign>Harbour</Sign>
 </Layer>`,
   render: ({ left, top, stacking }) => (
