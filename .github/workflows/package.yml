@@ -224,6 +224,7 @@ jobs:
         timeout-minutes: 30
         env:
           CL: /MP
+          MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
         run: |
           deno task example:build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

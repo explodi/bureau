@@ -199,9 +199,9 @@ Your editor needs the `deno.json` and `package.json` in
 
 ## What is not tested
 
-- **Windows**: it is written for Windows, but has not been built or run there yet. The checks
-  on a pull request ([`package.yml`](../../.github/workflows/package.yml)) are to do both, on
-  a software renderer.
+- **Windows**: the checks on every pull request
+  ([`package.yml`](../../.github/workflows/package.yml)) build it and play it by a script, on a
+  software renderer. A real GPU was not tried.
 - **Linux**: it was played on Ubuntu 24.04, by a script, on a software renderer. A real GPU,
   Wayland and other distributions were not tried.
 - **By hand**: in every test a script presses the keys and moves the mouse
