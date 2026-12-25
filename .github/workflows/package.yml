@@ -1,4 +1,5 @@
-# Each commit of main that passes its tests is published as a package to vendor:
+# Each commit of main that passes its tests on Linux and Windows is published as a
+# package to vendor:
 # a release holding bureau.tar.gz and bureau.json (its version, commit and SHA-256).
 # Its version is package.json's major and minor, set by hand, and the number of
 # commits on main: package.json's own patch stays 0 and is never read. GitHub's
@@ -263,9 +264,12 @@ jobs:
       - name: Draw the scene
         run: ctest --test-dir build -C Release --verbose --no-tests=error -R "^bureau_d3d_tests$"
 
+  # A warning, which stops no package: GitHub may have no Mac free for hours, and
+  # then fails the job without having started it.
   metal:
     name: Metal
     runs-on: macos-26
+    continue-on-error: true
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -318,7 +322,7 @@ jobs:
           path: build/film/town.png
 
   package:
-    needs: [test, direct3d, metal]
+    needs: [test, direct3d]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10

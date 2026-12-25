@@ -105,7 +105,7 @@ from source the first time, and that needs Python 3 and GNU Make as well. On Win
 C++ compiler and get Make from [MSYS2](https://www.msys2.org): run `pacman -S --needed make`
 in its shell, and set `MSYS2_ROOT` if it is not in `C:\msys64`.
 
-Each commit of `main` that passes its tests is published as a package. Copy the
+Each commit of `main` that passes its tests on Linux and Windows is published as a package. Copy the
 newest into your repository:
 
 ```sh
