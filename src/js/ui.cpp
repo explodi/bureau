@@ -180,7 +180,12 @@ struct Ui::Impl {
 
   /** After every turn: the view's new frame. */
   void publish(double nowMs) {
-    const bool changed = view->frame(frozenClock.value_or(nowMs));
+    bool changed;
+    {
+      const Doing frame(this, "view frame");
+      changed = view->frame(frozenClock.value_or(nowMs));
+    }
+    const Doing publishing(this, "publish frame");
     std::string textInput = bridge::jsonText(view->textInput());
     const bool busy = changed ? view->windowBusy() : true;
     std::lock_guard lock(mutex);
@@ -406,7 +411,10 @@ void Ui::start() {
     if (impl->options.uninstall) impl->options.uninstall(js);
   };
   options.afterTurn = [impl](jsi::Runtime& js, double nowMs) {
-    if (impl->options.afterTurn) impl->options.afterTurn(js, nowMs);
+    if (impl->options.afterTurn) {
+      const Impl::Doing hook(impl, "afterTurn hook");
+      impl->options.afterTurn(js, nowMs);
+    }
     impl->publish(nowMs);
   };
   auto host = std::make_unique<js::Host>(std::move(impl->options.bytecode),
@@ -493,6 +501,13 @@ void Ui::pointer(const PointerEvent& event) {
       pointerStep(event.kind));
 }
 
+void Ui::cancelPointers() {
+  Impl* impl = impl_.get();
+  impl->mouseMoves.seal();
+  impl->post([impl](jsi::Runtime&) { impl->view->cancelPointers(); },
+             "cancel pointers");
+}
+
 void Ui::key(const KeyEvent& event) {
   Impl* impl = impl_.get();
   impl->mouseMoves.seal();
@@ -546,6 +561,16 @@ void Ui::setInsets(float top, float right, float bottom, float left,
         impl->view->setInsets(top, right, bottom, left, keyboardHeight);
       },
       "insets");
+}
+
+void Ui::setDivision(float x, float y, float width, float height,
+                     std::string axis) {
+  Impl* impl = impl_.get();
+  impl->post(
+      [impl, x, y, width, height, axis = std::move(axis)](jsi::Runtime&) {
+        impl->view->setDivision(x, y, width, height, axis);
+      },
+      "division");
 }
 
 void Ui::setReducedMotion(bool reduced) {

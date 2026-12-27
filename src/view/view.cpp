@@ -21,7 +21,8 @@ View::View(Reader read, ImageStore::Ask askPicture,
            text::FontLibrary::Ask askFace)
     : fonts_(read, std::move(askFace)),
       typesetter_(fonts_, tokens_),
-      images_(read, std::move(askPicture)) {}
+      images_(read, std::move(askPicture)),
+      layoutSnapshot_(std::make_unique<LayoutSnapshot>()) {}
 
 View::~View() = default;
 
@@ -52,7 +53,7 @@ void View::setViewport(float width, float height, float screenScale) {
   windowWidth_ = width;
   windowHeight_ = height;
   screenScale_ = screenScale;
-  if (rescaled) atlas_.clear();
+  if (rescaled) clearAtlas();
   layoutDirty_ = true;
 }
 
@@ -65,6 +66,27 @@ void View::setInsets(float top, float right, float bottom, float left,
   keyboardHeight_ = std::max(0.0f, keyboardHeight);
   layoutDirty_ = true;
   if (focused_ != 0) scrollIntoView(focused_);
+}
+
+void View::setDivision(float x, float y, float width, float height,
+                       const std::string& axis) {
+  const bool validAxis = axis == "horizontal" || axis == "vertical";
+  const float nextX = validAxis ? x : 0.0f;
+  const float nextY = validAxis ? y : 0.0f;
+  const float nextWidth = validAxis ? std::max(0.0f, width) : 0.0f;
+  const float nextHeight = validAxis ? std::max(0.0f, height) : 0.0f;
+  const std::string nextAxis = validAxis ? axis : std::string();
+  const bool unchanged = nextX == divisionX_ && nextY == divisionY_ &&
+                         nextWidth == divisionWidth_ &&
+                         nextHeight == divisionHeight_ &&
+                         nextAxis == divisionAxis_;
+  if (unchanged) return;
+  divisionX_ = nextX;
+  divisionY_ = nextY;
+  divisionWidth_ = nextWidth;
+  divisionHeight_ = nextHeight;
+  divisionAxis_ = nextAxis;
+  layoutDirty_ = true;
 }
 
 Json View::safeArea() const {
@@ -91,6 +113,7 @@ void View::clearEvents() {
 
 void View::setAtlas(int size, int pageBudget) {
   atlas_ = Atlas(size);
+  glyphAtlasCache_.clear();
   atlasPageFloor_ = std::max(1, pageBudget);
   atlasPageBudget_ = atlasPageFloor_;
   paintDirty_ = true;
@@ -98,7 +121,7 @@ void View::setAtlas(int size, int pageBudget) {
 
 void View::setMonochromeText(bool monochrome) {
   monochromeText_ = monochrome;
-  atlas_.clear();
+  clearAtlas();
   paintDirty_ = true;
 }
 
@@ -106,7 +129,7 @@ void View::setUiScale(float scale) {
   if (scale <= 0 || scale == uiScale_) return;
   uiScale_ = scale;
   // Glyphs are rasterized at the scaled size, never stretched.
-  atlas_.clear();
+  clearAtlas();
   layoutDirty_ = true;
 }
 
@@ -206,6 +229,8 @@ void View::clear() {
   projection_.reset();
   placementDirty_ = true;
   places_.clear();
+  layoutSnapshot_->clear();
+  typesetter_.clearCache();
   live_.clear();
   marks_.clear();
   placedLayers_.clear();
@@ -214,13 +239,17 @@ void View::clear() {
   hoverChain_.clear();
   reactHoverChain_.clear();
   press_ = Press{};
+  aux_ = AuxPress{};
   coast_ = ScrollCoast{};
   events_.clear();
   surfaceTouches_.clear();
   // A reloaded tree reuses ids; none still names the previous surface.
   surface_ = 0;
+  surfaceDrag_ = false;
   uiTouch_.reset();
   layoutDirty_ = true;
+  scrollDirty_ = false;
+  scrollNotifyPending_ = false;
 }
 
 Json View::call(int nodeId, std::string_view handler, const Json& args) {
@@ -594,6 +623,11 @@ bool View::frame(double nowMs) {
   settleRestingFinger();
   if (counting_) layoutDirty_ = true;
   ensureLayout();
+  if (scrollNotifyPending_) {
+    scrollNotifyPending_ = false;
+    call(0, "__layout");
+    ensureLayout();
+  }
   const bool isRepaintDue = nowMs_ >= repaintAtMs_;
   if (!paintDirty_ && !isRepaintDue) return false;
   paint();

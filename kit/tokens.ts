@@ -773,6 +773,35 @@ export const BEVELS = withChanges(
       { side: "left", width: 1, color: "shade" },
       { side: "bottom", width: 1, color: "mid" },
     ],
+    // Translucent camera viewfinder chrome: smoked edges that stay crisp over
+    // both bright skies and dark shadows without walling off the scene.
+    "viewfinder-bar": [
+      { side: "ring", width: 1, color: "db32-black", alpha: 0.72 },
+      { side: "top-left", width: 1, color: "db32-white", alpha: 0.16 },
+      { side: "bottom-right", width: 1, color: "db32-black", alpha: 0.45 },
+    ],
+    "viewfinder-key": [
+      { side: "ring", width: 1, color: "db32-black", alpha: 0.7 },
+      { side: "top-left", width: 1, color: "db32-white", alpha: 0.24 },
+      { side: "bottom-right", width: 1, color: "db32-black", alpha: 0.48 },
+    ],
+    "viewfinder-key-active": [
+      { side: "ring", width: 1, color: "db32-yellow-bright", alpha: 0.9 },
+      { side: "top-left", width: 1, color: "db32-black", alpha: 0.55 },
+      { side: "bottom-right", width: 1, color: "db32-white", alpha: 0.18 },
+    ],
+    "viewfinder-shutter": [
+      { side: "ring", width: 1, color: "db32-black", alpha: 0.85 },
+      { side: "top-left", width: 2, color: "danger-highlight", alpha: 0.85 },
+      { side: "bottom-right", width: 2, color: "danger-shadow", alpha: 0.9 },
+    ],
+    "viewfinder-tile": [
+      { side: "ring", width: 1, color: "db32-white", alpha: 0.16 },
+    ],
+    "viewfinder-tile-selected": [
+      { side: "ring", width: 2, color: "db32-yellow-bright" },
+      { side: "drop", x: 0, y: 0, spread: 1, color: "db32-black", alpha: 0.65 },
+    ],
   } as const satisfies Record<string, readonly BevelLine[]>,
   looks.bevels,
 );
@@ -1625,6 +1654,105 @@ export const LOOKS = withChanges(
     "meter-well": { rest: { surface: "well" } },
     // The design catalog's colour swatch: a plate that sinks when pressed.
     swatch: { rest: { surface: "plate" }, pressed: { surface: "well" } },
+    // Translucent viewfinder overlay bars, keys, shutter button and shelf tiles.
+    "viewfinder-bar": {
+      rest: {
+        surface: "viewfinder-bar",
+        fill: "db32-valhalla",
+        fillOpacity: 0.58,
+        ink: "db32-white",
+      },
+    },
+    "viewfinder-tray": {
+      rest: {
+        surface: "viewfinder-bar",
+        fill: "db32-valhalla",
+        fillOpacity: 0.82,
+        ink: "db32-white",
+      },
+    },
+    "viewfinder-key": {
+      rest: {
+        surface: "viewfinder-key",
+        fill: "db32-valhalla",
+        fillOpacity: 0.52,
+        ink: "db32-white",
+        emboss: false,
+      },
+      hover: { fill: "db32-slate", fillOpacity: 0.74, ink: "db32-white" },
+      selected: {
+        surface: "viewfinder-key-active",
+        fill: "db32-blue-navy",
+        fillOpacity: 0.78,
+        ink: "db32-yellow-bright",
+      },
+      pressed: {
+        surface: "viewfinder-key-active",
+        fill: "db32-blue-navy",
+        fillOpacity: 0.86,
+        ink: "db32-yellow-bright",
+        travel: true,
+      },
+      disabled: {
+        fill: "db32-valhalla",
+        fillOpacity: 0.34,
+        ink: "db32-gray-light",
+        textStipple: true,
+        emboss: false,
+      },
+    },
+    "viewfinder-shutter": {
+      rest: {
+        surface: "viewfinder-shutter",
+        fill: "fill-alert",
+        fillOpacity: 0.88,
+        ink: "db32-white",
+        emboss: false,
+      },
+      hover: { fill: "db32-red-pink", fillOpacity: 0.94, ink: "db32-white" },
+      pressed: {
+        surface: "danger-pressed",
+        fill: "fill-alert",
+        fillOpacity: 0.96,
+        ink: "db32-white",
+        travel: true,
+      },
+      disabled: {
+        fill: "db32-slate",
+        fillOpacity: 0.48,
+        ink: "db32-gray-light",
+        textStipple: true,
+        emboss: false,
+      },
+    },
+    "viewfinder-tile": {
+      rest: {
+        surface: "viewfinder-tile",
+        fill: "db32-black",
+        fillOpacity: 0.36,
+        ink: "db32-white",
+        emboss: false,
+      },
+      hover: {
+        surface: "viewfinder-key",
+        fill: "db32-blue-navy",
+        fillOpacity: 0.56,
+        ink: "db32-white",
+      },
+      selected: {
+        surface: "viewfinder-tile-selected",
+        fill: "db32-blue-navy",
+        fillOpacity: 0.78,
+        ink: "db32-yellow-bright",
+      },
+      pressed: {
+        surface: "viewfinder-tile-selected",
+        fill: "db32-blue-navy",
+        fillOpacity: 0.88,
+        ink: "db32-yellow-bright",
+        travel: true,
+      },
+    },
   } as const satisfies Record<string, Look>,
   looks.looks,
 );

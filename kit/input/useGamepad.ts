@@ -358,13 +358,28 @@ let padView: PadView = {
   promptPad: null,
   promptIdentity: "",
 };
+let lastPromptSource: GamepadSnapshot | null = null;
 const padViewListeners = new Set<() => void>();
+
+const samePromptSource = (
+  a: GamepadSnapshot | null,
+  b: GamepadSnapshot | null,
+): boolean => {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.id === b.id && a.name === b.name && a.family === b.family &&
+    a.source === b.source && a.labels === b.labels && a.origins === b.origins;
+};
 
 const refreshPadView = () => {
   const manager = sharedGamepadManager;
   const connected = manager?.isConnected() ?? false;
   const id = manager && connected ? manager.getActiveGamepadId() : null;
   const pad = manager?.getActiveGamepad() ?? null;
+  const sameSource = connected === padView.connected && id === padView.id &&
+    samePromptSource(pad, lastPromptSource);
+  if (sameSource) return;
+  lastPromptSource = pad;
   const promptIdentity = pad
     ? JSON.stringify([
       pad.id,

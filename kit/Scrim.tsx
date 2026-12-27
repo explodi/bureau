@@ -1,5 +1,5 @@
 import type React from "react";
-import { Box, Layer, type StackingLevel } from "bureau/primitives";
+import { Box, Layer, type Layout, type StackingLevel } from "bureau/primitives";
 
 /** The air a modal keeps inside the safe area, so its frame and the scrim
  *  show all round however much room it takes. */
@@ -18,12 +18,22 @@ export const SCRIM_MARGIN = 12;
  * opened from a dark instrument on the map would inherit the panel's slate.
  */
 export function Scrim(
-  { children, rootId, stacking = "modal" }: {
+  {
+    children,
+    rootId,
+    stacking = "modal",
+    padding = SCRIM_MARGIN,
+    align = "center",
+    justify = "center",
+  }: {
     children: React.ReactNode;
     /** The element the modal opens in, when it is not the UI root. */
     rootId?: string;
     /** Lifts the modal above the others that share the scrim's level. */
     stacking?: StackingLevel;
+    padding?: Layout["padding"];
+    align?: Layout["align"];
+    justify?: Layout["justify"];
   },
 ) {
   return (
@@ -34,9 +44,9 @@ export function Scrim(
         look="scrim"
         width="100%"
         height="100%"
-        align="center"
-        justify="center"
-        padding={SCRIM_MARGIN}
+        align={align}
+        justify={justify}
+        padding={padding}
       >
         {children}
       </Box>

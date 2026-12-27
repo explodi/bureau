@@ -222,11 +222,13 @@ export function MenuBar(
       const title = titleRefs.current[openIndex];
       if (!title) return;
       const rect = host.measure(title);
-      const bottom = rect.bottom;
+      const view = host.viewport();
+      const top = rect.bottom - view.top;
+      const left = Math.max(0, rect.left - view.left);
       const style = {
-        left: rect.left,
-        top: bottom,
-        maxHeight: host.viewport().height - bottom - 16,
+        left,
+        top,
+        maxHeight: Math.max(120, view.height - top - 16),
       };
       setMeasuredDropdownStyle((last) => keepMeasure(last, style));
     };

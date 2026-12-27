@@ -720,6 +720,66 @@ TEST_CASE("Ukrainian case transforms cover the full alphabet") {
         lowercase);
 }
 
+TEST_CASE("Polish case transforms cover the full alphabet") {
+  using Case = bureau::style::TypeStyle::Case;
+  const std::string lowercase = "aąbcćdeęfghijklłmnńoópqrsśtuvwxyzźż";
+  const std::string uppercase = "AĄBCĆDEĘFGHIJKLŁMNŃOÓPQRSŚTUVWXYZŹŻ";
+  bool wordStart = true;
+  CHECK(bureau::text::transformCase(lowercase, Case::Upper, wordStart) ==
+        uppercase);
+  CHECK(bureau::text::transformCase(uppercase, Case::Lower, wordStart) ==
+        lowercase);
+}
+
+TEST_CASE("letters already in the asked case stay as they are") {
+  using Case = bureau::style::TypeStyle::Case;
+  bool wordStart = true;
+  CHECK(bureau::text::transformCase("ŁÓDŹ ŻUREK ČŠŽ ŐŰ ĞİŞ ŸĲ", Case::Upper,
+                                    wordStart) == "ŁÓDŹ ŻUREK ČŠŽ ŐŰ ĞİŞ ŸĲ");
+  CHECK(bureau::text::transformCase("łódź żurek čšž őű ğış ÿĳ", Case::Lower,
+                                    wordStart) == "łódź żurek čšž őű ğış ÿĳ");
+}
+
+TEST_CASE("Czech, Hungarian and French letters reach their capitals") {
+  using Case = bureau::style::TypeStyle::Case;
+  bool wordStart = true;
+  CHECK(bureau::text::transformCase("čďěňřšťůž őű œÿ", Case::Upper,
+                                    wordStart) == "ČĎĚŇŘŠŤŮŽ ŐŰ ŒŸ");
+}
+
+TEST_CASE("Turkish keeps the dot of i in both cases") {
+  using Case = bureau::style::TypeStyle::Case;
+  bool wordStart = true;
+  CHECK(bureau::text::transformCase("şehir sakinlerinin ılık", Case::Upper,
+                                    wordStart, "tr") ==
+        "ŞEHİR SAKİNLERİNİN ILIK");
+  CHECK(bureau::text::transformCase("ŞEHİR ILIK", Case::Lower, wordStart,
+                                    "tr") == "şehir ılık");
+}
+
+TEST_CASE("a paragraph takes its capitals from its language") {
+  Setting setting;
+  bureau::text::ParagraphOptions turkish;
+  turkish.language = "tr";
+  const auto* type = setting.tokens.type("ui-16-capitalize", "tr");
+  bureau::text::Span dotted;
+  dotted.text = "izmir";
+  dotted.type = type;
+  bureau::text::Span capital;
+  capital.text = "İzmir";
+  capital.type = type;
+  const auto small = setting.typesetter.set({dotted}, turkish);
+  const auto written = setting.typesetter.set({capital}, turkish);
+  CHECK(small.lines[0].glyphs[0].glyph == written.lines[0].glyphs[0].glyph);
+}
+
+TEST_CASE("German capitals write sharp s as two letters") {
+  using Case = bureau::style::TypeStyle::Case;
+  bool wordStart = true;
+  CHECK(bureau::text::transformCase("große Straße", Case::Upper, wordStart) ==
+        "GROSSE STRASSE");
+}
+
 TEST_CASE("mixed Latin and Cyrillic text follows one case transform") {
   using Case = bureau::style::TypeStyle::Case;
   bool wordStart = true;
@@ -740,4 +800,58 @@ TEST_CASE("capitalization spans Latin and Cyrillic words and text runs") {
   CHECK_FALSE(wordStart);
   CHECK(bureau::text::transformCase("сто ledger", Case::Capitalize,
                                     wordStart) == "сто Ledger");
+}
+
+TEST_CASE("repeated paragraph shaping caches results and invalidates on reload") {
+  Setting setting;
+  const auto first = setting.set("Budget office");
+  const auto cached = setting.set("Budget office");
+  CHECK(cached.width == first.width);
+  CHECK(cached.height == first.height);
+  REQUIRE(cached.lines.size() == first.lines.size());
+  CHECK(cached.lines[0].glyphs.size() == first.lines[0].glyphs.size());
+
+  std::ifstream file(BUREAU_TOKENS_JSON);
+  REQUIRE(setting.tokens.load(
+      std::string{std::istreambuf_iterator<char>{file}, {}}));
+  const auto reloaded = setting.set("Budget office");
+  CHECK(reloaded.width == first.width);
+  CHECK(reloaded.height == first.height);
+
+  // Mutating a local TypeStyle at the same address must not collide in cache.
+  bureau::style::TypeStyle local = *setting.tokens.type("ui-14-solid", "en");
+  bureau::text::Span span;
+  span.type = &local;
+  span.text = "Budget office";
+  bureau::text::ParagraphOptions options;
+  options.strut = &local;
+  options.maxWidth = 400;
+  const auto small = setting.typesetter.set({span}, options);
+  local.size *= 2;
+  local.lineHeight *= 2;
+  const auto large = setting.typesetter.set({span}, options);
+  CHECK(large.width > small.width);
+  CHECK(large.height > small.height);
+}
+
+TEST_CASE("scaled fonts reuse the same instance and permanent failures stay null") {
+  int reads = 0;
+  bureau::text::FontLibrary fonts([&](const std::string& path) {
+    ++reads;
+    if (path == "/fonts/corrupt.ttf") {
+      return std::make_shared<const std::vector<uint8_t>>(
+          std::vector<uint8_t>{1, 2, 3, 4});
+    }
+    return readPublic(path);
+  });
+  bureau::Font* base = fonts.font("/fonts/Rathaus-Regular.ttf", 14);
+  REQUIRE(base != nullptr);
+  bureau::Font* twiceA = fonts.scaled(base, 2.0f);
+  bureau::Font* twiceB = fonts.scaled(base, 2.0f);
+  CHECK(twiceA != nullptr);
+  CHECK(twiceA == twiceB);
+
+  CHECK(fonts.font("/fonts/corrupt.ttf", 14) == nullptr);
+  CHECK(fonts.font("/fonts/corrupt.ttf", 14) == nullptr);
+  CHECK(reads == 2);
 }

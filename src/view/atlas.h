@@ -5,9 +5,9 @@
 #pragma once
 
 #include <cstdint>
-#include <map>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "bureau/display.h"
@@ -63,7 +63,7 @@ class Atlas {
 
   int size_;
   std::vector<Page> pages_;
-  std::map<std::string, AtlasEntry> entries_;
+  std::unordered_map<std::string, AtlasEntry> entries_;
   std::vector<AtlasUpload> uploads_;
   float whiteU_ = 0;
   float whiteV_ = 0;

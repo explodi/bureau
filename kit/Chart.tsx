@@ -58,6 +58,8 @@ import {
 } from "./chart_scale.ts";
 import { InstrumentPlace } from "./instrument_place.ts";
 import { keepMeasure } from "./measured_state.ts";
+import { useAnyPopoverOpen } from "./popoverState.ts";
+import { formatShare } from "./share.ts";
 
 export type ChartMarker = {
   index: number;
@@ -276,7 +278,7 @@ function axisFigures(
 /**
  * The time labels under the plot, each centred on its column; the first
  * starts at its column and the last ends at its own, so neither leaves the
- * plot.
+ * plot. A lone label does whichever its side of the plot asks for.
  */
 function timeLabels(
   plot: Geometry,
@@ -289,9 +291,10 @@ function timeLabels(
     const x = plot.columnXs[index];
     const text = labels[index];
     if (x === undefined || text === undefined) return [];
+    const isInLeftHalf = x < (plot.left + plot.right) / 2;
     let align: "start" | "center" | "end" = "center";
-    if (position === 0) align = "start";
-    if (position === lastPosition) align = "end";
+    if (position === 0 && isInLeftHalf) align = "start";
+    if (position === lastPosition && !isInLeftHalf) align = "end";
     return [{
       kind: "text",
       x,
@@ -527,6 +530,7 @@ export function Chart({
   const fillsHeight = requestedHeight === "fill";
   const hasXAxis = xTicks.length > 0;
   const { tooltip, showTooltip, hideTooltip } = useLocalHint();
+  const isMenuOpen = useAnyPopoverOpen();
 
   const columnCount = labels.length;
   const isStacked = marks === "stacked-bars";
@@ -677,9 +681,7 @@ export function Chart({
           const value = s.values[index];
           if (value === undefined || !Number.isFinite(value)) return null;
           const below = value < 0 ? s.belowZero : undefined;
-          const share = total > 0
-            ? ` (${Math.round((value / total) * 100)}%)`
-            : "";
+          const share = total > 0 ? ` (${formatShare(value, total)})` : "";
           return (
             <HintPair
               key={s.id}
@@ -808,7 +810,7 @@ export function Chart({
           <Text typeStyle="ui-14-loose">{description}</Text>
         </Box>
       )}
-      <Hint {...tooltip} />
+      <Hint {...tooltip} visible={tooltip.visible && !isMenuOpen} />
     </Box>
   );
 }

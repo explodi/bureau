@@ -165,7 +165,7 @@ const MARK_ART: Record<MarkName, readonly (readonly Point[])[]> = {
   ]],
 };
 
-export type MarkMaterial = "chrome" | "danger" | "good";
+export type MarkMaterial = "chrome" | "danger" | "good" | "highlight";
 
 /** Each material's wall, floor and lit edge. */
 const MATERIALS = {
@@ -184,6 +184,8 @@ const MATERIALS = {
     floor: "engraving-good-floor",
     lit: "engraving-good-lit",
   },
+  // A highlighted row is flat, so its mark is as flat as its label.
+  highlight: { shadow: "light", floor: "light", lit: "light" },
 } as const satisfies Record<
   MarkMaterial,
   { shadow: Ink; floor: Ink; lit: Ink }

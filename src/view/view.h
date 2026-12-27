@@ -44,6 +44,11 @@ struct UiRect {
   }
 };
 
+struct UiDivision {
+  UiRect rect;
+  std::string axis;
+};
+
 /** Calls into JavaScript: a node's handler (`onPress`, `onKey`...) through the
  * reconciler, or, for node 0, the host's own listeners (`__focus`,
  * `__keys`...). Answers what the handler returned. */
@@ -70,6 +75,8 @@ class View {
   void setViewport(float width, float height, float screenScale);
   void setInsets(float top, float right, float bottom, float left,
                  float keyboardHeight);
+  void setDivision(float x, float y, float width, float height,
+                   const std::string& axis);
   nlohmann::json safeArea() const;
   /** Atlas pages of `size` texels a side, and how many it holds before a frame
    * bakes afresh. Drops what the atlas holds. */
@@ -99,6 +106,9 @@ class View {
   /** An event in window points. The host hears `__cursor` in UI pixels, as
    * it lays out; `__surface` keeps window points, the game's own units. */
   void pointer(const PointerEvent& event);
+  /** Cancels active touches, presses, scroll drags and surface drags without
+   * releasing them as clicks: called when focus leaves the window. */
+  void cancelPointers();
   void key(const KeyEvent& event);
   /** Text typed into the focused field. */
   void typed(const std::string& text);
@@ -167,6 +177,9 @@ class View {
   void selectText(int node);
   float measureText(const std::string& style, const std::string& text);
   UiRect viewport() const;
+  /** The active fold division inside the safe-area viewport, in UI pixels
+   * relative to the safe-area origin; empty when flat or outside it. */
+  std::optional<UiDivision> division() const;
   /** The whole window, insets included. */
   UiRect window() const {
     return UiRect{0, 0, windowWidth_ / uiScale_, windowHeight_ / uiScale_};
@@ -211,6 +224,10 @@ class View {
   struct Live;
   struct Context;
   struct PaintState;
+  struct LayoutBox;
+  struct LayoutLayer;
+  struct LayoutSnapshot;
+  struct PlacementSpace;
 
   void deliverKey(KeyEvent event);
 
@@ -258,6 +275,11 @@ class View {
   // Layout (view_layout.cpp).
   void ensureLayout();
   void layoutTree();
+  void updateScrollPlacement();
+  void placeSnapshotBox(int boxIndex, float originX, float originY,
+                        const PlacementSpace& space);
+  void placeSnapshotLayer(const LayoutLayer& layer);
+  void reachSnapshotWindow(int boxIndex);
   /** A Text's runs: all its children's, or `only` those of them. */
   void collectSpans(int text, std::vector<text::Span>& spans,
                     std::vector<int>& atoms,
@@ -273,10 +295,14 @@ class View {
 
   // Paint (view_paint.cpp).
   void paint();
+  void clearAtlas();
+  std::optional<AtlasEntry> glyphAtlasEntry(Font* device, uint32_t glyph,
+                                            int quarter);
   void paintNode(int id, PaintState& state);
   void paintChild(int id, PaintState& state);
   void paintContext(int id, PaintState state);
   void paintBox(int id, const UiRect& rect, PaintState& state,
+                const style::LookState& look,
                 const std::optional<AnimationSample>& animated);
   /** How far from its place a gliding box (`glideMs`) is drawn this frame,
    * in UI pixels. */
@@ -288,7 +314,8 @@ class View {
   void paintPlot(int id, const UiRect& rect, PaintState& state);
   void paintGlyph(int id, const UiRect& rect, PaintState& state);
   void paintScrollbars(int id, const UiRect& rect, PaintState& state);
-  void paintFocusMark(int id, const UiRect& rect, PaintState& state);
+  void paintFocusMark(int id, const UiRect& rect, PaintState& state,
+                      const style::LookState& worn);
 
   // Input (view_input.cpp).
   int hitTest(float x, float y) const;
@@ -326,6 +353,7 @@ class View {
    *  without travelling. It now does what any other pointer does on landing. */
   void settleFinger();
   void settleRestingFinger();
+  void cancelSurfaceTouches();
 
   nlohmann::json call(int nodeId, std::string_view handler,
                       const nlohmann::json& args = nlohmann::json::array());
@@ -346,6 +374,21 @@ class View {
   text::Typesetter typesetter_;
   ImageStore images_;
   Atlas atlas_;
+  struct GlyphAtlasKey {
+    const Font* font = nullptr;
+    uint32_t glyph = 0;
+    uint8_t quarter = 0;
+    bool operator==(const GlyphAtlasKey&) const = default;
+  };
+  struct GlyphAtlasKeyHash {
+    size_t operator()(const GlyphAtlasKey& key) const {
+      size_t hash = std::hash<const Font*>{}(key.font);
+      hash ^= (static_cast<size_t>(key.glyph) << 3) | key.quarter;
+      return hash;
+    }
+  };
+  std::unordered_map<GlyphAtlasKey, AtlasEntry, GlyphAtlasKeyHash>
+      glyphAtlasCache_;
   /** Pages past which paint() starts the atlas over. */
   int atlasPageBudget_ = kAtlasPageBudget;
   /** The least that budget is: a frame that bakes a lot only raises it. */
@@ -363,6 +406,11 @@ class View {
   float insetBottom_ = 0;
   float insetLeft_ = 0;
   float keyboardHeight_ = 0;
+  float divisionX_ = 0;
+  float divisionY_ = 0;
+  float divisionWidth_ = 0;
+  float divisionHeight_ = 0;
+  std::string divisionAxis_;
   std::unordered_map<std::string, nlohmann::json> events_;
   std::map<int, PointerEvent> surfaceTouches_;
   std::optional<int> uiTouch_;
@@ -374,6 +422,7 @@ class View {
   std::string cancelCode_;
 
   std::unordered_map<int, std::unique_ptr<Place>> places_;
+  std::unique_ptr<LayoutSnapshot> layoutSnapshot_;
   /** How far the last paint drew a node from its place (an animation's
    * translation, a pressed box's travel): its clip by its parent's shift,
    * its box by its own; or that it drew none of it (an animation's hidden
@@ -391,6 +440,10 @@ class View {
   std::unordered_map<int, std::set<std::string>> marks_;
   std::unordered_map<int, std::pair<float, float>> placedLayers_;
   bool layoutDirty_ = true;
+  /** Scroll offsets changed without invalidating sizes or wrapping. */
+  bool scrollDirty_ = false;
+  /** A scroll-only re-placement ran and still owes `__layout` once this frame. */
+  bool scrollNotifyPending_ = false;
   /** The last layout had a layer anchored in the world or along a street:
    * only then does a new projection move anything. */
   bool worldAnchored_ = false;

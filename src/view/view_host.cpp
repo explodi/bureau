@@ -224,6 +224,45 @@ UiRect View::viewport() const {
                 std::max(0.0f, windowHeight_ - insetTop_ - bottom) / uiScale_};
 }
 
+std::optional<UiDivision> View::division() const {
+  if (divisionAxis_ != "horizontal" && divisionAxis_ != "vertical") {
+    return std::nullopt;
+  }
+  const float safeLeft = insetLeft_;
+  const float safeTop = insetTop_;
+  const float safeRight = windowWidth_ - insetRight_;
+  const float safeBottom = windowHeight_ - std::max(insetBottom_, keyboardHeight_);
+  if (safeRight <= safeLeft || safeBottom <= safeTop) return std::nullopt;
+
+  if (divisionAxis_ == "vertical") {
+    const float start = divisionX_;
+    const float end = divisionX_ + divisionWidth_;
+    const bool inside = divisionWidth_ > 0
+                            ? (end > safeLeft && start < safeRight)
+                            : (start > safeLeft && start < safeRight);
+    if (!inside) return std::nullopt;
+    const float left = std::clamp(start, safeLeft, safeRight);
+    const float right = std::clamp(end, safeLeft, safeRight);
+    return UiDivision{
+        UiRect{(left - safeLeft) / uiScale_, 0.0f, (right - left) / uiScale_,
+               (safeBottom - safeTop) / uiScale_},
+        "vertical"};
+  }
+
+  const float start = divisionY_;
+  const float end = divisionY_ + divisionHeight_;
+  const bool inside = divisionHeight_ > 0
+                          ? (end > safeTop && start < safeBottom)
+                          : (start > safeTop && start < safeBottom);
+  if (!inside) return std::nullopt;
+  const float top = std::clamp(start, safeTop, safeBottom);
+  const float bottom = std::clamp(end, safeTop, safeBottom);
+  return UiDivision{
+      UiRect{0.0f, (top - safeTop) / uiScale_,
+             (safeRight - safeLeft) / uiScale_, (bottom - top) / uiScale_},
+      "horizontal"};
+}
+
 Json View::contentExtent(int id) {
   ensureLayout();
   const auto placed = places_.find(id);

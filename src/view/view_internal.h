@@ -7,6 +7,7 @@
 #include <string_view>
 
 #include "input_glyph.h"
+#include "plot.h"
 #include "view.h"
 #include "streets.h"
 
@@ -23,6 +24,22 @@ inline constexpr std::string_view kPlot = "bureau-plot";
 inline constexpr std::string_view kGlyph = "bureau-glyph";
 inline constexpr std::string_view kLayer = "bureau-layer";
 inline constexpr std::string_view kTextLeaf = "#text";
+
+struct View::GlyphRow {
+  struct Item {
+    GlyphControl control;
+    text::Paragraph label;
+    /** Its own inks by role, over the row's; null for none. */
+    const Json* inks = nullptr;
+    /** From the row's left, in device pixels. */
+    int x = 0;
+    int width = 0;
+  };
+  GlyphMetrics metrics;
+  std::vector<Item> items;
+  std::vector<int> plusses;
+  int width = 0;
+};
 
 struct View::Place {
   /** The border box, in UI pixels from the viewport's corner. */
@@ -50,22 +67,83 @@ struct View::Place {
   std::vector<int> atomNodes;
   /** One laid-out street name can repeat along several visible stretches. */
   std::vector<labels::StreetPlacement> streetPlacements;
+  /** Cached glyph controls at `glyphRowScale`, reused across repaints. */
+  mutable std::optional<GlyphRow> glyphRow;
+  mutable float glyphRowScale = 0;
+  /** Cached plot hash and overlays, invalidated whenever layout rebuilds places. */
+  struct PlotCache {
+    size_t commandsHash = 0;
+    PlotOverlays overlays;
+  };
+  mutable std::optional<PlotCache> plotCache;
 };
 
-struct View::GlyphRow {
-  struct Item {
-    GlyphControl control;
-    text::Paragraph label;
-    /** Its own inks by role, over the row's; null for none. */
-    const Json* inks = nullptr;
-    /** From the row's left, in device pixels. */
-    int x = 0;
-    int width = 0;
+struct View::LayoutBox {
+  int id = 0;
+  float left = 0;
+  float top = 0;
+  float width = 0;
+  float height = 0;
+  float marginLeft = 0;
+  float marginTop = 0;
+  float marginRight = 0;
+  float marginBottom = 0;
+  float paddingLeft = 0;
+  float paddingTop = 0;
+  float paddingRight = 0;
+  float paddingBottom = 0;
+  bool isScroll = false;
+  bool scrollsX = false;
+  bool overflowHidden = false;
+  bool scrollHeader = false;
+  bool isTextLeaf = false;
+  bool sticky = false;
+  std::optional<float> stickyLeft;
+  std::optional<float> stickyRight;
+  std::optional<float> stickyTop;
+  std::optional<float> stickyBottom;
+  bool hasScaleBelow = false;
+  float scaleFactor = 1;
+  std::vector<int> textRun;
+  struct AtomChild {
+    int boxIndex = 0;
+    float x = 0;
+    float y = 0;
   };
-  GlyphMetrics metrics;
-  std::vector<Item> items;
-  std::vector<int> plusses;
-  int width = 0;
+  std::vector<AtomChild> atoms;
+  std::vector<int> children;
+};
+
+struct View::LayoutLayer {
+  int boxIndex = 0;
+  int target = 0;
+  bool pinned = false;
+  bool absolute = false;
+  bool cover = false;
+  float offsetX = 0;
+  float offsetY = 0;
+};
+
+struct View::PlacementSpace {
+  UiRect clip;
+  bool clipped = false;
+  UiRect scrollport;
+  UiRect containing;
+  /** UI pixels on the screen per pixel what it holds lays out in. */
+  float scale = 1;
+};
+
+struct View::LayoutSnapshot {
+  UiRect screen;
+  UiRect window;
+  std::vector<LayoutBox> boxes;
+  std::vector<int> pageRoots;
+  std::vector<LayoutLayer> layers;
+  void clear() {
+    boxes.clear();
+    pageRoots.clear();
+    layers.clear();
+  }
 };
 
 struct View::Live {

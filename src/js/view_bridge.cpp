@@ -227,6 +227,18 @@ void installViewBridge(jsi::Runtime& runtime, jsi::Object& native, View& view) {
     array.setValueAtIndex(js, 3, jsi::Value(viewport.height));
     return jsi::Value(js, array);
   });
+  define("division", [&view](jsi::Runtime& js, const jsi::Value&,
+                             const jsi::Value*, size_t) {
+    const auto active = view.division();
+    if (!active) return jsi::Value::null();
+    jsi::Array array(js, 5);
+    array.setValueAtIndex(js, 0, jsi::Value(active->rect.x));
+    array.setValueAtIndex(js, 1, jsi::Value(active->rect.y));
+    array.setValueAtIndex(js, 2, jsi::Value(active->rect.width));
+    array.setValueAtIndex(js, 3, jsi::Value(active->rect.height));
+    array.setValueAtIndex(js, 4, jsString(js, active->axis));
+    return jsi::Value(js, array);
+  });
   define("contentExtent", [&view](jsi::Runtime& js, const jsi::Value&,
                                   const jsi::Value* args, size_t count) {
     return jsString(js, view.contentExtent(nodeArg(args, count, 0)).dump());

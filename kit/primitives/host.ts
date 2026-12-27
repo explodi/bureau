@@ -19,6 +19,21 @@ export interface HostViewport {
   height: number;
 }
 
+/**
+ * A hardware fold or split dividing the safe-area viewport into two panes,
+ * in UI pixels relative to the safe-area origin (0..viewport.width,
+ * 0..viewport.height).
+ */
+export interface HostDivision {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+  axis: "horizontal" | "vertical";
+}
+
 export interface HostRect {
   left: number;
   top: number;
@@ -100,6 +115,11 @@ export interface Host {
    * corner is the insets.
    */
   viewport(): HostViewport;
+  /**
+   * An active display fold or hinge dividing the safe-area viewport into two
+   * panes, or null when the display is flat.
+   */
+  division(): HostDivision | null;
   /** Calls back after each layout that moved or resized anything. */
   observeLayout(update: () => void): () => void;
   /**
@@ -189,6 +209,9 @@ interface NativeView {
   selectText(node: number): void;
   measureText(style: string, text: string): number;
   viewport(): [left: number, top: number, width: number, height: number];
+  division():
+    | [left: number, top: number, width: number, height: number, axis: string]
+    | null;
   contentExtent(node: number): string;
   markNavigable(node: number, grid: string, on: boolean): void;
   find(id: string): number;
@@ -390,6 +413,21 @@ const nativeHost: Host = {
   viewport() {
     const [left, top, width, height] = view.viewport();
     return { left, top, width, height };
+  },
+  division() {
+    const active = view.division?.();
+    if (!active) return null;
+    const [left, top, width, height, axis] = active;
+    if (axis !== "horizontal" && axis !== "vertical") return null;
+    return {
+      left,
+      top,
+      right: left + width,
+      bottom: top + height,
+      width,
+      height,
+      axis,
+    };
   },
   observeLayout: (update) => heard(layoutListeners, update),
   observeCursor(update) {

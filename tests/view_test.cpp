@@ -2012,6 +2012,41 @@ TEST_CASE("safe edges and the keyboard leave the drawing buffer intact") {
   CHECK(fixture.rect(1).height == 265);
 }
 
+TEST_CASE("display division maps into safe-area UI coordinates") {
+  Fixture fixture(2);
+  CHECK_FALSE(fixture.view.division().has_value());
+
+  // Default fixture window is 400x300 points; apply asymmetric insets and 2x UI scale.
+  fixture.view.setInsets(20, 10, 10, 10, 0);
+  fixture.view.setUiScale(2.0f);
+  fixture.view.setDivision(190, 0, 20, 300, "vertical");
+  const auto vertical = fixture.view.division();
+  REQUIRE(vertical.has_value());
+  CHECK(vertical->axis == "vertical");
+  CHECK(vertical->rect.x == doctest::Approx(90.0f));
+  CHECK(vertical->rect.y == doctest::Approx(0.0f));
+  CHECK(vertical->rect.width == doctest::Approx(10.0f));
+  CHECK(vertical->rect.height == doctest::Approx(135.0f));
+
+  // Horizontal fold pushed out by a tall docked keyboard leaves no division in viewport.
+  fixture.view.setUiScale(1.0f);
+  fixture.view.setDivision(0, 140, 400, 20, "horizontal");
+  const auto horizontal = fixture.view.division();
+  REQUIRE(horizontal.has_value());
+  CHECK(horizontal->axis == "horizontal");
+  CHECK(horizontal->rect.y == doctest::Approx(120.0f));
+  CHECK(horizontal->rect.height == doctest::Approx(20.0f));
+
+  fixture.view.setInsets(20, 10, 10, 10, 170);
+  CHECK_FALSE(fixture.view.division().has_value());
+
+  // Clearing with an empty axis returns to flat.
+  fixture.view.setInsets(20, 10, 10, 10, 0);
+  CHECK(fixture.view.division().has_value());
+  fixture.view.setDivision(0, 0, 0, 0, "");
+  CHECK_FALSE(fixture.view.division().has_value());
+}
+
 TEST_CASE("a box filling a cover layer reaches the window's edges past the safe area") {
   Fixture fixture;
   fixture.view.setInsets(20, 10, 15, 5, 0);
@@ -2227,6 +2262,50 @@ TEST_CASE("a host listening to its surface keeps a drag that leaves it") {
   fixture.view.pointer(pointer(bureau::PointerEvent::Kind::Up, 250, 50));
   CHECK(heard == std::vector<std::string>{"down", "move", "upAnywhere"});
   CHECK(fixture.handled("__surface").empty());
+}
+
+TEST_CASE("a finger points at a surface its host listens to, and a second leaves it be") {
+  Fixture fixture;
+  fixture.commit(Stream()
+                     .create(1, "bureau-box", {{"width", 200}, {"height", 100}})
+                     .append(0, 1));
+  fixture.view.setSurface(1);
+  std::vector<std::string> heard;
+  fixture.view.setSurfaceListener(
+      [&](const std::string& kind, const bureau::PointerEvent&) { heard.push_back(kind); });
+  fixture.view.frame(0);
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 50, 50));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Move, 1, 80, 50));
+  fixture.view.frame(600);
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 2, 150, 50));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Up, 2, 150, 50));
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Up, 1, 80, 50));
+  CHECK(heard == std::vector<std::string>{"down", "move", "up", "upAnywhere"});
+  CHECK(fixture.handled("__surface").empty());
+}
+
+TEST_CASE("a surface distinguishes moving over a control from leaving the window") {
+  Fixture fixture;
+  fixture.view.setUiScale(1.5f);
+  fixture.commit(Stream()
+                     .create(1, "bureau-box", {{"direction", "column"}})
+                     .create(2, "bureau-box",
+                             {{"width", 200}, {"height", 40}, {"onPress", true}})
+                     .create(3, "bureau-box", {{"width", 200}, {"height", 100}})
+                     .append(1, 2)
+                     .append(1, 3)
+                     .append(0, 1));
+  fixture.view.setSurface(3);
+  fixture.view.pointer(pointer(bureau::PointerEvent::Kind::Move, 150, 0));
+  fixture.view.pointer(pointer(bureau::PointerEvent::Kind::Leave, 0, 0));
+  const auto events = fixture.handled("__surface");
+  REQUIRE(events.size() == 2);
+  CHECK(events[0].args[0] == "leave");
+  CHECK(events[0].args[1].value("overUI", false));
+  CHECK(events[0].args[1]["x"] == 150);
+  CHECK(events[0].args[1]["y"] == 0);
+  CHECK(events[1].args[0] == "leave");
+  CHECK_FALSE(events[1].args[1].contains("overUI"));
 }
 
 TEST_CASE("the cursor reaches the host in UI pixels and the city in window points") {
@@ -4605,4 +4684,258 @@ TEST_CASE("a glyph waiting for its key owes a paint at each blink") {
   fixture.commit(Stream().props(1, {{"waiting", nullptr}}));
   fixture.view.frame(260);
   CHECK_FALSE(fixture.view.animating());
+}
+
+TEST_CASE(
+    "scrolling updates sticky boxes, headers and anchored layers to match a "
+    "full layout") {
+  Fixture fixture;
+  const Json key = {{"shape", "key"}, {"label", "A"}, {"name", "A"}};
+  fixture.commit(
+      Stream()
+          .create(1, "bureau-scroll",
+                  {{"width", 200}, {"height", 100}, {"direction", "column"}})
+          .create(2, "bureau-box",
+                  {{"height", 20}, {"__scrollHeader", true}, {"fill", "face"}})
+          .create(3, "bureau-box",
+                  {{"height", 20},
+                   {"position", "sticky"},
+                   {"inset", {{"top", 0}}},
+                   {"fill", "paper"}})
+          .create(4, "bureau-box", {{"id", "anchor-row"}, {"height", 40}})
+          .create(5, "bureau-layer", {{"rootId", "anchor-row"}})
+          .create(6, "bureau-box", {{"width", 30}, {"height", 10}})
+          .create(7, "bureau-glyph",
+                  {{"height", 16}, {"controls", Json::array({key})}})
+          .create(8, "bureau-box", {{"height", 200}})
+          .append(5, 6)
+          .append(4, 5)
+          .append(1, 2)
+          .append(1, 3)
+          .append(1, 4)
+          .append(1, 7)
+          .append(1, 8)
+          .append(0, 1));
+  REQUIRE(fixture.view.frame(0));
+  CHECK(fixture.rect(2).y == 0);
+  CHECK(fixture.rect(4).y == 40);
+  CHECK(fixture.rect(6).y == 40);
+
+  fixture.view.scrollBy(1, 0, 30);
+  REQUIRE(fixture.view.frame(16));
+  const auto headerAfterScroll = fixture.rect(2);
+  const auto stickyAfterScroll = fixture.rect(3);
+  const auto rowAfterScroll = fixture.rect(4);
+  const auto layerAfterScroll = fixture.rect(6);
+  const auto glyphAfterScroll = fixture.rect(7);
+  const auto quadsAfterScroll = fixture.view.displayList()->quads;
+
+  CHECK(headerAfterScroll.y == 0);
+  CHECK(stickyAfterScroll.y == 0);
+  CHECK(rowAfterScroll.y == 10);
+  CHECK(layerAfterScroll.y == 10);
+
+  // Force a fresh full Yoga layout at the same viewport and compare exact output.
+  fixture.view.setViewport(1280, 800, 1);
+  REQUIRE(fixture.view.frame(32));
+  CHECK(fixture.rect(2).y == headerAfterScroll.y);
+  CHECK(fixture.rect(3).y == stickyAfterScroll.y);
+  CHECK(fixture.rect(4).y == rowAfterScroll.y);
+  CHECK(fixture.rect(6).y == layerAfterScroll.y);
+  CHECK(fixture.rect(7).y == glyphAfterScroll.y);
+  CHECK(fixture.view.displayList()->quads.size() == quadsAfterScroll.size());
+  CHECK(fixture.view.displayList()->quads.back().y0 ==
+        quadsAfterScroll.back().y0);
+}
+
+TEST_CASE("wheel bursts update scroll rects and coalesce layout callbacks") {
+  Fixture fixture;
+  fixture.commit(
+      Stream()
+          .create(1, "bureau-scroll",
+                  {{"width", 200}, {"height", 100}, {"direction", "column"}})
+          .create(2, "bureau-box", {{"height", 400}})
+          .append(1, 2)
+          .append(0, 1));
+  REQUIRE(fixture.view.frame(0));
+  const auto laidOutBefore = fixture.handled("__layout").size();
+
+  bureau::PointerEvent wheel;
+  wheel.kind = bureau::PointerEvent::Kind::Wheel;
+  wheel.x = 50;
+  wheel.y = 50;
+  wheel.deltaY = 20;
+  fixture.view.pointer(wheel);
+  fixture.view.pointer(wheel);
+  fixture.view.pointer(wheel);
+
+  CHECK(fixture.rect(2).y == -60);
+  CHECK_EQ(fixture.handled("__layout").size(), laidOutBefore);
+
+  REQUIRE(fixture.view.frame(16));
+  CHECK_EQ(fixture.handled("__layout").size(), laidOutBefore + 1);
+}
+
+TEST_CASE("a cancelled surface press aborts instead of releasing as a click") {
+  Fixture fixture;
+  fixture.commit(Stream()
+                     .create(1, "bureau-box", {{"width", 400}, {"height", 300}})
+                     .append(0, 1));
+  fixture.view.setSurface(1);
+  auto down = pointer(bureau::PointerEvent::Kind::Down, 50, 50);
+  down.button = 2;
+  fixture.view.pointer(down);
+  auto cancel = pointer(bureau::PointerEvent::Kind::Cancel, 50, 50);
+  fixture.view.pointer(cancel);
+  const auto surface = fixture.handled("__surface");
+  REQUIRE(surface.size() == 2);
+  CHECK(surface[0].args[0] == "down");
+  CHECK(surface[1].args[0] == "upAnywhere");
+  CHECK(surface[1].args[1]["cancelled"] == true);
+}
+
+TEST_CASE("a cancelled secondary press does not fire on a later release") {
+  Fixture fixture;
+  fixture.commit(Stream()
+                     .create(1, "bureau-box",
+                             {{"width", 100}, {"height", 100},
+                              {"onSecondaryPress", true}})
+                     .append(0, 1));
+  auto down = pointer(bureau::PointerEvent::Kind::Down, 20, 20);
+  down.button = 2;
+  fixture.view.pointer(down);
+  fixture.view.pointer(pointer(bureau::PointerEvent::Kind::Cancel, 20, 20));
+  auto up = pointer(bureau::PointerEvent::Kind::Up, 20, 20);
+  up.button = 2;
+  fixture.view.pointer(up);
+  CHECK(fixture.handled("onSecondaryPress").empty());
+}
+
+TEST_CASE("a mouse click clears an orphaned surface touch before pressing the surface") {
+  Fixture fixture;
+  fixture.commit(Stream()
+                     .create(1, "bureau-box", {{"width", 400}, {"height", 300}})
+                     .append(0, 1));
+  fixture.view.setSurface(1);
+  auto touch = pointer(bureau::PointerEvent::Kind::Down, 40, 40);
+  touch.touch = true;
+  touch.id = 9;
+  fixture.view.pointer(touch);
+  fixture.view.pointer(pointer(bureau::PointerEvent::Kind::Down, 80, 90));
+  const auto surface = fixture.handled("__surface");
+  REQUIRE(surface.size() == 3);
+  CHECK(surface[0].args[0] == "touchStart");
+  CHECK(surface[1].args[0] == "touchCancel");
+  CHECK(surface[2].args[0] == "down");
+}
+
+TEST_CASE("a finger keeps the surface while a trackpad's scroll coasts on") {
+  Fixture fixture;
+  fixture.commit(Stream()
+                     .create(1, "bureau-box", {{"width", 400}, {"height", 300}})
+                     .append(0, 1));
+  fixture.view.setSurface(1);
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 40, 40));
+  bureau::PointerEvent wheel{bureau::PointerEvent::Kind::Wheel, 80, 90};
+  wheel.deltaY = 1;
+  fixture.view.pointer(wheel);
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Move, 1, 60, 40));
+  const auto surface = fixture.handled("__surface");
+  REQUIRE(surface.size() == 3);
+  CHECK(surface[1].args[0] == "wheel");
+  CHECK(surface[2].args[0] == "touchMove");
+}
+
+TEST_CASE("mouse movement ignores an orphaned UI touch scroll and mouse click clears it") {
+  Fixture fixture;
+  fixture.commit(listOfRows());
+  fixture.view.frame(0);
+  // Start and drag a UI touch inside the list, then drop its release.
+  auto down = finger(bureau::PointerEvent::Kind::Down, 50);
+  down.id = 3;
+  auto move = finger(bureau::PointerEvent::Kind::Move, 20);
+  move.id = 3;
+  fixture.view.pointer(down);
+  fixture.view.pointer(move);
+  const float scrolledY = fixture.rect(2).y;
+  CHECK(scrolledY < 0);
+  // Moving the mouse must not scroll the dropped finger's list or block hover.
+  fixture.view.pointer({bureau::PointerEvent::Kind::Move, 30, 80});
+  CHECK(fixture.rect(2).y == doctest::Approx(scrolledY));
+  CHECK_FALSE(fixture.handled("onHoverChange").empty());
+  // Clicking with the mouse cancels the orphaned UI touch so a later touch works.
+  fixture.view.pointer({bureau::PointerEvent::Kind::Down, 30, 80});
+  fixture.view.pointer({bureau::PointerEvent::Kind::Up, 30, 80});
+  auto nextDown = finger(bureau::PointerEvent::Kind::Down, 50);
+  nextDown.id = 4;
+  auto nextUp = finger(bureau::PointerEvent::Kind::Up, 50);
+  nextUp.id = 4;
+  fixture.view.pointer(nextDown);
+  fixture.view.pointer(nextUp);
+  CHECK(fixture.handled("onPress").size() == 2);
+}
+
+TEST_CASE("a mouse let go leaves the key a finger holds to the finger") {
+  Fixture fixture;
+  fixture.commit(pressableBox());
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Down, 1, 10, 10));
+  fixture.view.pointer({bureau::PointerEvent::Kind::Up, 10, 10});
+  CHECK(fixture.handled("onPress").empty());
+  fixture.view.pointer(touchAt(bureau::PointerEvent::Kind::Up, 1, 10, 10));
+  CHECK(fixture.handled("onPress").size() == 1);
+}
+
+TEST_CASE("cancelPointers clears active surface touches and drags, and is quiet when idle") {
+  Fixture fixture;
+  fixture.commit(Stream()
+                     .create(1, "bureau-box", {{"width", 400}, {"height", 300}})
+                     .append(0, 1));
+  fixture.view.setSurface(1);
+  fixture.view.cancelPointers();
+  CHECK(fixture.handled("__surface").empty());
+
+  auto touch = pointer(bureau::PointerEvent::Kind::Down, 40, 40);
+  touch.touch = true;
+  touch.id = 1;
+  fixture.view.pointer(touch);
+  fixture.view.cancelPointers();
+  REQUIRE(fixture.handled("__surface").size() == 2);
+  CHECK(fixture.handled("__surface").back().args[0] == "touchCancel");
+
+  auto right = pointer(bureau::PointerEvent::Kind::Down, 60, 60);
+  right.button = 2;
+  fixture.view.pointer(right);
+  fixture.view.cancelPointers();
+  CHECK(fixture.handled("__surface").back().args[0] == "upAnywhere");
+  CHECK(fixture.handled("__surface").back().args[1]["cancelled"] == true);
+}
+
+TEST_CASE("Tab cycling stays inside a modal cover layer after clicking the scrim") {
+  Fixture fixture;
+  fixture.commit(
+      Stream()
+          .create(1, "bureau-box", {{"id", "ui-root"}, {"width", 400}, {"height", 300}})
+          .create(2, "bureau-box",
+                  {{"focusable", true}, {"width", 40}, {"height", 20}})
+          .create(3, "bureau-layer", {{"stacking", "modal"}, {"cover", true}})
+          .create(4, "bureau-box", {{"width", 400}, {"height", 300}})
+          .create(5, "bureau-box",
+                  {{"focusable", true}, {"width", 40}, {"height", 20}})
+          .append(0, 1)
+          .append(1, 2)
+          .append(1, 3)
+          .append(3, 4)
+          .append(4, 5));
+  fixture.view.frame(0);
+  // Click the non-focusable scrim backdrop: focus blurs to 0.
+  fixture.view.pointer({bureau::PointerEvent::Kind::Down, 300, 200});
+  fixture.view.pointer({bureau::PointerEvent::Kind::Up, 300, 200});
+  CHECK(fixture.view.focused() == 0);
+  // Pressing Tab must stay inside the modal (node 5), never jumping behind to node 2.
+  bureau::KeyEvent tab;
+  tab.key = "Tab";
+  tab.code = "Tab";
+  tab.down = true;
+  fixture.view.key(tab);
+  CHECK(fixture.view.focused() == 5);
 }

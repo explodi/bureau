@@ -25,7 +25,10 @@ import {
 } from "bureau/kit/Instrument.tsx";
 import { useInstrumentStack } from "bureau/kit/instrument_stack.ts";
 import { HudKey, HudKeyRow } from "bureau/kit/HudKey.tsx";
-import { TouchDrawer } from "bureau/kit/TouchDrawer.tsx";
+import {
+  TOUCH_DRAWER_PICTURE_SIZE,
+  TouchDrawer,
+} from "bureau/kit/TouchDrawer.tsx";
 import { GlitchText } from "bureau/kit/GlitchText.tsx";
 import { RainbowWave } from "bureau/kit/RainbowWave.tsx";
 import { Conveyor } from "bureau/kit/Conveyor.tsx";
@@ -436,7 +439,13 @@ function TouchDrawerSpecimen() {
         activeTab={section}
         onSelectTab={setSection}
         name="Cottage"
-        picture={<Image source={ART.cottage} width={96} height={96} />}
+        picture={
+          <Image
+            source={ART.cottage}
+            width={TOUCH_DRAWER_PICTURE_SIZE}
+            height={TOUCH_DRAWER_PICTURE_SIZE}
+          />
+        }
         place={{ index, count }}
         onStep={(step) => setIndex((index + step + count) % count)}
         onTake={() => setOpen(false)}

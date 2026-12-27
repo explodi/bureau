@@ -1,3 +1,4 @@
+import { platform } from "platform";
 import { CONTROL_METRICS } from "./tokens.ts";
 import { getFocusedNode, host, type HostNode } from "bureau/host";
 import {
@@ -21,6 +22,7 @@ import {
  *     to form navigation.
  *   - Open: D-pad/stick up/down moves the highlight. A (or Enter/Space/click
  *     on option) commits. B (or Escape) cancels.
+ *   - On a group, A or right opens its flyout; left or B goes back to the list.
  */
 
 import React, {
@@ -32,22 +34,40 @@ import React, {
 } from "react";
 import {
   GamepadPriority,
+  getInputMode,
   useGamepadFrame,
   usePadContext,
 } from "./input/useGamepad.ts";
 import { playKitSound } from "./sounds.ts";
 import { markPopoverOpen } from "./popoverState.ts";
 import { keepMeasure } from "./measured_state.ts";
+import { Mark } from "./Mark.tsx";
+import { FLYOUT_MARGIN, placeFlyout } from "./select_flyout.ts";
 
 export type SelectOption<T extends string> = {
   value: T;
   label: React.ReactNode;
 };
 
+/** Options behind one row of the list, which opens them in a flyout. */
+export type SelectGroup<T extends string> = {
+  label: React.ReactNode;
+  options: readonly SelectOption<T>[];
+};
+
+export type SelectEntry<T extends string> = SelectOption<T> | SelectGroup<T>;
+
+function optionsOf<T extends string>(
+  entry: SelectEntry<T> | undefined,
+): readonly SelectOption<T>[] {
+  if (!entry) return [];
+  return "options" in entry ? entry.options : [entry];
+}
+
 interface SelectProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
-  options: readonly SelectOption<T>[];
+  options: readonly SelectEntry<T>[];
   disabled?: boolean;
   id?: string;
   navigationGrid?: string;
@@ -63,6 +83,20 @@ interface SelectProps<T extends string> {
 // WHY: parent dialog's nav registers at MODAL; popover input must outrank it.
 const POPOVER_PRIORITY: number = GamepadPriority.MODAL + 20;
 
+/**
+ * How long the pointer rests on a row before its flyout replaces another: long
+ * enough to cross the rows between a group and an option in its flyout.
+ */
+const FLYOUT_DELAY_MS = 200;
+
+/** A flyout's highlight before the keys or the pointer have entered it. */
+const NOT_ENTERED = -1;
+
+/** `index` moved by `delta` in a list of `count`, round its ends. */
+function stepped(index: number, delta: 1 | -1, count: number): number {
+  return (Math.max(index, delta === 1 ? -1 : 0) + delta + count) % count;
+}
+
 export function Select<T extends string>(
   {
     value,
@@ -77,6 +111,7 @@ export function Select<T extends string>(
 ) {
   const triggerRef = useRef<HostNode | null>(null);
   const listboxRef = useRef<HostNode | null>(null);
+  const flyoutRef = useRef<HostNode | null>(null);
   const optionRefs = useRef(new Map<number, HostNode>());
 
   const [open, setOpen] = useState(false);
@@ -84,8 +119,18 @@ export function Select<T extends string>(
     onOpenChange?.(open);
   }, [open, onOpenChange]);
   usePadContext("menu", open, POPOVER_PRIORITY);
-  const currentIndex = Math.max(0, options.findIndex((o) => o.value === value));
+  const currentIndex = Math.max(
+    0,
+    options.findIndex((entry) =>
+      optionsOf(entry).some((option) => option.value === value)
+    ),
+  );
   const [highlightIndex, setHighlightIndex] = useState(currentIndex);
+  const [flyout, setFlyout] = useState<
+    { group: number; highlight: number } | null
+  >(null);
+  const [restingOn, setRestingOn] = useState<number | null>(null);
+  const isInFlyout = flyout !== null && flyout.highlight !== NOT_ENTERED;
   // The list is a Layer, drawn over the window rather than clipped by its
   // scrolling body, and placed from the trigger's measured rectangle each
   // layout while open. The placement means nothing while closed, so closing
@@ -95,26 +140,89 @@ export function Select<T extends string>(
   >(null);
   const listboxStyle = open ? measuredListboxStyle : null;
 
+  const openFlyout = useCallback((group: number, highlight: number) => {
+    const entry = options[group];
+    const isGroup = entry !== undefined && "options" in entry;
+    setFlyout(isGroup ? { group, highlight } : null);
+    setHighlightIndex(group);
+    setRestingOn(null);
+  }, [options]);
+
+  /** Opens a group's flyout with the current option highlighted, or the first. */
+  const enterFlyout = useCallback((group: number) => {
+    const current = optionsOf(options[group])
+      .findIndex((option) => option.value === value);
+    openFlyout(group, Math.max(0, current));
+  }, [options, value, openFlyout]);
+
+  /** From the flyout to the list. */
+  const leaveFlyout = useCallback(() => {
+    setFlyout(null);
+    setRestingOn(null);
+  }, []);
+
   const openList = useCallback(() => {
     if (disabled) return;
     playKitSound("open");
+    leaveFlyout();
     setHighlightIndex(currentIndex);
     setOpen(true);
-  }, [disabled, currentIndex]);
+  }, [disabled, currentIndex, leaveFlyout]);
 
   const closeList = useCallback(() => {
     setOpen(false);
     host.focus(triggerRef.current);
   }, []);
 
-  const commitIndex = useCallback((index: number) => {
-    const option = options[index];
+  const commit = useCallback((option: SelectOption<T> | undefined) => {
     if (!option) return;
     playKitSound("select"); // "set it" accent on choosing an option
     if (option.value !== value) onChange(option.value);
     setOpen(false);
     host.focus(triggerRef.current);
-  }, [options, value, onChange]);
+  }, [value, onChange]);
+
+  const step = useCallback((delta: 1 | -1) => {
+    setRestingOn(null);
+    if (flyout && isInFlyout) {
+      const count = optionsOf(options[flyout.group]).length;
+      const highlight = stepped(flyout.highlight, delta, count);
+      setFlyout({ group: flyout.group, highlight });
+      return;
+    }
+    setFlyout(null);
+    setHighlightIndex(stepped(highlightIndex, delta, options.length));
+  }, [options, flyout, isInFlyout, highlightIndex]);
+
+  const confirm = useCallback(() => {
+    if (flyout && isInFlyout) {
+      commit(optionsOf(options[flyout.group])[flyout.highlight]);
+      return;
+    }
+    const entry = options[highlightIndex];
+    if (!entry) return;
+    if ("options" in entry) enterFlyout(highlightIndex);
+    else commit(entry);
+  }, [options, flyout, isInFlyout, highlightIndex, commit, enterFlyout]);
+
+  const pressGroup = (group: number) => {
+    // A press on a row takes the focus, and the menu's keys go to the trigger.
+    host.focus(triggerRef.current, true);
+    // A finger has no pointer to rest elsewhere: its second tap closes the
+    // flyout, which may cover the other rows.
+    const closes = flyout?.group === group && getInputMode() === "touch";
+    if (closes) leaveFlyout();
+    else openFlyout(group, NOT_ENTERED);
+  };
+
+  useEffect(() => {
+    if (!open || restingOn === null) return;
+    const timer = platform.timers.setTimeout(
+      () => openFlyout(restingOn, NOT_ENTERED),
+      FLYOUT_DELAY_MS,
+    );
+    return () => platform.timers.clearTimeout(timer);
+  }, [open, restingOn, openFlyout]);
 
   useEffect(() => {
     if (!open) return;
@@ -131,11 +239,13 @@ export function Select<T extends string>(
     const updatePosition = () => {
       const trigger = triggerRef.current;
       if (!trigger) return;
-      // The trigger's rectangle and the viewport are both in UI pixels.
+      // The trigger's rectangle is from the window's origin; screen anchors
+      // are relative to the safe-area viewport's corner.
       const rect = host.measure(trigger);
-      const top = rect.top;
-      const bottom = rect.bottom;
-      const viewportH = host.viewport().height;
+      const view = host.viewport();
+      const top = rect.top - view.top;
+      const bottom = rect.bottom - view.top;
+      const viewportH = view.height;
       const spaceBelow = viewportH - bottom;
       const spaceAbove = top;
       const openUpwards = spaceBelow < 200 && spaceAbove > spaceBelow;
@@ -150,10 +260,18 @@ export function Select<T extends string>(
         viewportH * 0.6,
       );
       const maxHeight = Math.max(120, safeMax);
+      const width = Math.min(
+        rect.width,
+        Math.max(120, view.width - 2 * margin),
+      );
+      const left = Math.max(
+        0,
+        Math.min(rect.left - view.left, Math.max(0, view.width - width)),
+      );
       const anchor: LayerAnchor = openUpwards
-        ? { kind: "screen", left: rect.left, bottom: viewportH - top }
-        : { kind: "screen", left: rect.left, top: bottom };
-      const style = { anchor, width: rect.width, maxHeight };
+        ? { kind: "screen", left, bottom: viewportH - top }
+        : { kind: "screen", left, top: bottom };
+      const style = { anchor, width, maxHeight };
       setMeasuredListboxStyle((last) => keepMeasure(last, style));
     };
     updatePosition();
@@ -166,7 +284,7 @@ export function Select<T extends string>(
   useEffect(() => {
     if (!open) return;
     return host.observeOutside(
-      () => [triggerRef.current, listboxRef.current],
+      () => [triggerRef.current, listboxRef.current, flyoutRef.current],
       () => setOpen(false),
     );
   }, [open]);
@@ -195,22 +313,17 @@ export function Select<T extends string>(
       if (!input.connected) return;
 
       if (input.wasPressed("menu_back")) {
-        closeList();
+        if (isInFlyout) leaveFlyout();
+        else closeList();
         return;
       }
 
-      if (input.wasPressed("menu_confirm")) {
-        commitIndex(highlightIndex);
-        return;
-      }
-
-      const up = input.wasPressed("menu_up");
-      const down = input.wasPressed("menu_down");
-
-      if (up) {
-        setHighlightIndex((i) => (i <= 0 ? options.length - 1 : i - 1));
-      } else if (down) {
-        setHighlightIndex((i) => (i >= options.length - 1 ? 0 : i + 1));
+      if (input.wasPressed("menu_confirm")) confirm();
+      else if (input.wasPressed("menu_up")) step(-1);
+      else if (input.wasPressed("menu_down")) step(1);
+      else if (input.wasPressed("menu_left")) leaveFlyout();
+      else if (input.wasPressed("menu_right") && !isInFlyout) {
+        enterFlyout(highlightIndex);
       }
     },
     { enabled: open, priority: POPOVER_PRIORITY },
@@ -224,25 +337,38 @@ export function Select<T extends string>(
       if (opens) openList();
       return opens;
     }
-    if (key.key === "Escape") {
-      closeList();
-      return true;
-    }
-    if (key.key === "ArrowDown") {
-      setHighlightIndex((i) => (i >= options.length - 1 ? 0 : i + 1));
-      return true;
-    }
-    if (key.key === "ArrowUp") {
-      setHighlightIndex((i) => (i <= 0 ? options.length - 1 : i - 1));
-      return true;
-    }
-    if (key.key === "Enter" || key.key === " ") {
-      commitIndex(highlightIndex);
-      return true;
+    switch (key.key) {
+      case "Escape":
+        if (isInFlyout) leaveFlyout();
+        else closeList();
+        return true;
+      case "ArrowDown":
+        step(1);
+        return true;
+      case "ArrowUp":
+        step(-1);
+        return true;
+      case "ArrowLeft":
+        leaveFlyout();
+        return true;
+      case "ArrowRight":
+        if (!isInFlyout) enterFlyout(highlightIndex);
+        return true;
+      case "Enter":
+      case " ":
+        confirm();
+        return true;
     }
     return false;
   };
 
+  const flyoutEntry = open && flyout ? options[flyout.group] : undefined;
+  const hasGroups = options.some((entry) => "options" in entry);
+  const allOptions = options.flatMap(optionsOf);
+  const shownIndex = Math.max(
+    0,
+    allOptions.findIndex((option) => option.value === value),
+  );
   const optionId = (i: number) => `${id ?? "bureau-select"}-opt-${i}`;
   const label = (content: React.ReactNode) =>
     typeof content === "string"
@@ -292,12 +418,12 @@ export function Select<T extends string>(
             the value does: an OPENSTEP pop-up was sized to its longest item. */
         }
         <Box direction="column" grow={1} basis="0%" minWidth={0}>
-          {options.map((option, i) => (
+          {allOptions.map((option, i) => (
             <Box
               key={option.value}
-              height={i === currentIndex ? undefined : 0}
+              height={i === shownIndex ? undefined : 0}
               overflow="hidden"
-              hidden={i !== currentIndex}
+              hidden={i !== shownIndex}
             >
               {label(option.label)}
             </Box>
@@ -321,8 +447,9 @@ export function Select<T extends string>(
           <Box
             direction="column"
             look="pulldown-plate"
-            // The list's size is its rows', inside its 2px plate.
-            width={listboxStyle.width + 4}
+            // The list's size is its rows', inside its 2px plate. One with
+            // groups is no wider, which leaves its flyouts the room.
+            width={hasGroups ? undefined : listboxStyle.width + 4}
             maxHeight={listboxStyle.maxHeight + 4}
             padding={2}
           >
@@ -334,41 +461,182 @@ export function Select<T extends string>(
               grow={1}
               minHeight={0}
             >
-              {options.map((option, i) => {
-                const selected = option.value === value;
-                const highlighted = i === highlightIndex;
+              {options.map((entry, i) => {
+                const isGroup = "options" in entry;
                 return (
-                  <Box
-                    key={option.value}
+                  <OptionRow
+                    key={isGroup ? `group-${i}` : entry.value}
                     nodeRef={(node) => {
                       if (node) optionRefs.current.set(i, node);
                       else optionRefs.current.delete(i);
                     }}
                     id={optionId(i)}
-                    role="none"
-                    selected={selected}
-                    look={highlighted ? "menu-row-highlighted" : "menu-row"}
-                    align="center"
-                    height={32}
-                    padding={[0, 14]}
-                    focusable={false}
-                    onHoverChange={(inside) => {
-                      if (inside) {
-                        setHighlightIndex(i);
+                    label={entry.label}
+                    selected={i === currentIndex}
+                    highlighted={i === highlightIndex}
+                    opensFlyout={isGroup}
+                    onHover={() => {
+                      setHighlightIndex(i);
+                      // A finger that rests is about to press.
+                      if (hasGroups && getInputMode() !== "touch") {
+                        setRestingOn(i);
                       }
                     }}
                     onPress={() =>
-                      commitIndex(i)}
-                  >
-                    {typeof option.label === "string"
-                      ? <Text typeStyle="ui-15-solid">{option.label}</Text>
-                      : option.label}
-                  </Box>
+                      isGroup ? pressGroup(i) : commit(entry)}
+                  />
                 );
               })}
             </Scroll>
           </Box>
         </Layer>
+      )}
+      {flyout && flyoutEntry && listboxStyle && (
+        <Flyout
+          key={flyout.group}
+          nodeRef={flyoutRef}
+          row={() => optionRefs.current.get(flyout.group)}
+          id={optionId(flyout.group)}
+          options={optionsOf(flyoutEntry)}
+          value={value}
+          highlight={flyout.highlight}
+          onHighlight={(highlight) => openFlyout(flyout.group, highlight)}
+          onChoose={commit}
+        />
+      )}
+    </Box>
+  );
+}
+
+/** A group's options, in a list of their own beside the group's row. */
+function Flyout<T extends string>(
+  { nodeRef, row, id, options, value, highlight, onHighlight, onChoose }: {
+    nodeRef: React.RefObject<HostNode | null>;
+    row: () => HostNode | undefined;
+    id: string;
+    options: readonly SelectOption<T>[];
+    value: T;
+    highlight: number;
+    onHighlight: (index: number) => void;
+    onChoose: (option: SelectOption<T>) => void;
+  },
+) {
+  const optionRefs = useRef(new Map<number, HostNode>());
+  const [place, setPlace] = useState<
+    { left: number; top: number; maxHeight: number } | null
+  >(null);
+
+  useLayoutEffect(() => {
+    const update = () => {
+      const rowNode = row();
+      const plate = nodeRef.current;
+      if (!rowNode || !plate) return;
+      const view = host.viewport();
+      const next = {
+        ...placeFlyout(host.measure(rowNode), host.measure(plate), view),
+        maxHeight: view.height - 2 * FLYOUT_MARGIN,
+      };
+      setPlace((last) => keepMeasure(last, next));
+    };
+    update();
+    return host.observeLayout(update);
+  }, [row, nodeRef]);
+
+  useLayoutEffect(() => {
+    host.scrollIntoView(optionRefs.current.get(highlight));
+  }, [highlight]);
+
+  return (
+    <Layer
+      // Off the screen until it is measured.
+      anchor={{
+        kind: "screen",
+        left: place?.left ?? -9999,
+        top: place?.top ?? 0,
+      }}
+      stacking="popup"
+    >
+      <Box
+        nodeRef={(node) => {
+          nodeRef.current = node;
+        }}
+        direction="column"
+        look="pulldown-plate"
+        maxHeight={place?.maxHeight}
+        padding={2}
+      >
+        <Scroll direction="column" grow={1} minHeight={0}>
+          {options.map((option, i) => (
+            <OptionRow
+              key={option.value}
+              nodeRef={(node) => {
+                if (node) optionRefs.current.set(i, node);
+                else optionRefs.current.delete(i);
+              }}
+              id={`${id}-${i}`}
+              label={option.label}
+              selected={option.value === value}
+              highlighted={i === highlight}
+              onHover={() => onHighlight(i)}
+              onPress={() => onChoose(option)}
+            />
+          ))}
+        </Scroll>
+      </Box>
+    </Layer>
+  );
+}
+
+function OptionRow(
+  {
+    nodeRef,
+    id,
+    label,
+    selected,
+    highlighted,
+    opensFlyout = false,
+    onHover,
+    onPress,
+  }: {
+    nodeRef: (node: HostNode | null) => void;
+    id: string;
+    label: React.ReactNode;
+    selected: boolean;
+    highlighted: boolean;
+    opensFlyout?: boolean;
+    onHover: () => void;
+    onPress: () => void;
+  },
+) {
+  return (
+    <Box
+      nodeRef={nodeRef}
+      id={id}
+      role="none"
+      selected={selected}
+      look={highlighted ? "menu-row-highlighted" : "menu-row"}
+      align="center"
+      gap={12}
+      height={32}
+      shrink={0}
+      padding={[0, 14]}
+      focusable={false}
+      onHoverChange={(inside) => {
+        if (inside) onHover();
+      }}
+      onPress={onPress}
+    >
+      <Box grow={1} minWidth={0}>
+        {typeof label === "string"
+          ? <Text typeStyle="ui-15-solid">{label}</Text>
+          : label}
+      </Box>
+      {opensFlyout && (
+        <Mark
+          mark="right"
+          size={16}
+          material={highlighted ? "highlight" : "chrome"}
+        />
       )}
     </Box>
   );

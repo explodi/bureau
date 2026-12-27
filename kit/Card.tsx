@@ -14,10 +14,10 @@
  *     CardAction    a full-width key under the figures
  *
  * Rows read their density from the nearest <CardDensity>: the card's by
- * default, `hint` inside the plate.
+ * default, `hint` inside the plate, `compact` between drawer keys.
  */
 import { createContext, type ReactNode, useContext } from "react";
-import { Box, type Ink, Text } from "bureau/primitives";
+import { Box, type Ink, type Length, Text } from "bureau/primitives";
 import { useHintDevice } from "./input/useGamepad.ts";
 import { useTranslation } from "./i18n/i18n.ts";
 import { Mark } from "./Mark.tsx";
@@ -27,7 +27,7 @@ import { InputPrompt } from "./InputPrompt.tsx";
 import { type ThemeInk, type TypeStyleName, WIDGET_WIDTH } from "./tokens.ts";
 import { useNodeHint } from "./useNodeHint.ts";
 
-type Density = "card" | "hint";
+type Density = "card" | "hint" | "compact";
 
 /** The inspector's title dismisses its current tool or selection. */
 export const CardDismissContext = createContext<(() => void) | undefined>(
@@ -43,7 +43,7 @@ const DENSITY = createContext<Density>("card");
 const ROW_METRICS: Record<
   Density,
   {
-    labelWidth: number;
+    labelWidth: Length;
     figureGap: number;
     typeStyle: TypeStyleName;
     listStyle: TypeStyleName;
@@ -52,6 +52,12 @@ const ROW_METRICS: Record<
   card: {
     labelWidth: 130,
     figureGap: 16,
+    typeStyle: "text-chrome",
+    listStyle: "ui-14-solid",
+  },
+  compact: {
+    labelWidth: "45%",
+    figureGap: 6,
     typeStyle: "text-chrome",
     listStyle: "ui-14-solid",
   },
@@ -230,7 +236,11 @@ export function CardRow(
   );
   return (
     <Box {...(hint ? tip(hint) : {})}>
-      <Box direction="column" minWidth={metrics.labelWidth}>
+      <Box
+        direction="column"
+        minWidth={metrics.labelWidth}
+        maxWidth={density === "compact" ? metrics.labelWidth : undefined}
+      >
         <Text typeStyle={metrics.typeStyle}>{label}</Text>
       </Box>
       {figure === "meter" && (

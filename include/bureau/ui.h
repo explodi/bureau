@@ -102,7 +102,9 @@ class Ui {
     /** Takes the game's surface's pointer events natively, on the UI's
      * thread, instead of sending them to `__surface`: "down", "move", "up",
      * "upAnywhere", "leave" and "wheel", in window points. A drag that
-     * began on the surface keeps sending "move" over the UI until it ends.
+     * began on the surface keeps sending "move" over the UI until it ends,
+     * and one that is cancelled sends "upAnywhere" without its "up". One
+     * finger on the surface points as the mouse does; others are ignored.
      * Empty sends them to JavaScript, as before. */
     std::function<void(const std::string& kind, const PointerEvent& event)>
         surfacePointer;
@@ -155,6 +157,8 @@ class Ui {
 
   /** All of these take effect on the UI's thread, in order, from any thread. */
   void pointer(const PointerEvent& event);
+  /** Cancels any active touches, presses or drags (window blur, hide). */
+  void cancelPointers();
   void key(const KeyEvent& event);
   /** Text the keyboard typed into the focused field. */
   void typed(std::string text);
@@ -169,6 +173,10 @@ class Ui {
   /** Safe screen edges and keyboard overlap, in window points. */
   void setInsets(float top, float right, float bottom, float left,
                  float keyboardHeight);
+  /** A hardware fold or split dividing the window, in window points. Axis is
+   * "horizontal", "vertical", or empty when the display is flat. */
+  void setDivision(float x, float y, float width, float height,
+                   std::string axis);
   void setReducedMotion(bool reduced);
   /** Every controller's state, as JSON (kit/input/pad_types.ts GamepadSnapshot):
    * what the kit's useGamepad reads. */
@@ -191,8 +199,8 @@ class Ui {
   js::Host* host() const;
   /** What the UI's thread is in the middle of, from any thread: the handler
    * the view is calling and the nearest named node it is on, then the file a
-   * read waits for ("onPress #stats > read /fonts/a.ttf"); empty between
-   * them. It names the work behind a turn that runs long. */
+   * read waits for ("onPress #stats > read /fonts/a.ttf"). At the end of
+   * the turn it distinguishes the host hook, drawing and publication. */
   std::string doing() const;
 
  private:

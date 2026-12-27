@@ -37,8 +37,8 @@ import { getFocusedNode, host, type HostNode } from "bureau/host";
  * so the strip stays one control tall while the open tab still stands above
  * the rest.
  */
-import React, { useRef, useState } from "react";
-import { Box, type Ink, type KeyEvent, Text } from "bureau/primitives";
+import React, { useEffect, useRef, useState } from "react";
+import { Box, type Ink, type KeyEvent, Scroll, Text } from "bureau/primitives";
 import { CONTROL_METRICS, EFFECTS, type Recipe } from "./tokens.ts";
 import {
   GamepadPriority,
@@ -338,6 +338,11 @@ export function Tabs<Id extends string>(
   // it comes last, in a row laid from the right, and paints over them. Opening
   // another tab only turns rows round, so every tab keeps its node, and the
   // focus a key or a click just gave it.
+  useEffect(() => {
+    const active = keys.current.get(activeId);
+    if (active) host.scrollIntoView(active);
+  }, [activeId]);
+
   const rowFrom = (index: number): React.ReactNode => {
     const tab = tabs[index];
     if (tab === undefined) return null;
@@ -357,9 +362,19 @@ export function Tabs<Id extends string>(
     );
   };
   return (
-    <Box id={id} align="end" shrink={0}>
-      {rowFrom(0)}
-    </Box>
+    <Scroll
+      axis="horizontal"
+      scrollbar="hidden"
+      maxWidth="100%"
+      shrink={1}
+      minWidth={0}
+      padding={[0, 0, 2, 0]}
+      margin={[0, 0, -2, 0]}
+    >
+      <Box id={id} align="end" shrink={0}>
+        {rowFrom(0)}
+      </Box>
+    </Scroll>
   );
 }
 

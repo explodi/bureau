@@ -75,3 +75,24 @@ Deno.test("a control that goes away takes its hint along", () => {
   assertEquals(says(), "All quiet");
   close();
 });
+
+Deno.test("a removed control does not clear another control's active hint", () => {
+  const root = createNativeRoot(() => {});
+  const show = (showOne: boolean) =>
+    root.renderSync(shownWith(
+      <>
+        {showOne && <Button key="one" hint="First hint">One</Button>}
+        <Button key="two" hint="Second hint">Two</Button>
+      </>,
+    ));
+  show(true);
+  const [one, two] = [...nativeNodes()].filter((node) =>
+    node.props.role === "button"
+  );
+  (one!.props.onFocusChange as Listener)(true, true);
+  (two!.props.onHoverChange as Listener)(true);
+  show(false);
+  show(false);
+  assertEquals(textOf([...nativeNodes()]), "Second hint");
+  root.renderSync(null);
+});

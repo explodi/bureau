@@ -189,15 +189,6 @@ struct Built {
   std::vector<Built> children;
 };
 
-struct PlacementSpace {
-  UiRect clip;
-  bool clipped;
-  UiRect scrollport;
-  UiRect containing;
-  /** UI pixels on the screen per pixel what it holds lays out in. */
-  float scale = 1;
-};
-
 /** The design size a box lays what it holds out at when its content box is
  * smaller (`scaleBelow`), 0 along a side it leaves free; none for a box
  * that does not scale. */
@@ -214,51 +205,6 @@ float scaleDown(std::pair<float, float> design, float width, float height) {
   const float acrossWidth = design.first > 0 ? width / design.first : 1;
   const float acrossHeight = design.second > 0 ? height / design.second : 1;
   return std::clamp(std::min(acrossWidth, acrossHeight), 0.01f, 1.0f);
-}
-
-UiRect stickyRect(const Node& node, YGNodeRef yoga, UiRect rect,
-                  const PlacementSpace& space) {
-  const Json* inset = prop(node, "inset");
-  if (!isSticky(node) || inset == nullptr || !inset->is_object()) return rect;
-  const auto edge = [&](const char* name) -> std::optional<float> {
-    const auto found = inset->find(name);
-    if (found == inset->end() || !found->is_number()) return std::nullopt;
-    return found->get<float>() * space.scale;
-  };
-  const auto position = [&](bool horizontal) {
-    const auto start = edge(horizontal ? "left" : "top");
-    const auto end = edge(horizontal ? "right" : "bottom");
-    const float normal = horizontal ? rect.x : rect.y;
-    if (!start && !end) return normal;
-    const float size = horizontal ? rect.width : rect.height;
-    const float scrollStart = horizontal ? space.scrollport.x : space.scrollport.y;
-    const float scrollSize = horizontal ? space.scrollport.width : space.scrollport.height;
-    const float containerStart = horizontal ? space.containing.x : space.containing.y;
-    const float containerSize = horizontal ? space.containing.width : space.containing.height;
-    const float viewStart = scrollStart + start.value_or(0);
-    // A sticky view shorter than its box grows at its end edge, so the box
-    // stays whole while it sticks.
-    const float viewEnd = std::max(scrollStart + scrollSize - end.value_or(0),
-                                   viewStart + size);
-    float desired = normal;
-    if (start) desired = std::max(desired, viewStart);
-    if (end) desired = std::min(desired, viewEnd - size);
-    const float marginStart = std::min(
-        YGNodeLayoutGetMargin(yoga, horizontal ? YGEdgeLeft : YGEdgeTop) *
-            space.scale,
-        normal - containerStart);
-    const float marginEnd = std::min(
-        YGNodeLayoutGetMargin(yoga, horizontal ? YGEdgeRight : YGEdgeBottom) *
-            space.scale,
-        containerStart + containerSize - normal - size);
-    const float minimumShift = std::min(0.0f, containerStart + marginStart - normal);
-    const float maximumShift = std::max(
-        0.0f, containerStart + containerSize - marginEnd - normal - size);
-    return normal + std::clamp(desired - normal, minimumShift, maximumShift);
-  };
-  rect.x = position(true);
-  rect.y = position(false);
-  return rect;
 }
 
 /** The same edge but for Yoga's rounding of either to the pixel. */
@@ -543,20 +489,221 @@ void View::collectSpans(int id, std::vector<text::Span>& spans,
 }
 
 void View::ensureLayout() {
-  if (!layoutDirty_) return;
-  layoutDirty_ = false;
-  layoutTree();
+  if (layoutDirty_) {
+    layoutDirty_ = false;
+    scrollDirty_ = false;
+    scrollNotifyPending_ = false;
+    layoutTree();
+    paintDirty_ = true;
+    call(0, "__layout");
+    return;
+  }
+  if (!scrollDirty_) return;
+  scrollDirty_ = false;
+  updateScrollPlacement();
   paintDirty_ = true;
-  call(0, "__layout");
+  scrollNotifyPending_ = true;
+}
+
+void View::placeSnapshotBox(int boxIndex, float originX, float originY,
+                            const PlacementSpace& space) {
+  const LayoutBox& box = layoutSnapshot_->boxes[boxIndex];
+  const float scale = space.scale;
+  Place& placed = *places_.at(box.id);
+  UiRect rect{originX + box.left * scale, originY + box.top * scale,
+              box.width * scale, box.height * scale};
+  if (box.sticky) {
+    const auto position = [&](bool horizontal) {
+      const auto start = horizontal ? box.stickyLeft : box.stickyTop;
+      const auto end = horizontal ? box.stickyRight : box.stickyBottom;
+      const float normal = horizontal ? rect.x : rect.y;
+      if (!start && !end) return normal;
+      const float scaledStart = start ? *start * scale : 0;
+      const float scaledEnd = end ? *end * scale : 0;
+      const float size = horizontal ? rect.width : rect.height;
+      const float scrollStart =
+          horizontal ? space.scrollport.x : space.scrollport.y;
+      const float scrollSize =
+          horizontal ? space.scrollport.width : space.scrollport.height;
+      const float containerStart =
+          horizontal ? space.containing.x : space.containing.y;
+      const float containerSize =
+          horizontal ? space.containing.width : space.containing.height;
+      const float viewStart = scrollStart + scaledStart;
+      // A sticky view shorter than its box grows at its end edge, so the box
+      // stays whole while it sticks.
+      const float viewEnd =
+          std::max(scrollStart + scrollSize - scaledEnd, viewStart + size);
+      float desired = normal;
+      if (start) desired = std::max(desired, viewStart);
+      if (end) desired = std::min(desired, viewEnd - size);
+      const float marginStart = std::min(
+          (horizontal ? box.marginLeft : box.marginTop) * scale,
+          normal - containerStart);
+      const float marginEnd = std::min(
+          (horizontal ? box.marginRight : box.marginBottom) * scale,
+          containerStart + containerSize - normal - size);
+      const float minimumShift =
+          std::min(0.0f, containerStart + marginStart - normal);
+      const float maximumShift = std::max(
+          0.0f, containerStart + containerSize - marginEnd - normal - size);
+      return normal + std::clamp(desired - normal, minimumShift, maximumShift);
+    };
+    rect.x = position(true);
+    rect.y = position(false);
+  }
+  placed.rect = rect;
+  placed.inParentX = box.left * scale;
+  placed.inParentY = box.top * scale;
+  placed.scale = scale;
+  const float left = placed.rect.x;
+  const float top = placed.rect.y;
+  placed.clip = space.clip;
+  placed.clipped = space.clipped;
+
+  if (box.isTextLeaf) {
+    for (const int run : box.textRun) {
+      Place& runPlace = *places_.at(run);
+      runPlace.rect = placed.rect;
+      runPlace.scale = scale;
+    }
+    for (const auto& atom : box.atoms) {
+      placeSnapshotBox(atom.boxIndex, left + atom.x * scale,
+                       top + atom.y * scale, space);
+    }
+    return;
+  }
+
+  PlacementSpace childSpace = space;
+  float scrollX = 0;
+  float scrollY = 0;
+  if (box.isScroll) {
+    Live& state = live_[box.id];
+    const float maxX = std::max(0.0f, placed.contentWidth - box.width);
+    const float maxY = std::max(0.0f, placed.contentHeight - box.height);
+    state.scrollX = std::clamp(state.scrollX, 0.0f, maxX);
+    state.scrollY = std::clamp(state.scrollY, 0.0f, maxY);
+    scrollX = box.scrollsX ? state.scrollX : 0;
+    scrollY = state.scrollY;
+    childSpace.clip = intersect(space.clip, placed.rect);
+    childSpace.clipped = true;
+    childSpace.scrollport = placed.rect;
+  } else if (box.overflowHidden) {
+    childSpace.clip =
+        space.clipped ? intersect(space.clip, placed.rect) : placed.rect;
+    childSpace.clipped = true;
+    childSpace.scrollport = placed.rect;
+  }
+  if (box.isScroll || box.overflowHidden) {
+    childSpace.scrollport.x += box.paddingLeft * scale;
+    childSpace.scrollport.y += box.paddingTop * scale;
+    childSpace.scrollport.width -= (box.paddingLeft + box.paddingRight) * scale;
+    childSpace.scrollport.height -=
+        (box.paddingTop + box.paddingBottom) * scale;
+  }
+  // A Scroll contains all it scrolls through; any other box only itself.
+  const float containingWidth =
+      box.isScroll ? std::max(box.width, placed.contentWidth) : box.width;
+  const float containingHeight =
+      box.isScroll ? std::max(box.height, placed.contentHeight) : box.height;
+  childSpace.containing = UiRect{
+      left + (box.paddingLeft - scrollX) * scale,
+      top + (box.paddingTop - scrollY) * scale,
+      (containingWidth - box.paddingLeft - box.paddingRight) * scale,
+      (containingHeight - box.paddingTop - box.paddingBottom) * scale};
+  if (box.hasScaleBelow) {
+    PlacementSpace contentSpace = childSpace;
+    contentSpace.scale = scale * box.scaleFactor;
+    for (const int child : box.children) {
+      placeSnapshotBox(child, left + box.paddingLeft * scale,
+                       top + box.paddingTop * scale, contentSpace);
+    }
+    return;
+  }
+  // The header stands at the top of the view as its content moves, and
+  // the content is clipped below it, so a record scrolling up passes
+  // under the header rather than being drawn and hit over it.
+  PlacementSpace bodySpace = childSpace;
+  for (const int child : box.children) {
+    const LayoutBox& childBox = layoutSnapshot_->boxes[child];
+    if (!childBox.scrollHeader) {
+      placeSnapshotBox(child, left - scrollX * scale, top - scrollY * scale,
+                       bodySpace);
+      continue;
+    }
+    placeSnapshotBox(child, left - scrollX * scale, top, childSpace);
+    const float headerBottom = top + (childBox.top + childBox.height) * scale;
+    const float clipBottom = bodySpace.clip.y + bodySpace.clip.height;
+    bodySpace.clip.y = std::clamp(headerBottom, bodySpace.clip.y, clipBottom);
+    bodySpace.clip.height = clipBottom - bodySpace.clip.y;
+  }
+}
+
+void View::reachSnapshotWindow(int boxIndex) {
+  const LayoutBox& box = layoutSnapshot_->boxes[boxIndex];
+  const auto placed = places_.find(box.id);
+  if (placed == places_.end()) return;
+  const UiRect& screen = layoutSnapshot_->screen;
+  const UiRect& window = layoutSnapshot_->window;
+  UiRect& rect = placed->second->rect;
+  const bool onLeft = sameEdge(rect.x, screen.x);
+  const bool onTop = sameEdge(rect.y, screen.y);
+  const bool onRight = sameEdge(rect.x + rect.width, screen.x + screen.width);
+  const bool onBottom =
+      sameEdge(rect.y + rect.height, screen.y + screen.height);
+  const bool spansWidth = onLeft && onRight;
+  const bool spansHeight = onTop && onBottom;
+  if (!spansWidth && !spansHeight) return;
+  const float left = onLeft ? window.x : rect.x;
+  const float top = onTop ? window.y : rect.y;
+  const float right = onRight ? window.x + window.width : rect.x + rect.width;
+  const float bottom =
+      onBottom ? window.y + window.height : rect.y + rect.height;
+  rect = UiRect{left, top, right - left, bottom - top};
+  if (!spansWidth || !spansHeight) return;
+  for (const int child : box.children) reachSnapshotWindow(child);
+}
+
+void View::placeSnapshotLayer(const LayoutLayer& layer) {
+  const UiRect& screen = layoutSnapshot_->screen;
+  float x = layer.offsetX;
+  float y = layer.offsetY;
+  if (!layer.absolute) {
+    UiRect within = screen;
+    if (!layer.pinned && layer.target > 0) {
+      if (const auto found = places_.find(layer.target);
+          found != places_.end()) {
+        within = found->second->rect;
+      }
+    }
+    x += within.x;
+    y += within.y;
+  }
+  placeSnapshotBox(layer.boxIndex, x, y,
+                   PlacementSpace{screen, false, screen, screen, 1.0f});
+  if (layer.cover) reachSnapshotWindow(layer.boxIndex);
+}
+
+void View::updateScrollPlacement() {
+  const UiRect& screen = layoutSnapshot_->screen;
+  const PlacementSpace rootSpace{screen, true, screen, screen, 1.0f};
+  for (const int root : layoutSnapshot_->pageRoots) {
+    placeSnapshotBox(root, screen.x, screen.y, rootSpace);
+  }
+  for (const LayoutLayer& layer : layoutSnapshot_->layers) {
+    placeSnapshotLayer(layer);
+  }
 }
 
 void View::layoutTree() {
   places_.clear();
+  layoutSnapshot_->clear();
   counting_ = false;
   YGConfigRef config = YGConfigNew();
   YGConfigSetUseWebDefaults(config, true);
   YGConfigSetPointScaleFactor(config, 0);
   std::vector<std::unique_ptr<TextMeasure>> measures;
+  std::unordered_map<int, std::pair<GlyphRow, float>> builtGlyphRows;
   bool barsChanged = false;
 
   const auto place = [this](int id) -> Place& {
@@ -736,13 +883,14 @@ void View::layoutTree() {
     if (type == kGlyph) {
       // Its own size, in whole device pixels: no key is squeezed or stretched.
       const float scale = uiScale_ * screenScale_;
-      const GlyphRow row = glyphRow(*found, scale);
+      GlyphRow row = glyphRow(*found, scale);
       const float width = static_cast<float>(row.width) / scale;
       YGNodeStyleSetWidth(built.yoga, width);
       YGNodeStyleSetMinWidth(built.yoga, width);
       YGNodeStyleSetHeight(built.yoga,
                            static_cast<float>(row.metrics.height) / scale);
       YGNodeStyleSetFlexShrink(built.yoga, 0);
+      builtGlyphRows.insert_or_assign(id, std::pair{std::move(row), scale});
       return built;
     }
     if (type == kField) {
@@ -867,195 +1015,177 @@ void View::layoutTree() {
     return inner;
   };
 
-  // Rectangles from the Yoga tree: each child's offset is from its parent's
-  // border box, which a Scroll moves by its offset. Yoga's figures are the
-  // node's own pixels; on the screen they are `space.scale` as large.
-  std::function<void(const Built&, float, float, const PlacementSpace&)> collect =
-      [&](const Built& built, float originX, float originY,
-          const PlacementSpace& space) {
-        const float scale = space.scale;
-        const float width = YGNodeLayoutGetWidth(built.yoga);
-        const float height = YGNodeLayoutGetHeight(built.yoga);
-        const Node* found = node(built.id);
-        if (found == nullptr) return;
-        if (YGNodeStyleGetDisplay(built.yoga) == YGDisplayNone) return;
-        Place& placed = place(built.id);
-        placed.rect = stickyRect(*found, built.yoga,
-            UiRect{originX + YGNodeLayoutGetLeft(built.yoga) * scale,
-                   originY + YGNodeLayoutGetTop(built.yoga) * scale,
-                   width * scale, height * scale}, space);
-        placed.inParentX = YGNodeLayoutGetLeft(built.yoga) * scale;
-        placed.inParentY = YGNodeLayoutGetTop(built.yoga) * scale;
-        placed.scale = scale;
-        const float left = placed.rect.x;
-        const float top = placed.rect.y;
-        placed.clip = space.clip;
-        placed.clipped = space.clipped;
+  // Extract Yoga's computed geometry into `layoutSnapshot_` and populate each
+  // node's static `Place` data so scrolling can re-run placement without Yoga.
+  std::function<int(const Built&)> recordBox = [&](const Built& built) -> int {
+    const Node* found = node(built.id);
+    if (found == nullptr) return -1;
+    if (YGNodeStyleGetDisplay(built.yoga) == YGDisplayNone) return -1;
+    const int boxIndex = static_cast<int>(layoutSnapshot_->boxes.size());
+    layoutSnapshot_->boxes.emplace_back();
 
-        auto* measure = static_cast<TextMeasure*>(YGNodeGetContext(built.yoga));
-        if (measure != nullptr) {
-          {
-            placed.paragraph = measure->at(width);
-            placed.spanNodes.clear();
-            placed.atomNodes.clear();
-            for (const auto& span : measure->spans) {
-              placed.spanNodes.push_back(span.node);
-              if (span.atom && span.node != 0) placed.atomNodes.push_back(span.node);
-            }
-          }
-          for (const int run : built.textRun) {
-            place(run).rect = placed.rect;
-            place(run).scale = scale;
-          }
-          // Each inline box goes where its line put it, laid out alone.
-          for (const auto& line : placed.paragraph.lines) {
-            for (const auto& atom : line.atoms) {
-              const int atomId = measure->spans[atom.span].node;
-              const Node* atomNode = node(atomId);
-              if (atomNode == nullptr) continue;
-              Built inner = layoutAtom(atomId, width);
-              // Its laid-out offset is its margin, inside the line's slot.
-              collect(inner, left + (line.x + atom.x) * scale,
-                      top + atom.y * scale, space);
-              YGNodeFreeRecursive(inner.yoga);
-            }
-          }
-          return;
-        }
+    LayoutBox box;
+    box.id = built.id;
+    box.left = YGNodeLayoutGetLeft(built.yoga);
+    box.top = YGNodeLayoutGetTop(built.yoga);
+    box.width = YGNodeLayoutGetWidth(built.yoga);
+    box.height = YGNodeLayoutGetHeight(built.yoga);
+    box.marginLeft = YGNodeLayoutGetMargin(built.yoga, YGEdgeLeft);
+    box.marginTop = YGNodeLayoutGetMargin(built.yoga, YGEdgeTop);
+    box.marginRight = YGNodeLayoutGetMargin(built.yoga, YGEdgeRight);
+    box.marginBottom = YGNodeLayoutGetMargin(built.yoga, YGEdgeBottom);
+    box.paddingLeft = YGNodeLayoutGetPadding(built.yoga, YGEdgeLeft);
+    box.paddingTop = YGNodeLayoutGetPadding(built.yoga, YGEdgeTop);
+    box.paddingRight = YGNodeLayoutGetPadding(built.yoga, YGEdgeRight);
+    box.paddingBottom = YGNodeLayoutGetPadding(built.yoga, YGEdgeBottom);
+    box.scrollHeader = flag(*found, "__scrollHeader");
 
-        PlacementSpace childSpace = space;
-        float scrollX = 0;
-        float scrollY = 0;
-        // The content's extent: the children's farthest edges and the
-        // padding after them. A Scroll scrolls through it; any other box
-        // reports it, for a program fitting what it shows to its room.
-        float right = 0;
-        float bottom = 0;
-        for (const Built& child : built.children) {
-          right = std::max(right, YGNodeLayoutGetLeft(child.yoga) +
-                                      YGNodeLayoutGetWidth(child.yoga) +
-                                      YGNodeLayoutGetMargin(child.yoga,
-                                                            YGEdgeRight));
-          bottom = std::max(bottom, YGNodeLayoutGetTop(child.yoga) +
-                                        YGNodeLayoutGetHeight(child.yoga) +
-                                        YGNodeLayoutGetMargin(child.yoga,
-                                                              YGEdgeBottom));
-        }
-        right += YGNodeLayoutGetPadding(built.yoga, YGEdgeRight);
-        bottom += YGNodeLayoutGetPadding(built.yoga, YGEdgeBottom);
-        placed.contentWidth = right;
-        placed.contentHeight = bottom;
-        if (found->type == kScroll) {
-          Live& state = live_[built.id];
-          const std::string bar = textProp(*found, "scrollbar");
-          const std::string axis = textProp(*found, "axis");
-          const bool vertical = axis != "horizontal";
-          const bool horizontal = axis == "horizontal" || axis == "both";
-          const bool overflowsY = bottom > height + 0.5f;
-          const bool overflowsX = right > width + 0.5f;
-          const bool wantsV = vertical && bar != "hidden" &&
-                              (bar == "always" || overflowsY);
-          const bool wantsH = horizontal && bar != "hidden" &&
-                              (bar == "always" || overflowsX);
-          if (bar == "auto" || bar.empty()) {
-            if (wantsV != state.wantsBarVertical ||
-                wantsH != state.wantsBarHorizontal) {
-              barsChanged = true;
-            }
-            state.wantsBarVertical = wantsV;
-            state.wantsBarHorizontal = wantsH;
-          }
-          placed.barVertical = wantsV || (bar == "reserved" && vertical);
-          placed.barHorizontal = wantsH || (bar == "reserved" && horizontal);
-          // An offset React sets is applied once; scrolling moves on from it.
-          const Json* offset = prop(*found, "offset");
-          if (offset != nullptr && offset->is_object()) {
-            const std::string key = offset->dump();
-            if (key != state.offsetSet) {
-              state.offsetSet = key;
-              if (offset->contains("x")) state.scrollX = (*offset)["x"].get<float>();
-              if (offset->contains("y")) state.scrollY = (*offset)["y"].get<float>();
-            }
-          }
-          const float maxX = std::max(0.0f, right - width);
-          const float maxY = std::max(0.0f, bottom - height);
-          state.scrollX = std::clamp(state.scrollX, 0.0f, maxX);
-          state.scrollY = std::clamp(state.scrollY, 0.0f, maxY);
-          scrollX = vertical && !horizontal ? 0 : state.scrollX;
-          scrollY = state.scrollY;
-          childSpace.clip = intersect(space.clip, placed.rect);
-          childSpace.clipped = true;
-          childSpace.scrollport = placed.rect;
-        } else if (textProp(*found, "overflow") == "hidden") {
-          childSpace.clip = space.clipped ? intersect(space.clip, placed.rect) : placed.rect;
-          childSpace.clipped = true;
-          childSpace.scrollport = placed.rect;
-        }
-        const float paddingLeft = YGNodeLayoutGetPadding(built.yoga, YGEdgeLeft);
-        const float paddingTop = YGNodeLayoutGetPadding(built.yoga, YGEdgeTop);
-        const float paddingRight = YGNodeLayoutGetPadding(built.yoga, YGEdgeRight);
-        const float paddingBottom = YGNodeLayoutGetPadding(built.yoga, YGEdgeBottom);
-        if (found->type == kScroll || textProp(*found, "overflow") == "hidden") {
-          childSpace.scrollport.x += paddingLeft * scale;
-          childSpace.scrollport.y += paddingTop * scale;
-          childSpace.scrollport.width -= (paddingLeft + paddingRight) * scale;
-          childSpace.scrollport.height -= (paddingTop + paddingBottom) * scale;
-        }
-        // A Scroll contains all it scrolls through; any other box only itself.
-        const bool scrolls = found->type == kScroll;
-        const float containingWidth =
-            scrolls ? std::max(width, placed.contentWidth) : width;
-        const float containingHeight =
-            scrolls ? std::max(height, placed.contentHeight) : height;
-        childSpace.containing = UiRect{
-            left + (paddingLeft - scrollX) * scale,
-            top + (paddingTop - scrollY) * scale,
-            (containingWidth - paddingLeft - paddingRight) * scale,
-            (containingHeight - paddingTop - paddingBottom) * scale};
-        if (const auto design = scaleBelow(*found)) {
-          // What it holds lays out alone in its content box, made as much
-          // larger as it is drawn smaller.
-          const float contentWidth = std::max(0.0f, width - paddingLeft - paddingRight);
-          const float contentHeight = std::max(0.0f, height - paddingTop - paddingBottom);
-          const float factor = scaleDown(*design, contentWidth, contentHeight);
-          Built content;
-          content.yoga = YGNodeNewWithConfig(config);
-          applyContainerStyle(content.yoga, found->props);
-          YGNodeStyleSetWidth(content.yoga, contentWidth / factor);
-          YGNodeStyleSetHeight(content.yoga, contentHeight / factor);
-          appendChildren(content, built.id);
-          YGNodeCalculateLayout(content.yoga, contentWidth / factor,
-                                contentHeight / factor, YGDirectionLTR);
-          PlacementSpace contentSpace = childSpace;
-          contentSpace.scale = scale * factor;
-          for (const Built& child : content.children) {
-            collect(child, left + paddingLeft * scale, top + paddingTop * scale,
-                    contentSpace);
-          }
-          YGNodeFreeRecursive(content.yoga);
-          return;
-        }
-        // The header stands at the top of the view as its content moves, and
-        // the content is clipped below it, so a record scrolling up passes
-        // under the header rather than being drawn and hit over it.
-        PlacementSpace bodySpace = childSpace;
-        for (const Built& child : built.children) {
-          const Node* item = node(child.id);
-          const bool header = item != nullptr && flag(*item, "__scrollHeader");
-          if (!header) {
-            collect(child, left - scrollX * scale, top - scrollY * scale,
-                    bodySpace);
-            continue;
-          }
-          collect(child, left - scrollX * scale, top, childSpace);
-          const float headerBottom =
-              top + (YGNodeLayoutGetTop(child.yoga) +
-                     YGNodeLayoutGetHeight(child.yoga)) * scale;
-          const float clipBottom = bodySpace.clip.y + bodySpace.clip.height;
-          bodySpace.clip.y = std::clamp(headerBottom, bodySpace.clip.y, clipBottom);
-          bodySpace.clip.height = clipBottom - bodySpace.clip.y;
-        }
+    if (const Json* inset = prop(*found, "inset");
+        isSticky(*found) && inset != nullptr && inset->is_object()) {
+      box.sticky = true;
+      const auto edge = [&](const char* side) -> std::optional<float> {
+        const auto it = inset->find(side);
+        if (it == inset->end() || !it->is_number()) return std::nullopt;
+        return it->get<float>();
       };
+      box.stickyLeft = edge("left");
+      box.stickyRight = edge("right");
+      box.stickyTop = edge("top");
+      box.stickyBottom = edge("bottom");
+    }
+
+    Place& placed = place(built.id);
+    if (const auto glyphIt = builtGlyphRows.find(built.id);
+        glyphIt != builtGlyphRows.end()) {
+      placed.glyphRow = glyphIt->second.first;
+      placed.glyphRowScale = glyphIt->second.second;
+    }
+
+    auto* measure = static_cast<TextMeasure*>(YGNodeGetContext(built.yoga));
+    if (measure != nullptr) {
+      box.isTextLeaf = true;
+      box.textRun = built.textRun;
+      placed.paragraph = measure->at(box.width);
+      placed.spanNodes.clear();
+      placed.atomNodes.clear();
+      for (const auto& span : measure->spans) {
+        placed.spanNodes.push_back(span.node);
+        if (span.atom && span.node != 0) placed.atomNodes.push_back(span.node);
+      }
+      for (const int run : built.textRun) place(run);
+      // Each inline box goes where its line put it, laid out alone.
+      for (const auto& line : placed.paragraph.lines) {
+        for (const auto& atom : line.atoms) {
+          const int atomId = measure->spans[atom.span].node;
+          const Node* atomNode = node(atomId);
+          if (atomNode == nullptr) continue;
+          Built inner = layoutAtom(atomId, box.width);
+          const int atomBox = recordBox(inner);
+          YGNodeFreeRecursive(inner.yoga);
+          if (atomBox >= 0) {
+            box.atoms.push_back(
+                LayoutBox::AtomChild{atomBox, line.x + atom.x, atom.y});
+          }
+        }
+      }
+      layoutSnapshot_->boxes[boxIndex] = std::move(box);
+      return boxIndex;
+    }
+
+    // The content's extent: the children's farthest edges and the padding
+    // after them. A Scroll scrolls through it; any other box reports it.
+    float right = 0;
+    float bottom = 0;
+    for (const Built& child : built.children) {
+      right = std::max(right, YGNodeLayoutGetLeft(child.yoga) +
+                                  YGNodeLayoutGetWidth(child.yoga) +
+                                  YGNodeLayoutGetMargin(child.yoga,
+                                                        YGEdgeRight));
+      bottom = std::max(bottom, YGNodeLayoutGetTop(child.yoga) +
+                                    YGNodeLayoutGetHeight(child.yoga) +
+                                    YGNodeLayoutGetMargin(child.yoga,
+                                                          YGEdgeBottom));
+    }
+    right += box.paddingRight;
+    bottom += box.paddingBottom;
+    placed.contentWidth = right;
+    placed.contentHeight = bottom;
+    if (found->type == kScroll) {
+      box.isScroll = true;
+      Live& state = live_[built.id];
+      const std::string bar = textProp(*found, "scrollbar");
+      const std::string axis = textProp(*found, "axis");
+      const bool vertical = axis != "horizontal";
+      const bool horizontal = axis == "horizontal" || axis == "both";
+      box.scrollsX = !(vertical && !horizontal);
+      const bool overflowsY = bottom > box.height + 0.5f;
+      const bool overflowsX = right > box.width + 0.5f;
+      const bool wantsV =
+          vertical && bar != "hidden" && (bar == "always" || overflowsY);
+      const bool wantsH =
+          horizontal && bar != "hidden" && (bar == "always" || overflowsX);
+      if (bar == "auto" || bar.empty()) {
+        if (wantsV != state.wantsBarVertical ||
+            wantsH != state.wantsBarHorizontal) {
+          barsChanged = true;
+        }
+        state.wantsBarVertical = wantsV;
+        state.wantsBarHorizontal = wantsH;
+      }
+      placed.barVertical = wantsV || (bar == "reserved" && vertical);
+      placed.barHorizontal = wantsH || (bar == "reserved" && horizontal);
+      // An offset React sets is applied once; scrolling moves on from it.
+      const Json* offset = prop(*found, "offset");
+      if (offset != nullptr && offset->is_object()) {
+        const std::string key = offset->dump();
+        if (key != state.offsetSet) {
+          state.offsetSet = key;
+          if (offset->contains("x")) {
+            state.scrollX = (*offset)["x"].get<float>();
+          }
+          if (offset->contains("y")) {
+            state.scrollY = (*offset)["y"].get<float>();
+          }
+        }
+      }
+    } else if (textProp(*found, "overflow") == "hidden") {
+      box.overflowHidden = true;
+    }
+
+    if (const auto design = scaleBelow(*found)) {
+      // What it holds lays out alone in its content box, made as much
+      // larger as it is drawn smaller.
+      const float contentWidth =
+          std::max(0.0f, box.width - box.paddingLeft - box.paddingRight);
+      const float contentHeight =
+          std::max(0.0f, box.height - box.paddingTop - box.paddingBottom);
+      const float factor = scaleDown(*design, contentWidth, contentHeight);
+      box.hasScaleBelow = true;
+      box.scaleFactor = factor;
+      Built content;
+      content.yoga = YGNodeNewWithConfig(config);
+      applyContainerStyle(content.yoga, found->props);
+      YGNodeStyleSetWidth(content.yoga, contentWidth / factor);
+      YGNodeStyleSetHeight(content.yoga, contentHeight / factor);
+      appendChildren(content, built.id);
+      YGNodeCalculateLayout(content.yoga, contentWidth / factor,
+                            contentHeight / factor, YGDirectionLTR);
+      for (const Built& child : content.children) {
+        const int childBox = recordBox(child);
+        if (childBox >= 0) box.children.push_back(childBox);
+      }
+      YGNodeFreeRecursive(content.yoga);
+      layoutSnapshot_->boxes[boxIndex] = std::move(box);
+      return boxIndex;
+    }
+
+    for (const Built& child : built.children) {
+      const int childBox = recordBox(child);
+      if (childBox >= 0) box.children.push_back(childBox);
+    }
+    layoutSnapshot_->boxes[boxIndex] = std::move(box);
+    return boxIndex;
+  };
 
   const UiRect screen = viewport();
   const float viewportWidth = screen.width;
@@ -1067,29 +1197,13 @@ void View::layoutTree() {
   // beside a phone's notch. What they hold stays laid out inside the safe
   // area, and only a filling box passes the reach on to what it holds.
   const UiRect window{0, 0, windowWidth_ / uiScale_, windowHeight_ / uiScale_};
-  std::function<void(const Built&)> reachWindow = [&](const Built& built) {
-    const auto placed = places_.find(built.id);
-    if (placed == places_.end()) return;
-    UiRect& rect = placed->second->rect;
-    const bool onLeft = sameEdge(rect.x, screen.x);
-    const bool onTop = sameEdge(rect.y, screen.y);
-    const bool onRight = sameEdge(rect.x + rect.width, screen.x + screen.width);
-    const bool onBottom = sameEdge(rect.y + rect.height, screen.y + screen.height);
-    const bool spansWidth = onLeft && onRight;
-    const bool spansHeight = onTop && onBottom;
-    if (!spansWidth && !spansHeight) return;
-    const float left = onLeft ? window.x : rect.x;
-    const float top = onTop ? window.y : rect.y;
-    const float right = onRight ? window.x + window.width : rect.x + rect.width;
-    const float bottom = onBottom ? window.y + window.height : rect.y + rect.height;
-    rect = UiRect{left, top, right - left, bottom - top};
-    if (!spansWidth || !spansHeight) return;
-    for (const Built& child : built.children) reachWindow(child);
-  };
 
   for (int pass = 0; pass < 2; ++pass) {
     barsChanged = false;
     places_.clear();
+    layoutSnapshot_->clear();
+    layoutSnapshot_->screen = screen;
+    layoutSnapshot_->window = window;
     // The page: React's roots in a block the size of the viewport.
     YGNodeRef page = YGNodeNewWithConfig(config);
     YGNodeStyleSetFlexDirection(page, YGFlexDirectionColumn);
@@ -1104,8 +1218,13 @@ void View::layoutTree() {
       roots.push_back(std::move(built));
     }
     YGNodeCalculateLayout(page, viewportWidth, viewportHeight, YGDirectionLTR);
-    for (const Built& root : roots)
-      collect(root, screen.x, screen.y, {screen, true, screen, screen});
+    const PlacementSpace rootSpace{screen, true, screen, screen, 1.0f};
+    for (const Built& root : roots) {
+      const int rootBox = recordBox(root);
+      if (rootBox < 0) continue;
+      layoutSnapshot_->pageRoots.push_back(rootBox);
+      placeSnapshotBox(rootBox, screen.x, screen.y, rootSpace);
+    }
     YGNodeFreeRecursive(page);
 
     struct WorldLayer {
@@ -1128,13 +1247,14 @@ void View::layoutTree() {
       const Node* found = node(layer);
       if (found == nullptr) continue;
       const int target = placedParent(layer);
+      const bool pinned = flag(*found, "pinned");
       UiRect within = screen;
-      if (target > 0) {
-        if (const auto found = places_.find(target); found != places_.end()) {
-          within = found->second->rect;
+      if (!pinned && target > 0) {
+        if (const auto foundTarget = places_.find(target);
+            foundTarget != places_.end()) {
+          within = foundTarget->second->rect;
         }
       }
-      if (flag(*found, "pinned")) within = screen;
       Built built = build(layer);
       YGNodeRef root = built.yoga;
       YGNodeStyleSetFlexDirection(root, YGFlexDirectionColumn);
@@ -1185,6 +1305,7 @@ void View::layoutTree() {
       const float offsetY = offset != nullptr && offset->is_object()
                                 ? offset->value("y", 0.0f)
                                 : 0.0f;
+      bool absolute = false;
       if (kind == "screen") {
         if (leftEdge) {
           x += *leftEdge;
@@ -1199,6 +1320,7 @@ void View::layoutTree() {
       } else if (kind == "cursor") {
         x = pointerX_ + offsetX;
         y = pointerY_ + offsetY;
+        absolute = true;
       } else if (kind.empty()) {
         x += offsetX;
         y += offsetY;
@@ -1207,6 +1329,7 @@ void View::layoutTree() {
           placed != placedLayers_.end()) {
         x = within.x + placed->second.first;
         y = within.y + placed->second.second;
+        absolute = false;
       }
       if (kind == "world") {
         worldLayers.push_back({std::move(built),
@@ -1240,9 +1363,16 @@ void View::layoutTree() {
         streetLayers.push_back({std::move(built), entry->second, small});
         continue;
       }
-      collect(built, x - YGNodeLayoutGetLeft(root),
-              y - YGNodeLayoutGetTop(root), {screen, false, screen, screen});
-      if (cover) reachWindow(built);
+      const int layerBox = recordBox(built);
+      if (layerBox >= 0) {
+        const float relX =
+            (absolute ? x : x - within.x) - YGNodeLayoutGetLeft(root);
+        const float relY =
+            (absolute ? y : y - within.y) - YGNodeLayoutGetTop(root);
+        layoutSnapshot_->layers.push_back(LayoutLayer{
+            layerBox, target, pinned, absolute, cover, relX, relY});
+        placeSnapshotLayer(layoutSnapshot_->layers.back());
+      }
       YGNodeFreeRecursive(root);
     }
     worldAnchored_ = !worldLayers.empty() || !streetLayers.empty();
@@ -1258,8 +1388,12 @@ void View::layoutTree() {
       if (placed.visible) {
         const float x = placed.left + layer.dx + (layer.centered ? 0 : layer.anchor.width / 2);
         const float y = placed.top + layer.dy + (layer.centered ? 0 : layer.anchor.height / 2);
-        collect(layer.built, x - YGNodeLayoutGetLeft(root), y - YGNodeLayoutGetTop(root),
-                {screen, false, screen, screen});
+        const int layerBox = recordBox(layer.built);
+        if (layerBox >= 0) {
+          placeSnapshotBox(layerBox, x - YGNodeLayoutGetLeft(root),
+                           y - YGNodeLayoutGetTop(root),
+                           PlacementSpace{screen, false, screen, screen, 1.0f});
+        }
       }
       YGNodeFreeRecursive(root);
     }
@@ -1275,9 +1409,13 @@ void View::layoutTree() {
       }
       const auto root = layer.built.yoga;
       if (!repeats.empty()) {
-        collect(layer.built, -YGNodeLayoutGetLeft(root),
-                -YGNodeLayoutGetTop(root), {screen, false, screen, screen});
-        places_.at(layer.built.id)->streetPlacements = std::move(repeats);
+        const int layerBox = recordBox(layer.built);
+        if (layerBox >= 0) {
+          placeSnapshotBox(layerBox, -YGNodeLayoutGetLeft(root),
+                           -YGNodeLayoutGetTop(root),
+                           PlacementSpace{screen, false, screen, screen, 1.0f});
+          places_.at(layer.built.id)->streetPlacements = std::move(repeats);
+        }
       }
       YGNodeFreeRecursive(root);
     }

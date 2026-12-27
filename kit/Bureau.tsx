@@ -12,6 +12,7 @@ import { platform } from "platform";
  */
 import React, {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -34,6 +35,7 @@ import {
   Box,
   type BoxProps,
   Image,
+  type Ink,
   type KeyEvent,
   Layer,
   type Layout,
@@ -72,8 +74,25 @@ function setNodeRefs(node: HostNode | null, ...refs: NodeRef[]) {
 // live in bureau_status.ts.
 
 export function Frame({ children }: { children: React.ReactNode }) {
-  const [hint, setHint] = useState("");
-  const value = useMemo(() => ({ hint, setHint }), [hint]);
+  const [hint, setHintState] = useState("");
+  const ownerRef = useRef<symbol | null>(null);
+  const setHint = useCallback((next: string) => {
+    ownerRef.current = null;
+    setHintState(next);
+  }, []);
+  const setHintForOwner = useCallback((owner: symbol, next: string) => {
+    ownerRef.current = owner;
+    setHintState(next);
+  }, []);
+  const clearHintIfOwner = useCallback((owner: symbol) => {
+    if (ownerRef.current !== owner) return;
+    ownerRef.current = null;
+    setHintState("");
+  }, []);
+  const value = useMemo(
+    () => ({ hint, setHint, setHintForOwner, clearHintIfOwner }),
+    [hint, setHint, setHintForOwner, clearHintIfOwner],
+  );
   return (
     <StatusContext.Provider value={value}>
       {children}
@@ -92,6 +111,26 @@ export type StatusBarPill = {
   /** `counter`: a count in words, in the UI face and at least 150px wide. */
   variant?: "counter";
 };
+
+/** One colour of the picture above the bar, and what it stands for. */
+export type StatusBarLegendItem = {
+  key: string;
+  fill: Ink;
+  label: string;
+};
+
+function StatusLegend({ items }: { items: readonly StatusBarLegendItem[] }) {
+  return (
+    <Box align="center" gap={14}>
+      {items.map(({ key, fill, label }) => (
+        <Box key={key} align="center" gap={6}>
+          <Box surface="well" width={13} height={13} shrink={0} fill={fill} />
+          <Text typeStyle="ui-14-solid" nowrap>{label}</Text>
+        </Box>
+      ))}
+    </Box>
+  );
+}
 
 function StatusCell(
   { grow, minWidth, justify, fill, ink, children, ...rest }:
@@ -125,8 +164,10 @@ function StatusCell(
 }
 
 export function StatusBar(
-  { children, pills, priorityText, inert, wrap = false }: {
+  { children, legend, pills, priorityText, inert, wrap = false }: {
     children?: React.ReactNode;
+    /** Names a picture's colours in place of a line of text. */
+    legend?: readonly StatusBarLegendItem[];
     /** Out of reach while a box over the window owns the keys. */
     inert?: boolean;
     pills?: StatusBarPill[];
@@ -151,7 +192,9 @@ export function StatusBar(
       inert={inert}
     >
       <StatusCell grow>
-        <Text typeStyle="ui-15-solid" nowrap={!wrap}>{text}</Text>
+        {!text && legend
+          ? <StatusLegend items={legend} />
+          : <Text typeStyle="ui-15-solid" nowrap={!wrap}>{text}</Text>}
       </StatusCell>
       {pills?.map((pill) => {
         const counter = pill.variant === "counter";
@@ -497,6 +540,8 @@ export type ButtonProps = {
   /** The press, with whether Shift was held: an operator's variant of it. */
   onActivate?: (press: { shift: boolean }) => void;
   id?: string;
+  /** The name of a key that shows only a mark and has no tooltip. */
+  label?: string;
   disabled?: boolean;
   /** A toggle that is on: the key stays down. */
   pressed?: boolean;
@@ -852,7 +897,7 @@ function keyLayout(flags: KeyFlags): Layout {
       padding: 2,
     });
   }
-  if (flags.unavailable) box.padding = [4, padX];
+  if (flags.unavailable && !flags.icon) box.padding = [4, padX];
   if (compact && flags.icon && !flags.close) {
     Object.assign(box, { width: face, padding: 2 });
   }
@@ -1111,7 +1156,7 @@ function Key(
     <Mark
       mark={mark}
       size={iconSize}
-      dead={disabled}
+      dead={disabled || unavailable}
       material={look === "key-danger"
         ? "danger"
         : tone === "good"
