@@ -52,6 +52,14 @@ bureau::js::Host::Options literal_options() {
                 return facebook::jsi::Value::null();
               }));
     }
+    native.setProperty(runtime, "canRequestStoreReview",
+        facebook::jsi::Function::createFromHostFunction(runtime,
+            facebook::jsi::PropNameID::forAscii(runtime, "canRequestStoreReview"),
+            0,
+            [](facebook::jsi::Runtime&, const facebook::jsi::Value&,
+                const facebook::jsi::Value*, size_t) -> facebook::jsi::Value {
+              return facebook::jsi::Value(false);
+            }));
     runtime.global().setProperty(runtime, "__native", std::move(native));
   };
   return options;

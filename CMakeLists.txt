@@ -216,8 +216,10 @@ if(BUREAU_BUILD_TESTS)
     add_test(NAME bureau_ui_tests COMMAND bureau_ui_tests)
   endif()
 
-  # The guide's live reload, through the debugger a developer build opens.
-  if(TARGET bureau_js AND BUREAU_INSPECTOR)
+  # The guide's live reload, through the debugger a developer build opens. It
+  # runs with this folder's deno.json, which a vendored copy may leave out.
+  if(TARGET bureau_js AND BUREAU_INSPECTOR AND
+     EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/deno.json")
     add_executable(bureau_live_game tests/live/game.cpp)
     target_compile_definitions(bureau_live_game PRIVATE
       BUREAU_ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")

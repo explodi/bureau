@@ -44,6 +44,7 @@ const testHost: Host = {
     width: 1920 / scale,
     height: 1080 / scale,
   }),
+  division: () => null,
   observeLayout: nothing,
   observeCursor: nothing,
   contentExtent: () => ({

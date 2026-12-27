@@ -52,6 +52,7 @@ struct Game {
   /** What the UI's thread said it was doing inside the press's handler, and
    * inside the read of each path. */
   std::string doingInPress;
+  std::string doingInHook;
   std::mutex readsMutex;
   std::map<std::string, std::string> doingInRead;
   /** kSlowFile's read lasts until this is set: a disk taking its time. */
@@ -97,6 +98,9 @@ struct Game {
             pressed = static_cast<int>(bureau::bridge::numberArg(args, count, 0));
             return jsi::Value::undefined();
           });
+    };
+    options.afterTurn = [this](jsi::Runtime&, double) {
+      doingInHook = ui->doing();
     };
     options.onError = [this](const std::string& message) {
       std::lock_guard lock(errorsMutex);
@@ -192,6 +196,13 @@ TEST_CASE("a handler at work is named with the node it is on") {
   game.ui->stop();
 }
 
+TEST_CASE("the host hook names itself apart from the view's frame") {
+  Game game;
+  game.until([&] { return game.drew(); });
+  game.ui->stop();
+  CHECK(game.doingInHook == "afterTurn hook");
+}
+
 TEST_CASE("a handler that throws is reported, and the next press is heard") {
   Game game;
   game.until([&] { return game.drew(); });
@@ -228,7 +239,7 @@ TEST_CASE("a face being read is named") {
   game.until([&] { return game.drew(); });
   std::lock_guard lock(game.readsMutex);
   CHECK(game.doingInRead["/fonts/Rathaus-Regular.ttf"] ==
-        "read /fonts/Rathaus-Regular.ttf");
+        "view frame > read /fonts/Rathaus-Regular.ttf");
   game.ui->stop();
 }
 

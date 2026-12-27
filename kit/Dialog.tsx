@@ -1,6 +1,6 @@
 import { usePadContext } from "./input/useGamepad.ts";
 import type React from "react";
-import { useEffect, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useRef } from "react";
 import {
   Box,
   type KeyEvent,
@@ -20,8 +20,18 @@ import { useGamepadSequentialNavigation } from "./input/useGamepadSequentialNavi
 import { CloseButton, TitleBar } from "./Bureau.tsx";
 import { Scrim, SCRIM_MARGIN } from "./Scrim.tsx";
 import { TabbedGround } from "./window_ground.ts";
-import { manageDialogFocus, trapDialogTab } from "./dialog_focus.ts";
+import {
+  DialogSurface,
+  manageDialogFocus,
+  trapDialogTab,
+} from "./dialog_focus.ts";
 import { useAnyPopoverOpen } from "./popoverState.ts";
+import {
+  isBookDivision,
+  isTabletopDivision,
+  splitPanes,
+  useViewport,
+} from "./useViewport.ts";
 
 /*
  * The modal window every program and page opens in: a scrim over the city, a
@@ -90,6 +100,12 @@ type DialogProps = {
   bodyTop?: number;
   /** `good`: the title bar in the good ink, a spreadsheet's green. */
   titlebar?: "standard" | "good";
+  /**
+   * True for two-page layouts (such as a broadsheet or master-detail view)
+   * that intentionally span both halves of a vertical book fold with their own
+   * center gutter. Single-pane dialogs stay cleanly inside one page instead.
+   */
+  spread?: boolean;
 };
 
 /** A snug body's air over its first line: a group's space. */
@@ -103,12 +119,14 @@ const WINDOW_MAX_WIDTH = 800;
 function dialogSize(
   size: Pick<
     DialogProps,
-    "width" | "maxWidth" | "height" | "minHeight" | "maxHeight"
+    "width" | "maxWidth" | "height" | "minHeight" | "maxHeight" | "spread"
   >,
+  deskWidth: number,
+  deskHeight: number,
 ): Layout {
   const box: Layout = {
     width: DESK,
-    maxWidth: WINDOW_MAX_WIDTH,
+    maxWidth: size.spread ? deskWidth : WINDOW_MAX_WIDTH,
     maxHeight: DESK,
   };
   // A fixed width is the desk's, no wider than asked: set as the width and
@@ -117,14 +135,16 @@ function dialogSize(
   if (typeof size.width === "number") box.maxWidth = size.width;
   else if (size.width) box.width = size.width;
   if (size.maxWidth !== undefined) box.maxWidth = size.maxWidth;
-  if (size.height !== undefined) box.height = size.height;
+  if (size.spread) box.maxWidth = deskWidth;
+  if (size.height !== undefined) {
+    box.height = Math.min(size.height, deskHeight);
+  }
   // A window no taller than the desk, whatever it asks for.
-  const desk = host.viewport().height - 2 * SCRIM_MARGIN;
   if (size.minHeight !== undefined) {
-    box.minHeight = Math.min(size.minHeight, desk);
+    box.minHeight = Math.min(size.minHeight, deskHeight);
   }
   if (size.maxHeight !== undefined) {
-    box.maxHeight = Math.min(size.maxHeight, desk);
+    box.maxHeight = Math.min(size.maxHeight, deskHeight);
   }
   return box;
 }
@@ -147,9 +167,11 @@ export function Dialog(
     body = "padded",
     bodyTop,
     titlebar = "standard",
+    spread = false,
   }: DialogProps,
 ) {
   const { t } = useTranslation("common");
+  const { viewport, division } = useViewport();
   usePadContext("menu", true, GamepadPriority.MODAL);
   const dialogRef = useRef<HostNode | null>(null);
   const contentRef = useRef<HostNode | null>(null);
@@ -207,6 +229,10 @@ export function Dialog(
     return trapDialogTab(dialogRef.current, programRoots, key.shift);
   };
 
+  const focusDialogSurface = useCallback(() => {
+    if (dialogRef.current) host.focus(dialogRef.current, true);
+  }, []);
+
   const bodyLayout: Layout = {
     direction: "column",
     grow: 1,
@@ -215,85 +241,130 @@ export function Dialog(
     minHeight: 0,
   };
 
+  const panes = splitPanes(viewport, division);
+  const tabletop = isTabletopDivision(viewport, division, 260) &&
+    panes !== null;
+  const bookSinglePage = !spread && isBookDivision(viewport, division, 360) &&
+    panes !== null;
+  const bookSpread = spread && isBookDivision(viewport, division, 300);
+
+  let scrimPadding: Layout["padding"] = SCRIM_MARGIN;
+  let deskWidth = Math.max(0, viewport.width - 2 * SCRIM_MARGIN);
+  let deskHeight = Math.max(0, viewport.height - 2 * SCRIM_MARGIN);
+  if (tabletop) {
+    // Tabletop posture: keep the propped upper half clear and dock the modal
+    // comfortably inside the flat lower half below the hinge.
+    scrimPadding = [
+      panes.second.top + SCRIM_MARGIN,
+      SCRIM_MARGIN,
+      SCRIM_MARGIN,
+      SCRIM_MARGIN,
+    ];
+    deskHeight = Math.max(0, panes.second.height - 2 * SCRIM_MARGIN);
+  } else if (bookSinglePage) {
+    // Book posture: keep single-pane dialogs cleanly on the right page so no
+    // text or controls cross the physical fold.
+    scrimPadding = [
+      SCRIM_MARGIN,
+      SCRIM_MARGIN,
+      SCRIM_MARGIN,
+      panes.second.left + SCRIM_MARGIN,
+    ];
+    deskWidth = Math.max(0, panes.second.width - 2 * SCRIM_MARGIN);
+  }
+
   return (
-    <Scrim>
+    <Scrim padding={scrimPadding}>
       <TabbedGround.Provider value={Boolean(tabbed)}>
-        <Box
-          nodeRef={(node) => {
-            dialogRef.current = node;
-          }}
-          id={id}
-          role="dialog"
-          // The window itself takes focus when its body has nothing focusable
-          // (a read-only report), and draws no ring: a ring around a whole
-          // window reads as a selection of the window, which is not a thing here.
-          focusable
-          tabStop={false}
-          look={tabbed ? "dialog-tabbed" : "dialog"}
-          direction="column"
-          overflow="hidden"
-          {...dialogSize({ width, maxWidth, height, minHeight, maxHeight })}
-          onKey={handleKey}
-        >
-          <TitleBar
-            title={
-              <>
-                {title}
-                {trademarkSymbol && (
-                  <Text typeStyle="system-18-title-solid">™</Text>
-                )}
-              </>
-            }
-            titleId={titleId}
-            identity={titlebar === "good" ? "good" : undefined}
-          >
-            <CloseButton label={t("close")} navigable onPress={onClose} />
-          </TitleBar>
-          {body === "flush"
-            ? (
-              <Box
-                {...bodyLayout}
-                nodeRef={(node) => {
-                  contentRef.current = node;
-                }}
-                overflow="hidden"
-              >
-                {children}
-              </Box>
-            )
-            : (
-              <Scroll
-                {...bodyLayout}
-                nodeRef={(node) => {
-                  contentRef.current = node;
-                }}
-                padding={[
-                  bodyTop ?? (body === "snug" ? SNUG_TOP : 20),
-                  20,
-                  20,
-                  20,
-                ]}
-              >
-                {children}
-              </Scroll>
+        <DialogSurface.Provider value={focusDialogSurface}>
+          <Box
+            nodeRef={(node) => {
+              dialogRef.current = node;
+            }}
+            id={id}
+            role="dialog"
+            // The window itself takes focus when its body has nothing focusable
+            // (a read-only report), and draws no ring: a ring around a whole
+            // window reads as a selection of the window, which is not a thing here.
+            focusable
+            tabStop={false}
+            look={tabbed ? "dialog-tabbed" : "dialog"}
+            direction="column"
+            overflow="hidden"
+            {...dialogSize(
+              {
+                width,
+                maxWidth,
+                height,
+                minHeight,
+                maxHeight,
+                spread: bookSpread,
+              },
+              deskWidth,
+              deskHeight,
             )}
-          {footer !== undefined && (
-            <Box
-              nodeRef={(node) => {
-                footerRef.current = node;
-              }}
-              wrap
-              align="center"
-              justify="between"
-              gap={8}
-              shrink={0}
-              padding={8}
-              look="panel"
+            onKey={handleKey}
+          >
+            <TitleBar
+              title={
+                <>
+                  {title}
+                  {trademarkSymbol && (
+                    <Text typeStyle="system-18-title-solid">™</Text>
+                  )}
+                </>
+              }
+              titleId={titleId}
+              identity={titlebar === "good" ? "good" : undefined}
             >
-              {footer}
-            </Box>
-          )}
-        </Box>
+              <CloseButton label={t("close")} navigable onPress={onClose} />
+            </TitleBar>
+            {body === "flush"
+              ? (
+                <Box
+                  {...bodyLayout}
+                  nodeRef={(node) => {
+                    contentRef.current = node;
+                  }}
+                  overflow="hidden"
+                >
+                  {children}
+                </Box>
+              )
+              : (
+                <Scroll
+                  {...bodyLayout}
+                  nodeRef={(node) => {
+                    contentRef.current = node;
+                  }}
+                  padding={[
+                    bodyTop ?? (body === "snug" ? SNUG_TOP : 20),
+                    20,
+                    20,
+                    20,
+                  ]}
+                >
+                  {children}
+                </Scroll>
+              )}
+            {footer !== undefined && (
+              <Box
+                nodeRef={(node) => {
+                  footerRef.current = node;
+                }}
+                wrap
+                align="center"
+                justify="between"
+                gap={8}
+                shrink={0}
+                padding={8}
+                look="panel"
+              >
+                {footer}
+              </Box>
+            )}
+          </Box>
+        </DialogSurface.Provider>
       </TabbedGround.Provider>
     </Scrim>
   );

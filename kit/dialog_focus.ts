@@ -1,4 +1,13 @@
+import { createContext } from "react";
 import { getFocusedNode, host, type HostNode } from "bureau/host";
+
+/**
+ * Returns focus to the enclosing Dialog's root box (not a field, draws no ring,
+ * keeps Escape/Back and Tab alive). A TextField with no `onEnter` uses this on
+ * Enter/Done so soft keyboards dismiss back to the sheet without leaving the
+ * dialog unfocused.
+ */
+export const DialogSurface = createContext<(() => void) | null>(null);
 
 interface DialogScope {
   root: HostNode;
@@ -81,13 +90,13 @@ export function trapDialogTab(
   backwards: boolean,
 ): boolean {
   const hasControls = programRoots.some((node) =>
-    host.focusables(node).length > 0
+    host.focusables(node, true).length > 0
   );
   if (!hasControls) {
     host.focus(root, true);
     return true;
   }
-  const controls = host.focusables(root);
+  const controls = host.focusables(root, true);
   const active = getFocusedNode();
   const index = active ? controls.indexOf(active) : -1;
   const escaped = index === -1;

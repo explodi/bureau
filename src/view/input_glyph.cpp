@@ -297,18 +297,20 @@ int arrowRoom(const GlyphMetrics& metrics, const std::string& direction) {
  * pushed, with an arrowhead beside it that says so at any size. */
 void drawStick(const Canvas& canvas, const GlyphControl& control,
                const GlyphMetrics& metrics, int left, const GlyphInks& inks,
-               GlyphDrawing& drawing) {
+               GlyphDrawing& drawing, bool pixels) {
   const float size = static_cast<float>(metrics.height);
   const float line = static_cast<float>(metrics.line);
   float cx = static_cast<float>(left) + size / 2;
   float cy = size / 2;
   const int across = inStep(size * 0.72f, metrics.height);
   const float radius = static_cast<float>(across) / 2;
-  canvas.fill(disc(cx, cy, size / 2), inks.edge);
+  if (pixels) canvas.fill(disc(cx, cy, size / 2), inks.edge);
   if (control.pressed) {
     // Pushed in: the well's ring lights and the cap goes dark.
-    canvas.fill(disc(cx, cy, size / 2 - line), inks.face);
-    canvas.fill(disc(cx, cy, size / 2 - 2 * line), inks.edge);
+    if (pixels) {
+      canvas.fill(disc(cx, cy, size / 2 - line), inks.face);
+      canvas.fill(disc(cx, cy, size / 2 - 2 * line), inks.edge);
+    }
     drawing.labelInk = inks.face;
   } else {
     const float lean = std::max(0.0f, size / 2 - radius - line);
@@ -316,20 +318,22 @@ void drawStick(const Canvas& canvas, const GlyphControl& control,
     if (control.direction == "right") cx += lean;
     if (control.direction == "up") cy -= lean;
     if (control.direction == "down") cy += lean;
-    // From here the well has room for a lit rim and the cap for its shade.
-    if (metrics.height >= 28) {
-      const float wellX = static_cast<float>(left) + size / 2;
-      const float outer = size / 2 - line;
-      const float rim = std::max(1.0f, line / 2);
-      canvas.ring(disc(wellX, size / 2, outer), disc(wellX, size / 2, outer - rim),
-                  inks.lip);
-    }
-    if (metrics.line >= 2) {
-      canvas.fill(disc(cx, cy, radius), inks.lip);
-      const float shade = line / 2;
-      canvas.fill(disc(cx, cy - shade / 2, radius - shade / 2), inks.face);
-    } else {
-      canvas.fill(disc(cx, cy, radius), inks.face);
+    if (pixels) {
+      // From here the well has room for a lit rim and the cap for its shade.
+      if (metrics.height >= 28) {
+        const float wellX = static_cast<float>(left) + size / 2;
+        const float outer = size / 2 - line;
+        const float rim = std::max(1.0f, line / 2);
+        canvas.ring(disc(wellX, size / 2, outer),
+                    disc(wellX, size / 2, outer - rim), inks.lip);
+      }
+      if (metrics.line >= 2) {
+        canvas.fill(disc(cx, cy, radius), inks.lip);
+        const float shade = line / 2;
+        canvas.fill(disc(cx, cy - shade / 2, radius - shade / 2), inks.face);
+      } else {
+        canvas.fill(disc(cx, cy, radius), inks.face);
+      }
     }
     drawing.labelInk = inks.ink;
   }
@@ -484,51 +488,57 @@ GlyphDrawing drawGlyph(const GlyphControl& control, const GlyphMetrics& metrics,
     const bool before =
         control.direction == "left" || control.direction == "horizontal";
     const int left = before ? arrowRoom(metrics, control.direction) : 0;
-    drawStick(canvas, control, metrics, left, inks, drawing);
+    drawStick(canvas, control, metrics, left, inks, drawing, pixels);
     return drawing;
   }
   if (isDpad(control)) {
-    drawDpad(canvas, control, metrics, inks);
+    if (pixels) drawDpad(canvas, control, metrics, inks);
     return drawing;
   }
   if (isMouse(control)) {
-    drawMouse(canvas, control, metrics, width, inks);
+    if (pixels) drawMouse(canvas, control, metrics, width, inks);
     return drawing;
   }
 
   const int down = control.pressed ? metrics.lip : 0;
   const Box face{0, static_cast<float>(down), static_cast<float>(width),
                  static_cast<float>(metrics.height - metrics.lip)};
-  const Radii radii = radiiOf(control, face.height);
-  // The cap and its drop, as one silhouette: the drop slid down in steps, so
-  // a curved side has no notch where the two meet.
-  const auto extruded = [&](const Box& top, const Radii& corners, int by) {
-    Paths paths;
-    for (int step = 0; step <= by; ++step) {
-      Box moved = top;
-      moved.y += static_cast<float>(step);
-      paths.push_back(roundedBox(moved, corners));
-    }
-    return paths;
-  };
-  canvas.fill(extruded(face, radii, control.pressed ? 0 : metrics.lip), inks.edge);
-  const Box inner = face.inset(line);
-  const Radii innerRadii = shrunk(radii, line);
-  style::Color ink = inks.ink;
-  if (control.pressed) {
-    canvas.fill(roundedBox(inner, innerRadii), inks.face);
-    canvas.fill(roundedBox(inner.inset(line), shrunk(innerRadii, line)), inks.edge);
-    ink = inks.face;
-  } else {
-    // A lip of one pixel is the edge alone, a heavier line under the cap.
-    if (metrics.lip >= 2) canvas.fill(extruded(inner, innerRadii, metrics.lip), inks.lip);
-    canvas.fill(roundedBox(inner, innerRadii), inks.face);
-    if (isPad(control)) {
-      // A pad is a surface, not a key: a groove runs round inside its edge.
-      const Box surface = inner.inset(line);
-      const Radii corners = shrunk(innerRadii, line);
-      canvas.ring(roundedBox(surface, corners),
-                  roundedBox(surface.inset(line), shrunk(corners, line)), inks.lip);
+  style::Color ink = control.pressed ? inks.face : inks.ink;
+  if (pixels) {
+    const Radii radii = radiiOf(control, face.height);
+    // The cap and its drop, as one silhouette: the drop slid down in steps, so
+    // a curved side has no notch where the two meet.
+    const auto extruded = [&](const Box& top, const Radii& corners, int by) {
+      Paths paths;
+      for (int step = 0; step <= by; ++step) {
+        Box moved = top;
+        moved.y += static_cast<float>(step);
+        paths.push_back(roundedBox(moved, corners));
+      }
+      return paths;
+    };
+    canvas.fill(extruded(face, radii, control.pressed ? 0 : metrics.lip),
+                inks.edge);
+    const Box inner = face.inset(line);
+    const Radii innerRadii = shrunk(radii, line);
+    if (control.pressed) {
+      canvas.fill(roundedBox(inner, innerRadii), inks.face);
+      canvas.fill(roundedBox(inner.inset(line), shrunk(innerRadii, line)),
+                  inks.edge);
+    } else {
+      // A lip of one pixel is the edge alone, a heavier line under the cap.
+      if (metrics.lip >= 2) {
+        canvas.fill(extruded(inner, innerRadii, metrics.lip), inks.lip);
+      }
+      canvas.fill(roundedBox(inner, innerRadii), inks.face);
+      if (isPad(control)) {
+        // A pad is a surface, not a key: a groove runs round inside its edge.
+        const Box surface = inner.inset(line);
+        const Radii corners = shrunk(innerRadii, line);
+        canvas.ring(roundedBox(surface, corners),
+                    roundedBox(surface.inset(line), shrunk(corners, line)),
+                    inks.lip);
+      }
     }
   }
 
@@ -542,7 +552,7 @@ GlyphDrawing drawGlyph(const GlyphControl& control, const GlyphMetrics& metrics,
   if (control.shape == "trigger" && face.height >= 12) {
     cy += std::max(0.0f, std::round(face.height * 0.05f));
   }
-  if (!control.art.empty()) {
+  if (pixels && !control.art.empty()) {
     drawArt(canvas, control.art, cx, cy, capital, ink);
   }
   drawing.labelInk = ink;

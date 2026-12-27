@@ -27,7 +27,7 @@ import { getFocusedNode, host, type HostNode } from "bureau/host";
  * a controller. The focus ring is the CELL's, drawn just inside its 2px
  * sunken edge, where it cannot strike through a right-aligned figure.
  */
-import React, { useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import {
   Box,
   Field,
@@ -36,13 +36,16 @@ import {
   type TypeStyle,
 } from "bureau/primitives";
 import { useHint } from "./bureau_status.ts";
+import { DialogSurface } from "./dialog_focus.ts";
 
-const EDIT_KEYS = ["Backspace", "Tab", "ArrowLeft", "ArrowRight", "Delete"];
-
-/** A digit, an editing key, or a copy-and-paste shortcut. */
-function isDigitEditKey(key: KeyEvent) {
-  const isShortcut = key.control || key.meta;
-  return EDIT_KEYS.includes(key.key) || isShortcut || /^[0-9]$/.test(key.key);
+/**
+ * A printable non-digit key, refused while `digitsOnly` is set. Named keys
+ * (Enter, Escape, arrows, Home/End, Backspace, Tab) and clipboard shortcuts
+ * pass through to the field and its enclosing dialog.
+ */
+function isBlockedNonDigitKey(key: KeyEvent): boolean {
+  if (key.phase !== "down" || key.control || key.meta) return false;
+  return key.key.length === 1 && !/^[0-9]$/.test(key.key);
 }
 
 /** The value's type: a figure lines up in tabular digits, a name capitalizes. */
@@ -79,7 +82,8 @@ export type TextFieldProps = {
   hint?: string;
   /** The value as typed, on every edit. */
   onValueChange?: (value: string) => void;
-  /** Enter in the cell, with its value: what a form's submit was. */
+  /** Enter/Done in the cell, with its value. When omitted, finishes editing
+   *  and returns focus to the enclosing dialog (dismissing any soft keyboard). */
   onEnter?: (value: string) => void;
   onFocusChange?: (focused: boolean) => void;
   /** A control the player has not looked at yet: a ring cycling the palette. */
@@ -129,6 +133,7 @@ export const TextField = React.forwardRef<HostNode, TextFieldProps>(
     ref,
   ) {
     const hinted = useHint(hint);
+    const focusDialogSurface = useContext(DialogSurface);
     const inputRef = useRef<HostNode | null>(null);
     const [keyboardOpen, setKeyboardOpen] = useState(false);
     const [focused, setFocused] = useState(false);
@@ -195,6 +200,14 @@ export const TextField = React.forwardRef<HostNode, TextFieldProps>(
     const focusValue = () => {
       if (!disabled) host.focus(inputRef.current);
     };
+    const handleValueChange = onValueChange
+      ? (next: string) =>
+        onValueChange(digitsOnly ? next.replace(/[^0-9]/g, "") : next)
+      : undefined;
+    const finishEditing = () => {
+      if (focusDialogSurface) focusDialogSurface();
+      else host.blur(inputRef.current);
+    };
     const affix = (content: React.ReactNode) => (
       <Box shrink={0} role="none" onPress={focusValue} focusable={false}>
         <Text
@@ -247,10 +260,9 @@ export const TextField = React.forwardRef<HostNode, TextFieldProps>(
             minWidth={0}
             height="100%"
             padding={[2, 0]}
-            onChange={onValueChange}
-            onSubmit={onEnter}
-            onKey={(key) => Boolean(digitsOnly) && key.phase === "down" &&
-              !isDigitEditKey(key)}
+            onChange={handleValueChange}
+            onSubmit={onEnter ?? finishEditing}
+            onKey={(key) => Boolean(digitsOnly) && isBlockedNonDigitKey(key)}
             onFocusChange={(focused, marked) => {
               if (!focused) dismissNativeKeyboard();
               setFocused(focused);

@@ -17,6 +17,7 @@
 import { useRef } from "react";
 import { getFocusedNode, host, type HostNode } from "bureau/host";
 import {
+  createDpadStepper,
   GamepadPriority,
   useGamepad,
   useGamepadFrame,
@@ -74,14 +75,12 @@ export function useGamepadSequentialNavigation(
   const { connected } = useGamepad();
   const { onCancel, gridId, enabled = true, priority } = options;
   usePadContext("menu", enabled, priority ?? GamepadPriority.UI);
-  const lastNavigationTimeRef = useRef(0);
+  const stepRef = useRef<ReturnType<typeof createDpadStepper> | null>(null);
+  if (stepRef.current === null) stepRef.current = createDpadStepper();
 
   useGamepadFrame(
     (input) => {
       if (!input.connected) return;
-
-      const REPEAT_DELAY = 250;
-      const now = Date.now();
 
       if (onCancel && input.wasPressed("menu_back")) {
         onCancel();
@@ -94,16 +93,20 @@ export function useGamepadSequentialNavigation(
         host.press(focused);
       }
 
-      const canNavigate = now - lastNavigationTimeRef.current >= REPEAT_DELAY;
-      if (!canNavigate) return;
-
-      const direction: Direction | null = input.isHeld("menu_up")
+      // Poll every direction each frame so releasing a key clears its repeat
+      // timer immediately and rapid taps never get dropped.
+      const step = stepRef.current!;
+      const up = step(input, "menu_up", "up");
+      const down = step(input, "menu_down", "down");
+      const left = step(input, "menu_left", "left");
+      const right = step(input, "menu_right", "right");
+      const direction: Direction | null = up
         ? "up"
-        : input.isHeld("menu_down")
+        : down
         ? "down"
-        : input.isHeld("menu_left")
+        : left
         ? "left"
-        : input.isHeld("menu_right")
+        : right
         ? "right"
         : null;
       if (!direction) return;
@@ -118,7 +121,6 @@ export function useGamepadSequentialNavigation(
       if (!target) return;
 
       host.focus(target);
-      lastNavigationTimeRef.current = now;
     },
     { enabled, priority: priority ?? GamepadPriority.UI },
   );

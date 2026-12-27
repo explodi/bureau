@@ -16,6 +16,8 @@ import {
 export type StatusContextValue = {
   hint: string;
   setHint: (next: string) => void;
+  setHintForOwner?: (owner: symbol, next: string) => void;
+  clearHintIfOwner?: (owner: symbol) => void;
 };
 
 export const StatusContext = createContext<
@@ -38,16 +40,36 @@ export function useStatus(): (next: string) => void {
  * that goes away. The focus a click leaves is not marked, and says nothing.
  */
 export function useHint(hint?: string) {
-  const setHint = useContext(StatusContext)?.setHint;
+  const ctx = useContext(StatusContext);
+  const setHint = ctx?.setHint;
+  const setHintForOwner = ctx?.setHintForOwner;
+  const clearHintIfOwner = ctx?.clearHintIfOwner;
+  const owner = useRef<symbol | null>(null);
   const isShown = useRef(false);
   useEffect(() => () => {
-    if (isShown.current) setHint?.("");
-  }, [setHint]);
+    if (!isShown.current) return;
+    isShown.current = false;
+    if (clearHintIfOwner && owner.current !== null) {
+      clearHintIfOwner(owner.current);
+    } else {
+      setHint?.("");
+    }
+  }, [clearHintIfOwner, setHint]);
   return useMemo(() => {
     const show = (shown: boolean) => {
       if (!hint) return;
       isShown.current = shown;
-      setHint?.(shown ? hint : "");
+      if (shown) {
+        owner.current ??= Symbol();
+        if (setHintForOwner) setHintForOwner(owner.current, hint);
+        else setHint?.(hint);
+        return;
+      }
+      if (clearHintIfOwner && owner.current !== null) {
+        clearHintIfOwner(owner.current);
+      } else {
+        setHint?.("");
+      }
     };
     return {
       onHoverChange: show,
@@ -55,7 +77,7 @@ export function useHint(hint?: string) {
         if (!focused || marked) show(focused);
       },
     };
-  }, [hint, setHint]);
+  }, [hint, setHint, setHintForOwner, clearHintIfOwner]);
 }
 
 /** The same for a primitive `Box`: spread these props onto it. */

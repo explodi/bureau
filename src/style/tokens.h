@@ -205,6 +205,7 @@ class Tokens {
   /** False when the text is not the token document. */
   bool load(std::string_view json);
   bool loaded() const { return loaded_; }
+  std::uint64_t revision() const { return revision_; }
 
   /** An ink by name (`face`, `db32-black`, `print-ink`, `ring`...) in a
    * chrome; nothing for a name the document lacks. */
@@ -273,6 +274,7 @@ class Tokens {
                                int depth) const;
 
   bool loaded_ = false;
+  std::uint64_t revision_ = 0;
   std::map<std::string, Color, std::less<>> palette_;
   /** By the colour they draw, as 0xRRGGBB. */
   std::map<std::uint32_t, Dither> dithers_;

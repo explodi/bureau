@@ -474,6 +474,7 @@ bool Tokens::load(std::string_view text) {
     }
   }
   loaded_ = true;
+  ++revision_;
   return true;
 }
 

@@ -82,11 +82,43 @@ std::string glyphKey(const std::string& source, float size, uint32_t glyph,
 
 }  // namespace
 
+void View::clearAtlas() {
+  atlas_.clear();
+  glyphAtlasCache_.clear();
+}
+
+std::optional<AtlasEntry> View::glyphAtlasEntry(Font* device, uint32_t glyph,
+                                                int quarter) {
+  const GlyphAtlasKey cacheKey{device, glyph, static_cast<uint8_t>(quarter)};
+  if (const auto cached = glyphAtlasCache_.find(cacheKey);
+      cached != glyphAtlasCache_.end()) {
+    return cached->second;
+  }
+  const std::string key =
+      glyphKey(fonts_.sourceOf(device), device->size(), glyph, quarter);
+  std::optional<AtlasEntry> entry;
+  if (const AtlasEntry* known = atlas_.find(key)) {
+    entry = *known;
+  } else {
+    const RasterGlyph raster =
+        device->raster(glyph, static_cast<float>(quarter) / 4.0f,
+                       monochromeText_);
+    std::vector<std::uint8_t> pixels(raster.coverage.size() * 4);
+    for (size_t index = 0; index < raster.coverage.size(); ++index) {
+      std::fill_n(&pixels[index * 4], 4, raster.coverage[index]);
+    }
+    entry = atlas_.add(key, raster.width, raster.height, pixels, raster.left,
+                       raster.top);
+  }
+  if (entry) glyphAtlasCache_.emplace(cacheKey, *entry);
+  return entry;
+}
+
 void View::paint() {
   // A chart given new figures is a new bake, and the atlas frees none: over
   // its budget it starts over, and this frame bakes only what it draws.
   const bool startsOver = atlas_.pages() > atlasPageBudget_;
-  if (startsOver) atlas_.clear();
+  if (startsOver) clearAtlas();
   images_.beginPaint();
   auto list = std::make_shared<DisplayList>();
   const float scale = screenScale_ * uiScale_;
@@ -373,7 +405,7 @@ void View::paintNode(int id, PaintState& parent) {
     pointerOverPress_ = true;
   }
 
-  paintBox(id, rect, state, animated);
+  paintBox(id, rect, state, look, animated);
 
   PaintState inner = state;
   const bool clipsWhatItHolds =
@@ -395,7 +427,7 @@ void View::paintNode(int id, PaintState& parent) {
     if (!stacked) paintChild(child, inner);
   }
   if (type == kScroll) paintScrollbars(id, rect, state);
-  paintFocusMark(id, rect, state);
+  paintFocusMark(id, rect, state, look);
 }
 
 std::pair<float, float> View::glideShift(Live& live, const Place& place,
@@ -439,10 +471,10 @@ std::pair<float, float> View::glideShift(Live& live, const Place& place,
 }
 
 void View::paintBox(int id, const UiRect& rect, PaintState& state,
+                    const style::LookState& look,
                     const std::optional<AnimationSample>& animated) {
   const Node& box = *node(id);
   const style::Chrome chrome = chromeOf(id);
-  const auto look = lookStateOf(id);
   const float scale = state.scale;
   // Boxes and their shadows snap to whole UI pixels before display density,
   // so a one-pixel line stays whole device pixels at every scale.
@@ -725,12 +757,12 @@ void View::paintBox(int id, const UiRect& rect, PaintState& state,
 // band while a pad is connected, else the keyboard's dotted ring; a look's
 // ring (a virtual pad cursor, a cell round its focused value) draws the same
 // mark for good.
-void View::paintFocusMark(int id, const UiRect& rect, PaintState& state) {
+void View::paintFocusMark(int id, const UiRect& rect, PaintState& state,
+                          const style::LookState& worn) {
   const Node& found = *node(id);
   const style::Chrome chrome = chromeOf(id);
   const std::string lookName = textProp(found, "look");
   const style::Look* look = lookName.empty() ? nullptr : tokens_.look(lookName);
-  const style::LookState worn = lookStateOf(id);
 
   FocusMark mark = focusMarkOf(id);
   // A look with a focused state of its own needs no dotted ring besides.
@@ -880,26 +912,7 @@ void View::paintText(int id, const UiRect& rect, PaintState& state) {
       whole = std::round(penX);
       quarter = 0;
     }
-    const std::string source = fonts_.sourceOf(device);
-    const std::string key = glyphKey(source, device->size(), glyph.glyph, quarter);
-    const AtlasEntry* found = atlas_.find(key);
-    std::optional<AtlasEntry> entry;
-    if (found != nullptr) {
-      entry = *found;
-    } else {
-      const RasterGlyph raster =
-          device->raster(glyph.glyph, quarter / 4.0f, monochromeText_);
-      std::vector<std::uint8_t> pixels(raster.coverage.size() * 4);
-      for (size_t index = 0; index < raster.coverage.size(); ++index) {
-        const std::uint8_t coverage = raster.coverage[index];
-        pixels[index * 4 + 0] = coverage;
-        pixels[index * 4 + 1] = coverage;
-        pixels[index * 4 + 2] = coverage;
-        pixels[index * 4 + 3] = coverage;
-      }
-      entry = atlas_.add(key, raster.width, raster.height, pixels, raster.left,
-                         raster.top);
-    }
+    const auto entry = glyphAtlasEntry(device, glyph.glyph, quarter);
     if (!entry || entry->width == 0) return;
     const float x0 = whole + static_cast<float>(entry->left);
     const float y0 = baseline - static_cast<float>(entry->top);
@@ -1424,20 +1437,25 @@ void View::paintField(int id, const UiRect& rect, PaintState& state) {
     }
   }
   // A bare field's mark is its cell's (the field-cell look's focusWithin).
-  if (!bare) paintFocusMark(id, rect, state);
+  if (!bare) paintFocusMark(id, rect, state, style::LookState{});
 }
 
 void View::paintPlot(int id, const UiRect& rect, PaintState& state) {
   const Node& plot = *node(id);
+  const Place& place = *places_.at(id);
   const float scale = state.scale;
   const style::Chrome chrome = chromeOf(id);
   const Json* commands = prop(plot, "commands");
   if (commands == nullptr) return;
-  const std::string key = "plot|" + std::to_string(std::hash<std::string>{}(
-                                        commands->dump())) +
-                          "|" + std::to_string(std::lround(rect.width * scale)) +
-                          "x" + std::to_string(std::lround(rect.height * scale)) +
-                          "|" + std::to_string(static_cast<int>(chrome));
+  if (!place.plotCache) {
+    place.plotCache = Place::PlotCache{
+        std::hash<std::string>{}(commands->dump()), plotOverlays(*commands)};
+  }
+  const std::string key =
+      "plot|" + std::to_string(place.plotCache->commandsHash) + "|" +
+      std::to_string(std::lround(rect.width * scale)) + "x" +
+      std::to_string(std::lround(rect.height * scale)) + "|" +
+      std::to_string(static_cast<int>(chrome));
   const InkLookup ink = [&](const std::string& name) {
     return tokens_.ink(name, chrome);
   };
@@ -1484,7 +1502,7 @@ void View::paintPlot(int id, const UiRect& rect, PaintState& state) {
     }
   }
   // The figures and pictures over the drawing, as quads of their own.
-  const PlotOverlays overlay = plotOverlays(*commands);
+  const PlotOverlays& overlay = place.plotCache->overlays;
   for (const auto& image : overlay.images) {
     const Bitmap* bitmap = images_.get(image.source);
     if (bitmap == nullptr) continue;
@@ -1530,20 +1548,7 @@ void View::paintPlot(int id, const UiRect& rect, PaintState& state) {
       const float penX = x0 + (left + glyph.x) * scale;
       const float baseline = y0 + std::round((top + glyph.baseline) * scale);
       const float whole = std::floor(penX);
-      const std::string glyphId =
-          glyphKey(fonts_.sourceOf(device), device->size(), glyph.glyph, 0);
-      std::optional<AtlasEntry> placed;
-      if (const AtlasEntry* known = atlas_.find(glyphId)) {
-        placed = *known;
-      } else {
-        const RasterGlyph raster = device->raster(glyph.glyph, 0, monochromeText_);
-        std::vector<std::uint8_t> pixels(raster.coverage.size() * 4);
-        for (size_t index = 0; index < raster.coverage.size(); ++index) {
-          std::fill_n(&pixels[index * 4], 4, raster.coverage[index]);
-        }
-        placed = atlas_.add(glyphId, raster.width, raster.height, pixels,
-                            raster.left, raster.top);
-      }
+      const auto placed = glyphAtlasEntry(device, glyph.glyph, 0);
       if (!placed || placed->width == 0) continue;
       const style::Color shown = faded(color, state.opacity);
       const float gx = whole + placed->left;
@@ -1562,9 +1567,14 @@ void View::paintPlot(int id, const UiRect& rect, PaintState& state) {
 
 void View::paintGlyph(int id, const UiRect& rect, PaintState& state) {
   const Node& glyph = *node(id);
+  const Place& place = *places_.at(id);
   const float scale = state.scale;
   const style::Chrome chrome = chromeOf(id);
-  const GlyphRow row = glyphRow(glyph, scale);
+  if (!place.glyphRow || place.glyphRowScale != scale) {
+    place.glyphRow = glyphRow(glyph, scale);
+    place.glyphRowScale = scale;
+  }
+  const GlyphRow& row = *place.glyphRow;
   const bool unbound = flag(glyph, "unbound");
 
   // Black and white on both chromes, so a prompt is the same thing wherever it
@@ -1690,19 +1700,7 @@ void View::paintGlyph(int id, const UiRect& rect, PaintState& state) {
         whole = std::round(penX);
         quarter = 0;
       }
-      const auto placed = [&]() -> std::optional<AtlasEntry> {
-        const std::string glyphId = glyphKey(fonts_.sourceOf(device), device->size(),
-                                             letter.glyph, quarter);
-        if (const AtlasEntry* known = atlas_.find(glyphId)) return *known;
-        const RasterGlyph raster = device->raster(
-            letter.glyph, static_cast<float>(quarter) / 4, monochromeText_);
-        std::vector<std::uint8_t> pixels(raster.coverage.size() * 4);
-        for (size_t index = 0; index < raster.coverage.size(); ++index) {
-          std::fill_n(&pixels[index * 4], 4, raster.coverage[index]);
-        }
-        return atlas_.add(glyphId, raster.width, raster.height, pixels,
-                          raster.left, raster.top);
-      }();
+      const auto placed = glyphAtlasEntry(device, letter.glyph, quarter);
       if (!placed || placed->width == 0) continue;
       quad(*placed, whole + static_cast<float>(placed->left),
            y0 + static_cast<float>(drawing.baseline - placed->top),

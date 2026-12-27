@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <optional>
 
 #include <linebreak.h>
@@ -10,8 +11,20 @@ namespace bureau::text {
 namespace {
 
 constexpr float kFitTolerance = 1.0f / 64;
+constexpr size_t kParagraphCacheLimit = 2048;
 const std::string kObjectReplacement = "\xEF\xBF\xBC";  // U+FFFC
 const std::string kEllipsis = "\xE2\x80\xA6";            // U+2026
+
+std::uint32_t floatBits(float value) {
+  if (value == 0.0f) value = 0.0f;
+  std::uint32_t bits = 0;
+  std::memcpy(&bits, &value, sizeof(bits));
+  return bits;
+}
+
+void mixHash(size_t& seed, size_t value) {
+  seed ^= value + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2);
+}
 
 bool isCollapsible(char byte) {
   return byte == ' ' || byte == '\t' || byte == '\n' || byte == '\r' ||
@@ -36,14 +49,30 @@ char32_t decodeAt(const std::string& text, size_t at, size_t& length) {
   return code;
 }
 
-char32_t upper(char32_t code) {
+/** Latin Extended-A letters come in pairs, a capital and then its small one.
+ * These have no pair, or one elsewhere: İ ı ĸ ŉ Ÿ. */
+bool isExtendedAPair(char32_t code) {
+  const bool lone = code == 0x130 || code == 0x131 || code == 0x138 ||
+                    code == 0x149 || code == 0x178;
+  return code >= 0x100 && code <= 0x17e && !lone;
+}
+
+/** The pairs start on an even code, but on an odd one after ĸ and after Ÿ. */
+bool isExtendedACapital(char32_t code) {
+  const bool oddCapitals =
+      (code > 0x138 && code < 0x149) || (code > 0x178 && code <= 0x17e);
+  const bool odd = code % 2 == 1;
+  return odd == oddCapitals;
+}
+
+char32_t upper(char32_t code, bool turkish) {
+  if (code == 'i' && turkish) return 0x130;  // İ
   if (code >= 'a' && code <= 'z') return code - 32;
   // Latin-1 and Latin Extended-A, which the game's European languages use.
+  if (code == 0xff) return 0x178;  // ÿ
   if (code >= 0xe0 && code <= 0xfe && code != 0xf7) return code - 32;
-  if (code >= 0x100 && code <= 0x17f && code % 2 == 1 && code != 0x131) {
-    return code - 1;
-  }
   if (code == 0x131) return 'I';
+  if (isExtendedAPair(code) && !isExtendedACapital(code)) return code - 1;
   // Cyrillic base letters, the block containing ё/є/і/ї, and Ukrainian ґ.
   if (code >= 0x430 && code <= 0x44f) return code - 0x20;
   if (code >= 0x450 && code <= 0x45f) return code - 0x50;
@@ -51,12 +80,13 @@ char32_t upper(char32_t code) {
   return code;
 }
 
-char32_t lower(char32_t code) {
+char32_t lower(char32_t code, bool turkish) {
+  if (code == 'I' && turkish) return 0x131;  // ı
   if (code >= 'A' && code <= 'Z') return code + 32;
   if (code >= 0xc0 && code <= 0xde && code != 0xd7) return code + 32;
-  if (code >= 0x100 && code <= 0x17f && code % 2 == 0 && code != 0x130) {
-    return code + 1;
-  }
+  if (code == 0x130) return 'i';
+  if (code == 0x178) return 0xff;
+  if (isExtendedAPair(code) && isExtendedACapital(code)) return code + 1;
   if (code >= 0x410 && code <= 0x42f) return code + 0x20;
   if (code >= 0x400 && code <= 0x40f) return code + 0x50;
   if (code == 0x490) return 0x491;
@@ -136,22 +166,39 @@ std::string encodeUtf8(const std::u32string& text) {
 }
 
 std::string transformCase(const std::string& text,
-                          style::TypeStyle::Case textCase, bool& wordStart) {
+                          style::TypeStyle::Case textCase, bool& wordStart,
+                          std::string_view language) {
   using Case = style::TypeStyle::Case;
   if (textCase == Case::None) {
     if (!text.empty()) wordStart = isCollapsible(text.back());
     return text;
   }
-  std::u32string codes = decodeUtf8(text);
-  for (char32_t& code : codes) {
+  const bool turkish = language == "tr";
+  std::u32string cased;
+  for (const char32_t code : decodeUtf8(text)) {
     const bool letter = !(code == ' ' || code == '\t' || code == '\n' ||
                           code == '-' || code == '/');
-    if (textCase == Case::Upper) code = upper(code);
-    if (textCase == Case::Lower) code = lower(code);
-    if (textCase == Case::Capitalize && wordStart && letter) code = upper(code);
+    const bool startsWord = wordStart && letter;
     wordStart = !letter;
+    const bool toUpper =
+        textCase == Case::Upper || (textCase == Case::Capitalize && startsWord);
+    if (toUpper && code == 0xdf) {  // German capitals write ß as SS.
+      cased += U"SS";
+    } else if (toUpper) {
+      cased.push_back(upper(code, turkish));
+    } else if (textCase == Case::Lower) {
+      cased.push_back(lower(code, turkish));
+    } else {
+      cased.push_back(code);
+    }
   }
-  return encodeUtf8(codes);
+  return encodeUtf8(cased);
+}
+
+size_t FontLibrary::ScaledKeyHash::operator()(const ScaledKey& key) const {
+  size_t hash = std::hash<const Font*>{}(key.font);
+  mixHash(hash, std::hash<long>{}(key.size64));
+  return hash;
 }
 
 Font* FontLibrary::font(const std::string& source, float size) {
@@ -167,7 +214,11 @@ Font* FontLibrary::font(const std::string& source, float size) {
     if (bytes == nullptr) return nullptr;
     font = std::make_unique<Font>(bytes, size);
   }
-  if (!font->valid()) return nullptr;
+  if (!font->valid()) {
+    // Remember permanent open failures (e.g. system faces on non-Apple hosts).
+    fonts_.emplace(key, nullptr);
+    return nullptr;
+  }
   Font* opened = font.get();
   sources_.emplace(opened, source);
   fonts_.emplace(key, std::move(font));
@@ -192,12 +243,21 @@ FontLibrary::Bytes FontLibrary::file(const std::string& source) {
 void FontLibrary::arrived(const std::string& source, Bytes bytes) {
   if (onItsWay_.erase(source) == 0) return;
   bytes_.emplace(source, std::move(bytes));
+  ++revision_;
 }
 
 Font* FontLibrary::scaled(const Font* font, float factor) {
+  if (font == nullptr) return nullptr;
+  const float scaledSize = font->size() * factor;
+  const ScaledKey key{font, std::lround(scaledSize * 64)};
+  if (const auto found = scaled_.find(key); found != scaled_.end()) {
+    return found->second;
+  }
   const auto source = sources_.find(font);
   if (source == sources_.end()) return nullptr;
-  return this->font(source->second, font->size() * factor);
+  Font* opened = this->font(source->second, scaledSize);
+  scaled_.emplace(key, opened);
+  return opened;
 }
 
 std::string FontLibrary::sourceOf(const Font* font) const {
@@ -272,15 +332,87 @@ Font* Typesetter::Chain::fontFor(char32_t code) {
   return first();
 }
 
+Typesetter::TypeKey Typesetter::makeTypeKey(const style::TypeStyle* type,
+                                            bool& cacheable) {
+  if (type == nullptr) return {};
+  const bool hasNan = std::isnan(type->size) || std::isnan(type->lineHeight) ||
+                      std::isnan(type->letterSpacing) ||
+                      std::isnan(type->wordSpacing);
+  if (hasNan) {
+    cacheable = false;
+    return {};
+  }
+  return TypeKey{true,
+                 type->face,
+                 floatBits(type->size),
+                 floatBits(type->lineHeight),
+                 floatBits(type->letterSpacing),
+                 floatBits(type->wordSpacing),
+                 type->weight,
+                 type->italic,
+                 type->textCase,
+                 type->tabularFigures};
+}
+
+size_t Typesetter::CacheKeyHash::operator()(const CacheKey& key) const {
+  const auto hashType = [](size_t& seed, const TypeKey& type) {
+    if (!type.present) {
+      mixHash(seed, 0);
+      return;
+    }
+    mixHash(seed, std::hash<std::string>{}(type.face));
+    mixHash(seed, std::hash<std::uint32_t>{}(type.size));
+    mixHash(seed, std::hash<std::uint32_t>{}(type.lineHeight));
+    mixHash(seed, std::hash<std::uint32_t>{}(type.letterSpacing));
+    mixHash(seed, std::hash<std::uint32_t>{}(type.wordSpacing));
+    mixHash(seed, std::hash<int>{}(type.weight));
+    const std::uint32_t typeFlags =
+        1u | (type.italic ? 2u : 0u) | (type.tabularFigures ? 4u : 0u) |
+        (static_cast<std::uint32_t>(type.textCase) << 3);
+    mixHash(seed, std::hash<std::uint32_t>{}(typeFlags));
+  };
+  size_t hash = std::hash<std::uint32_t>{}(key.maxWidth);
+  mixHash(hash, std::hash<int>{}(key.maxLines));
+  const std::uint32_t flags =
+      (key.ellipsis ? 1u : 0u) | (key.nowrap ? 2u : 0u) |
+      (key.preserveBreaks ? 4u : 0u) | (key.breakAnywhere ? 8u : 0u) |
+      (static_cast<std::uint32_t>(key.align) << 4);
+  mixHash(hash, std::hash<std::uint32_t>{}(flags));
+  mixHash(hash, std::hash<std::string>{}(key.language));
+  hashType(hash, key.strut);
+  mixHash(hash, std::hash<std::uint32_t>{}(key.strutScale));
+  mixHash(hash, std::hash<std::uint32_t>{}(key.fitMinSize));
+  mixHash(hash, key.spans.size());
+  for (const SpanKey& span : key.spans) {
+    mixHash(hash, std::hash<std::string>{}(span.text));
+    hashType(hash, span.type);
+    mixHash(hash, std::hash<std::uint32_t>{}(span.scale));
+    mixHash(hash, std::hash<std::uint32_t>{}(span.platePadding));
+    if (span.atom) {
+      mixHash(hash, 1u | (span.atomMiddle ? 2u : 0u));
+      mixHash(hash, std::hash<std::uint32_t>{}(span.atomWidth));
+      mixHash(hash, std::hash<std::uint32_t>{}(span.atomHeight));
+      mixHash(hash, std::hash<std::uint32_t>{}(span.atomRaise));
+      mixHash(hash, std::hash<std::uint32_t>{}(span.atomTrailing));
+    }
+  }
+  return hash;
+}
+
+void Typesetter::clearCache() {
+  cache_.clear();
+  previousCache_.clear();
+}
+
 Paragraph Typesetter::fit(const std::vector<Span>& spans,
-                          const ParagraphOptions& options) {
+                          const ParagraphOptions& options, bool& waiting) {
   ParagraphOptions sized = options;
   sized.fitMinSize = 0;
   sized.nowrap = true;
   sized.maxLines = 1;
   sized.preserveBreaks = false;
   sized.ellipsis = false;
-  Paragraph paragraph = set(spans, sized);
+  Paragraph paragraph = layout(spans, sized, waiting);
   if (paragraph.width <= options.maxWidth) return paragraph;
 
   std::vector<Span> fitted = spans;
@@ -309,18 +441,97 @@ Paragraph Typesetter::fit(const std::vector<Span>& spans,
     for (size_t index = 0; index < spans.size(); ++index) {
       fitted[index].scale = spans[index].scale * factor;
     }
-    paragraph = set(fitted, sized);
+    paragraph = layout(fitted, sized, waiting);
     if (paragraph.width <= options.maxWidth) return paragraph;
   }
   sized.ellipsis = true;
-  return set(fitted, sized);
+  return layout(fitted, sized, waiting);
 }
 
 Paragraph Typesetter::set(const std::vector<Span>& spans,
                           const ParagraphOptions& options) {
+  const bool revisionsChanged = fontsRevision_ != fonts_.revision() ||
+                                tokensRevision_ != tokens_.revision();
+  if (revisionsChanged) {
+    clearCache();
+    fontsRevision_ = fonts_.revision();
+    tokensRevision_ = tokens_.revision();
+  }
+
+  bool cacheable = !std::isnan(options.maxWidth) &&
+                   !std::isnan(options.strutScale) &&
+                   !std::isnan(options.fitMinSize);
+  CacheKey key;
+  if (cacheable) {
+    key.maxWidth = floatBits(options.maxWidth);
+    key.maxLines = options.maxLines;
+    key.ellipsis = options.ellipsis;
+    key.nowrap = options.nowrap;
+    key.preserveBreaks = options.preserveBreaks;
+    key.breakAnywhere = options.breakAnywhere;
+    key.align = options.align;
+    key.language = options.language;
+    key.strut = makeTypeKey(options.strut, cacheable);
+    key.strutScale = floatBits(options.strutScale);
+    key.fitMinSize = floatBits(options.fitMinSize);
+    key.spans.reserve(spans.size());
+    for (const Span& span : spans) {
+      if (!cacheable) break;
+      const bool hasNan = std::isnan(span.scale) ||
+                          std::isnan(span.platePadding) ||
+                          (span.atom && (std::isnan(span.atomWidth) ||
+                                         std::isnan(span.atomHeight) ||
+                                         std::isnan(span.atomRaise) ||
+                                         std::isnan(span.atomTrailing)));
+      if (hasNan) {
+        cacheable = false;
+        break;
+      }
+      TypeKey spanType = makeTypeKey(span.type, cacheable);
+      if (!cacheable) break;
+      key.spans.push_back(SpanKey{
+          span.text, std::move(spanType), floatBits(span.scale),
+          floatBits(span.platePadding), span.atom,
+          span.atom ? floatBits(span.atomWidth) : 0u,
+          span.atom ? floatBits(span.atomHeight) : 0u,
+          span.atom ? span.atomMiddle : true,
+          span.atom ? floatBits(span.atomRaise) : 0u,
+          span.atom ? floatBits(span.atomTrailing) : 0u});
+    }
+  }
+  if (cacheable) {
+    if (const auto found = cache_.find(key); found != cache_.end()) {
+      return found->second;
+    }
+    if (const auto found = previousCache_.find(key);
+        found != previousCache_.end()) {
+      Paragraph hit = found->second;
+      if (cache_.size() >= kParagraphCacheLimit) {
+        previousCache_ = std::move(cache_);
+        cache_.clear();
+      }
+      cache_.emplace(std::move(key), hit);
+      return hit;
+    }
+  }
+
+  bool waiting = false;
   const bool fits = options.fitMinSize > 0 && options.strut != nullptr &&
                     options.strut->size * options.strutScale >= 1;
-  if (fits) return fit(spans, options);
+  Paragraph paragraph =
+      fits ? fit(spans, options, waiting) : layout(spans, options, waiting);
+  if (cacheable && !waiting) {
+    if (cache_.size() >= kParagraphCacheLimit) {
+      previousCache_ = std::move(cache_);
+      cache_.clear();
+    }
+    cache_.emplace(std::move(key), paragraph);
+  }
+  return paragraph;
+}
+
+Paragraph Typesetter::layout(const std::vector<Span>& spans,
+                             const ParagraphOptions& options, bool& waiting) {
   static const bool initialized = [] {
     init_linebreak();
     return true;
@@ -346,7 +557,8 @@ Paragraph Typesetter::set(const std::vector<Span>& spans,
       afterSpace = false;
     } else if (span.type != nullptr) {
       const std::string text =
-          transformCase(span.text, span.type->textCase, wordStart);
+          transformCase(span.text, span.type->textCase, wordStart,
+                        options.language);
       for (const char byte : text) {
         if (options.preserveBreaks) {
           all.push_back(byte == '\t' ? ' ' : byte);
@@ -395,7 +607,11 @@ Paragraph Typesetter::set(const std::vector<Span>& spans,
       continue;
     }
     Chain fonts = chain(*span.type, span.scale, options.language);
-    if (fonts.first() == nullptr) continue;
+    if (fonts.waiting) waiting = true;
+    if (fonts.first() == nullptr) {
+      if (fonts.waiting) waiting = true;
+      continue;
+    }
     const auto fontAt = [&](char32_t code) {
       const bool blank = code == ' ' || code == '\n';
       return blank ? fonts.first() : fonts.fontFor(code);
@@ -459,6 +675,7 @@ Paragraph Typesetter::set(const std::vector<Span>& spans,
       }
       at = segmentEnd;
     }
+    if (fonts.waiting) waiting = true;
   }
 
   const auto canBreakAfter = [&](const Cluster& cluster) {
@@ -545,6 +762,10 @@ Paragraph Typesetter::set(const std::vector<Span>& spans,
   Font* strutFont = options.strut != nullptr
                         ? primary(*options.strut, options.strutScale)
                         : nullptr;
+  if (options.strut != nullptr &&
+      fonts_.onItsWay(primaryFace(*options.strut, options.strutScale).first)) {
+    waiting = true;
+  }
   // Middle alignment centres on half the parent's x-height, in 1/64 pixels.
   const float halfXHeight =
       strutFont ? std::round(strutFont->xHeight() / 2 * 64) / 64 : 0;

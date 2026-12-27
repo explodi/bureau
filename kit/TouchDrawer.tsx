@@ -15,32 +15,36 @@ import type React from "react";
 import { Box, Text } from "bureau/primitives";
 import { useTranslation } from "./i18n/i18n.ts";
 import { Button, CloseButton } from "./Bureau.tsx";
+import { CardDensity } from "./Card.tsx";
 import { type Tab, Tabs } from "./Tabs.tsx";
+import { isBookDivision, useViewport } from "./useViewport.ts";
 
 /** The drawer's id: what a tutor's bubble keeps clear of. */
 export const TOUCH_DRAWER_ID = "touch-drawer";
 
-/** As wide as a phone held sideways leaves between its corner keys. */
-export const TOUCH_DRAWER_MAX_WIDTH = 720;
+/** Enough room for the four tabs and a short description beside the picture. */
+export const TOUCH_DRAWER_MAX_WIDTH = 576;
+export const TOUCH_DRAWER_PICTURE_SIZE = 64;
+
+/** Below this viewport width, stack picture/header over copy/figures so narrow
+ *  cover screens and split-view halves never clip the figures column. */
+const COMPACT_VIEWPORT_WIDTH = 540;
 
 /** The page's inset, and the air between its columns. */
 const PAGE_INSET = 8;
 const COLUMN_GAP = 10;
-/** The picture's key: 96px of art, three screen pixels to each of its own,
- *  and the key's face round it. */
-const PICTURE_KEY_SIZE = 96 + 2 * 8;
+const PICTURE_KEY_SIZE = TOUCH_DRAWER_PICTURE_SIZE + 16;
+/** Compact picture key on narrow cover/split screens. */
+const COMPACT_PICTURE_KEY_SIZE = 72;
 /** The figures' column: room for a card row's longest label beside its
  *  figure, and no wider, so the two still read as one line. */
 const FIGURES_WIDTH = 340;
 /** A drawer key's edge, and the compact close key's hit area. */
 const KEY_SIZE = 44;
 const CLOSE_SIZE = 36;
-/** Tall enough that the close key clears the arrow centred under it. */
-const PAGE_MIN_HEIGHT = 2 * (CLOSE_SIZE + 6) + KEY_SIZE;
-/** How far an arrow stands off the page's foot: centred in the shortest
- *  page, and no higher in a taller one, so it holds still under a thumb
- *  that steps through pages of different heights. */
-const ARROW_LIFT = (PAGE_MIN_HEIGHT - KEY_SIZE) / 2;
+/** Anchor the arrows to the foot so taller pages never move them under a thumb. */
+const ARROW_LIFT = 8;
+const PAGE_MIN_HEIGHT = CLOSE_SIZE + 8 + KEY_SIZE + ARROW_LIFT;
 
 /** The tool on show's place among the tools its arrows step through. */
 export interface TouchDrawerPlace {
@@ -90,8 +94,14 @@ export function TouchDrawer<TabId extends string>(
   },
 ) {
   const { t } = useTranslation("common");
+  const { viewport, division } = useViewport();
   const filed = tabs.length > 1 && activeTab !== undefined;
   const steps = place.count > 1;
+  const compact = viewport.width < COMPACT_VIEWPORT_WIDTH;
+  const bookFold = !compact && isBookDivision(viewport, division);
+  const foldGutter = bookFold && division
+    ? Math.max(12, division.width + 8)
+    : 0;
 
   return (
     <Box
@@ -103,7 +113,7 @@ export function TouchDrawer<TabId extends string>(
       minWidth={0}
     >
       {filed && (
-        <Box padding={[0, PAGE_INSET]}>
+        <Box padding={[0, PAGE_INSET]} minWidth={0}>
           <Tabs
             id="touch-drawer-tabs"
             ground="paper"
@@ -113,101 +123,210 @@ export function TouchDrawer<TabId extends string>(
           />
         </Box>
       )}
-      <Box
-        id="touch-drawer-page"
-        // An instrument's ground, as the tool's card wears: paper in a frame.
-        // The keys on it are the only raised faces.
-        fill="paper"
-        surface="frame"
-        ink="ink"
-        padding={PAGE_INSET}
-        gap={COLUMN_GAP}
-        align="center"
-        minHeight={PAGE_MIN_HEIGHT + 2 * PAGE_INSET}
-      >
-        <Box alignSelf="end" shrink={0} padding={[0, 0, ARROW_LIFT, 0]}>
-          <Button
-            id="touch-drawer-back"
-            variant="drawer"
-            mark="left"
-            disabled={!steps}
-            onPress={() => onStep(-1)}
-          />
-        </Box>
-        <Button
-          id="touch-drawer-take"
-          variant="drawer"
-          layout={{
-            width: PICTURE_KEY_SIZE,
-            height: PICTURE_KEY_SIZE,
-            minHeight: PICTURE_KEY_SIZE,
-            shrink: 0,
-          }}
-          disabled={withheld}
-          onPress={onTake}
-        >
-          {picture}
-        </Button>
-        <Box
-          direction="column"
-          grow={1}
-          shrink={1}
-          basis={0}
-          minWidth={0}
-          alignSelf="stretch"
-          gap={6}
-        >
-          <Box align="baseline" gap={COLUMN_GAP}>
-            <Box direction="column" grow={1} shrink={1} minWidth={0}>
-              <Text typeStyle="text">{name}</Text>
+      {compact
+        ? (
+          <Box
+            id="touch-drawer-page"
+            fill="paper"
+            surface="frame"
+            ink="ink"
+            direction="column"
+            padding={PAGE_INSET}
+            gap={8}
+          >
+            <Box align="center" gap={8}>
+              <Button
+                id="touch-drawer-take"
+                variant="drawer"
+                layout={{
+                  width: COMPACT_PICTURE_KEY_SIZE,
+                  height: COMPACT_PICTURE_KEY_SIZE,
+                  minHeight: COMPACT_PICTURE_KEY_SIZE,
+                  shrink: 0,
+                }}
+                disabled={withheld}
+                onPress={onTake}
+              >
+                <Box
+                  scaleBelow={{
+                    width: TOUCH_DRAWER_PICTURE_SIZE,
+                    height: TOUCH_DRAWER_PICTURE_SIZE,
+                  }}
+                  width={56}
+                  height={56}
+                  align="center"
+                  justify="center"
+                >
+                  {picture}
+                </Box>
+              </Button>
+              <Box
+                direction="column"
+                grow={1}
+                shrink={1}
+                basis={0}
+                minWidth={0}
+                gap={4}
+              >
+                <Box
+                  align="baseline"
+                  gap={6}
+                  padding={[0, CLOSE_SIZE + 4, 0, 0]}
+                >
+                  <Box direction="column" grow={1} shrink={1} minWidth={0}>
+                    <Text typeStyle="text">{name}</Text>
+                  </Box>
+                  {steps && (
+                    <Text typeStyle="ui-12-caption" ink="ink-neutral" nowrap>
+                      {`${place.index + 1} / ${place.count}`}
+                    </Text>
+                  )}
+                </Box>
+                {children && (
+                  <Box direction="column" gap={2} typeStyle="text-chrome">
+                    {children}
+                  </Box>
+                )}
+              </Box>
             </Box>
-            {steps && (
-              <Text typeStyle="ui-12-caption" ink="ink-neutral" nowrap>
-                {`${place.index + 1} / ${place.count}`}
-              </Text>
-            )}
-          </Box>
-          {children && (
-            <Box direction="column" gap={4} typeStyle="text-chrome">
-              {children}
+            <Box align="center" gap={6}>
+              <Button
+                id="touch-drawer-back"
+                variant="drawer"
+                mark="left"
+                disabled={!steps}
+                onPress={() => onStep(-1)}
+              />
+              <Box
+                id="touch-drawer-figures"
+                direction="column"
+                grow={1}
+                shrink={1}
+                basis={0}
+                minWidth={0}
+              >
+                <CardDensity density="compact">{figures}</CardDensity>
+              </Box>
+              <Button
+                id="touch-drawer-forward"
+                variant="drawer"
+                mark="right"
+                disabled={!steps}
+                onPress={() => onStep(1)}
+              />
             </Box>
-          )}
-          {figures && (
             <Box
-              id="touch-drawer-figures"
-              direction="column"
-              width={FIGURES_WIDTH}
-              shrink={1}
-              minWidth={0}
+              position="absolute"
+              inset={{ top: PAGE_INSET - 4, right: PAGE_INSET }}
             >
-              {figures}
+              <CloseButton
+                id="touch-drawer-close"
+                label={t("close")}
+                onPress={onClose}
+              />
             </Box>
-          )}
-        </Box>
-        <Box alignSelf="end" shrink={0} padding={[0, 0, ARROW_LIFT, 0]}>
-          <Button
-            id="touch-drawer-forward"
-            variant="drawer"
-            mark="right"
-            disabled={!steps}
-            onPress={() => onStep(1)}
-          />
-        </Box>
-        {/* In the page's corner, centred over the forward key's column. */}
-        <Box
-          position="absolute"
-          inset={{
-            top: PAGE_INSET - 4,
-            right: PAGE_INSET + (KEY_SIZE - CLOSE_SIZE) / 2,
-          }}
-        >
-          <CloseButton
-            id="touch-drawer-close"
-            label={t("close")}
-            onPress={onClose}
-          />
-        </Box>
-      </Box>
+          </Box>
+        )
+        : (
+          <Box
+            id="touch-drawer-page"
+            // An instrument's ground, as the tool's card wears: paper in a frame.
+            // The keys on it are the only raised faces.
+            fill="paper"
+            surface="frame"
+            ink="ink"
+            padding={PAGE_INSET}
+            gap={COLUMN_GAP}
+            align="center"
+            minHeight={PAGE_MIN_HEIGHT + 2 * PAGE_INSET}
+          >
+            <Box alignSelf="end" shrink={0} padding={[0, 0, ARROW_LIFT, 0]}>
+              <Button
+                id="touch-drawer-back"
+                variant="drawer"
+                mark="left"
+                disabled={!steps}
+                onPress={() => onStep(-1)}
+              />
+            </Box>
+            <Button
+              id="touch-drawer-take"
+              variant="drawer"
+              layout={{
+                width: PICTURE_KEY_SIZE,
+                height: PICTURE_KEY_SIZE,
+                minHeight: PICTURE_KEY_SIZE,
+                shrink: 0,
+              }}
+              disabled={withheld}
+              onPress={onTake}
+            >
+              {picture}
+            </Button>
+            {foldGutter > 0 && <Box width={foldGutter} shrink={0} />}
+            <Box
+              direction="column"
+              grow={1}
+              shrink={1}
+              basis={0}
+              minWidth={0}
+              alignSelf="stretch"
+              justify="center"
+              gap={4}
+            >
+              <Box align="baseline" gap={COLUMN_GAP}>
+                <Box direction="column" grow={1} shrink={1} minWidth={0}>
+                  <Text typeStyle="text">{name}</Text>
+                </Box>
+                {steps && (
+                  <Text typeStyle="ui-12-caption" ink="ink-neutral" nowrap>
+                    {`${place.index + 1} / ${place.count}`}
+                  </Text>
+                )}
+              </Box>
+              {children && (
+                <Box direction="column" gap={4} typeStyle="text-chrome">
+                  {children}
+                </Box>
+              )}
+              {figures && (
+                <Box
+                  id="touch-drawer-figures"
+                  direction="column"
+                  width="100%"
+                  maxWidth={FIGURES_WIDTH}
+                  shrink={1}
+                  minWidth={0}
+                >
+                  {figures}
+                </Box>
+              )}
+            </Box>
+            <Box alignSelf="end" shrink={0} padding={[0, 0, ARROW_LIFT, 0]}>
+              <Button
+                id="touch-drawer-forward"
+                variant="drawer"
+                mark="right"
+                disabled={!steps}
+                onPress={() => onStep(1)}
+              />
+            </Box>
+            {/* In the page's corner, centred over the forward key's column. */}
+            <Box
+              position="absolute"
+              inset={{
+                top: PAGE_INSET - 4,
+                right: PAGE_INSET + (KEY_SIZE - CLOSE_SIZE) / 2,
+              }}
+            >
+              <CloseButton
+                id="touch-drawer-close"
+                label={t("close")}
+                onPress={onClose}
+              />
+            </Box>
+          </Box>
+        )}
     </Box>
   );
 }

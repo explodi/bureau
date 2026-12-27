@@ -11,6 +11,8 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -40,6 +42,8 @@ class FontLibrary {
   bool onItsWay(const std::string& source) const {
     return onItsWay_.contains(source);
   }
+  /** Incremented whenever a deferred face file arrives. */
+  std::uint64_t revision() const { return revision_; }
   /** The same face at `factor` times the size: what a scaled UI rasterizes
    * with. */
   Font* scaled(const Font* font, float factor);
@@ -50,14 +54,25 @@ class FontLibrary {
  private:
   Bytes file(const std::string& source);
 
+  struct ScaledKey {
+    const Font* font = nullptr;
+    long size64 = 0;
+    bool operator==(const ScaledKey&) const = default;
+  };
+  struct ScaledKeyHash {
+    size_t operator()(const ScaledKey& key) const;
+  };
+
   Reader read_;
   Ask ask_;
+  std::uint64_t revision_ = 0;
   /** Each file read; null for one `Ask` took that could not be read. */
   std::map<std::string, Bytes> bytes_;
   /** Taken by `ask_` and not yet arrived. */
   std::set<std::string> onItsWay_;
   std::map<std::pair<std::string, long>, std::unique_ptr<Font>> fonts_;
-  std::map<const Font*, std::string> sources_;
+  std::unordered_map<const Font*, std::string> sources_;
+  std::unordered_map<ScaledKey, Font*, ScaledKeyHash> scaled_;
 };
 
 /** One styled piece of a paragraph: a run of text, or a box set in the line
@@ -156,15 +171,66 @@ class Typesetter {
   Paragraph set(const std::vector<Span>& spans,
                 const ParagraphOptions& options);
 
+  /** Drops cached shaped paragraphs (for example when the view reloads). */
+  void clearCache();
+
   /** The primary font a style draws with, at its size times `scale`. */
   Font* primary(const style::TypeStyle& type, float scale = 1);
 
  private:
+  struct TypeKey {
+    bool present = false;
+    std::string face;
+    std::uint32_t size = 0;
+    std::uint32_t lineHeight = 0;
+    std::uint32_t letterSpacing = 0;
+    std::uint32_t wordSpacing = 0;
+    int weight = 0;
+    bool italic = false;
+    style::TypeStyle::Case textCase = style::TypeStyle::Case::None;
+    bool tabularFigures = false;
+    bool operator==(const TypeKey&) const = default;
+  };
+  struct SpanKey {
+    std::string text;
+    TypeKey type;
+    std::uint32_t scale = 0;
+    std::uint32_t platePadding = 0;
+    bool atom = false;
+    std::uint32_t atomWidth = 0;
+    std::uint32_t atomHeight = 0;
+    bool atomMiddle = true;
+    std::uint32_t atomRaise = 0;
+    std::uint32_t atomTrailing = 0;
+    bool operator==(const SpanKey&) const = default;
+  };
+  struct CacheKey {
+    std::uint32_t maxWidth = 0;
+    int maxLines = 0;
+    bool ellipsis = false;
+    bool nowrap = false;
+    bool preserveBreaks = false;
+    bool breakAnywhere = false;
+    ParagraphOptions::Align align = ParagraphOptions::Align::Start;
+    std::string language;
+    TypeKey strut;
+    std::uint32_t strutScale = 0;
+    std::uint32_t fitMinSize = 0;
+    std::vector<SpanKey> spans;
+    bool operator==(const CacheKey&) const = default;
+  };
+  struct CacheKeyHash {
+    size_t operator()(const CacheKey& key) const;
+  };
+  static TypeKey makeTypeKey(const style::TypeStyle* type, bool& cacheable);
+
   /** The file and size `primary` opens; no file for a style with no face. */
   std::pair<std::string, float> primaryFace(const style::TypeStyle& type,
                                             float scale) const;
   Paragraph fit(const std::vector<Span>& spans,
-                const ParagraphOptions& options);
+                const ParagraphOptions& options, bool& waiting);
+  Paragraph layout(const std::vector<Span>& spans,
+                   const ParagraphOptions& options, bool& waiting);
   /** A run's faces in the order its characters try them: the style's own,
    * then the language's fallbacks, each opened only when a character the
    * faces before it lack needs it. Opening every face up front read the
@@ -196,14 +262,20 @@ class Typesetter {
 
   FontLibrary& fonts_;
   const style::Tokens& tokens_;
+  std::uint64_t fontsRevision_ = 0;
+  std::uint64_t tokensRevision_ = 0;
+  std::unordered_map<CacheKey, Paragraph, CacheKeyHash> cache_;
+  std::unordered_map<CacheKey, Paragraph, CacheKeyHash> previousCache_;
 };
 
 /** UTF-8 to code points, and back. */
 std::u32string decodeUtf8(const std::string& text);
 std::string encodeUtf8(const std::u32string& text);
 
-/** A type style's case on a run. */
+/** A type style's case on a run, by the rules of its language: Turkish pairs
+ * i with İ and ı with I. */
 std::string transformCase(const std::string& text,
-                          style::TypeStyle::Case textCase, bool& wordStart);
+                          style::TypeStyle::Case textCase, bool& wordStart,
+                          std::string_view language = "en");
 
 }  // namespace bureau::text

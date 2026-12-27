@@ -297,7 +297,25 @@ void View::setFocus(int id, bool visible) {
 }
 
 void View::focusNext(bool backwards) {
-  const std::vector<int> stops = focusables(0, true);
+  ensurePlacementTree();
+  int scope = 0;
+  int topLevel = 0;
+  // A stacked non-pass-through cover layer (e.g. a modal scrim or blocking
+  // dialog) traps Tab cycling so focus never escapes behind it after a click
+  // on the backdrop blurs the active control.
+  for (const int id : layers_) {
+    const Node* layer = node(id);
+    if (layer == nullptr || !flag(*layer, "cover") ||
+        flag(*layer, "passThrough")) {
+      continue;
+    }
+    const int level = tokens_.stacking(textProp(*layer, "stacking"));
+    if (level > 0 && level >= topLevel) {
+      topLevel = level;
+      scope = id;
+    }
+  }
+  const std::vector<int> stops = focusables(scope, true);
   if (stops.empty()) return;
   const auto at = std::find(stops.begin(), stops.end(), focused_);
   const bool isFirst = at == stops.begin();
@@ -381,7 +399,11 @@ void View::scrollTo(int id, float x, float y, bool notify) {
   if (x == live.scrollX && y == live.scrollY) return;
   live.scrollX = x;
   live.scrollY = y;
-  layoutDirty_ = true;
+  if (!layoutDirty_ && places_.contains(id)) {
+    scrollDirty_ = true;
+  } else {
+    layoutDirty_ = true;
+  }
   if (notify && flag(*found, "onScroll")) {
     call(id, "onScroll", Json::array({Json{{"x", x}, {"y", y}}}));
   }
@@ -541,13 +563,44 @@ void View::surfaceEvent(const char* kind, const PointerEvent& event,
   surfaceListener_(kind, event);
 }
 
+void View::cancelSurfaceTouches() {
+  if (surfaceTouches_.empty()) return;
+  surfaceTouches_.clear();
+  call(0, "__surface", Json::array({"touchCancel", {{"touches", Json::array()},
+                                                    {"timeStamp", nowMs_}}}));
+}
+
+void View::cancelPointers() {
+  coast_ = ScrollCoast{};
+  cancelSurfaceTouches();
+  if (uiTouch_) {
+    PointerEvent cancel;
+    cancel.kind = PointerEvent::Kind::Cancel;
+    cancel.touch = true;
+    cancel.id = *uiTouch_;
+    cancel.x = pointerX_ * uiScale_;
+    cancel.y = pointerY_ * uiScale_;
+    pointer(cancel);
+  }
+  const bool hasPress = press_.node != 0 || press_.drag != 0 ||
+                        press_.scroll != 0 || !press_.scrollPart.empty() ||
+                        aux_.node != 0 || surfaceDrag_;
+  if (!hasPress) return;
+  PointerEvent cancel;
+  cancel.kind = PointerEvent::Kind::Cancel;
+  cancel.touch = press_.touch;
+  cancel.x = pointerX_ * uiScale_;
+  cancel.y = pointerY_ * uiScale_;
+  pointer(cancel);
+}
+
 void View::pointer(const PointerEvent& event) {
   ensureLayout();
   const float x = event.x / uiScale_;
   const float y = event.y / uiScale_;
-  const Json surface = Json{{"x", event.x},           {"y", event.y},
-                            {"button", event.button}, {"shift", event.shift},
-                            {"touch", event.touch}};
+  Json surface = {{"x", event.x},           {"y", event.y},
+                  {"button", event.button}, {"shift", event.shift},
+                  {"touch", event.touch}};
   const auto overSurface = [&](int target) {
     return surface_ != 0 && target != 0 && contains(surface_, target);
   };
@@ -556,8 +609,12 @@ void View::pointer(const PointerEvent& event) {
     const bool begins = event.kind == PointerEvent::Kind::Down;
     const bool ends = event.kind == PointerEvent::Kind::Up ||
                       event.kind == PointerEvent::Kind::Cancel;
-    const bool onSurface = surfaceTouches_.contains(event.id) ||
-                      (begins && overSurface(hitTest(x, y)));
+    // JavaScript hears every finger on its surface; a host that listens to its
+    // own hears one, as the pointer it knows.
+    const bool startsOnSurface =
+        begins && !surfaceListener_ && overSurface(hitTest(x, y));
+    const bool onSurface =
+        surfaceTouches_.contains(event.id) || startsOnSurface;
     if (onSurface) {
       if (ends) surfaceTouches_.erase(event.id);
       else surfaceTouches_[event.id] = event;
@@ -582,9 +639,10 @@ void View::pointer(const PointerEvent& event) {
     }
     // A control owns one finger until release; another cannot steal its drag.
     // A finger that has rested unmoved longer than a tap is the hand holding
-    // the device, though, and a new finger takes the controls from it.
-    const bool resting =
-        uiTouch_ && !press_.moved && nowMs_ - press_.startMs >= kFingerRestMs;
+    // the device, though, and a new finger takes the controls from it. One
+    // drawing on a host's surface keeps it, however long the stroke.
+    const bool resting = uiTouch_ && !press_.moved && !surfaceDrag_ &&
+                         nowMs_ - press_.startMs >= kFingerRestMs;
     if (begins && resting) {
       PointerEvent cancel = event;
       cancel.kind = PointerEvent::Kind::Cancel;
@@ -611,6 +669,20 @@ void View::pointer(const PointerEvent& event) {
     if (begins && !uiTouch_) uiTouch_ = event.id;
     if (!uiTouch_ || *uiTouch_ != event.id) return;
     if (ends) uiTouch_.reset();
+  } else if (event.kind == PointerEvent::Kind::Down) {
+    // A click supersedes a touch whose release the OS dropped, so a stuck
+    // finger cannot wedge the mouse. A wheel does not: a trackpad's scroll
+    // coasts on after the hand has moved to the screen.
+    cancelSurfaceTouches();
+    if (uiTouch_) {
+      PointerEvent cancel;
+      cancel.kind = PointerEvent::Kind::Cancel;
+      cancel.touch = true;
+      cancel.id = *uiTouch_;
+      cancel.x = pointerX_ * uiScale_;
+      cancel.y = pointerY_ * uiScale_;
+      pointer(cancel);
+    }
   }
 
   // The side buttons point at nothing; they are keys the player may bind.
@@ -655,11 +727,12 @@ void View::pointer(const PointerEvent& event) {
   call(0, "__cursor", Json::array({Json{{"x", x}, {"y", y}}}));
 
   if (event.kind == PointerEvent::Kind::Move) {
-    if (!press_.scrollPart.empty()) {
+    const bool ownsPress = press_.touch == event.touch;
+    if (ownsPress && !press_.scrollPart.empty()) {
       moveScrollbar(x, y);
       return;
     }
-    if (press_.scroll != 0) {
+    if (ownsPress && press_.scroll != 0) {
       const float scale = scaleOf(press_.scroll);
       scrollTo(press_.scroll, press_.scrollStartX - (x - press_.startX) / scale,
                press_.scrollStartY - (y - press_.startY) / scale, true);
@@ -677,7 +750,7 @@ void View::pointer(const PointerEvent& event) {
         press_.scrollSampleMs = nowMs_;
       }
     }
-    if (press_.node != 0 || press_.drag != 0 || press_.scroll != 0) {
+    if (ownsPress && (press_.node != 0 || press_.drag != 0 || press_.scroll != 0)) {
       const float travelX = x - press_.startX;
       const float travelY = y - press_.startY;
       // A finger in a Scroll sets off only along an axis the Scroll has more
@@ -724,16 +797,19 @@ void View::pointer(const PointerEvent& event) {
       }
     }
     const int target = hitTest(x, y);
-    const bool fingerInScroll = press_.touch && press_.scroll != 0;
+    const bool fingerInScroll = ownsPress && press_.touch && press_.scroll != 0;
     if (!fingerInScroll) updateHover(target);
     else if (press_.moved) updateHover(0);
     callHoverMove(x, y);
     const bool overCity = overSurface(target);
     // A host's drag that began on its surface follows the pointer over the UI.
-    if (surfaceListener_ && surfaceDrag_) {
+    const bool followsDrag = surfaceListener_ && surfaceDrag_;
+    if (overCity || followsDrag) {
       surfaceEvent("move", event, surface);
-    } else if (overCity || press_.node == 0) {
-      surfaceEvent(overCity ? "move" : "leave", event, surface);
+    } else if (press_.node == 0 && press_.drag == 0 && press_.scroll == 0) {
+      // Only a move over the UI leaves the surface with a usable window point.
+      if (target != 0) surface["overUI"] = true;
+      surfaceEvent("leave", event, surface);
     }
     const bool moved = std::hypot(x - presenceX_, y - presenceY_) >= 3;
     if (event.touch || moved) {
@@ -865,57 +941,70 @@ void View::pointer(const PointerEvent& event) {
            Json::array({press}));
     }
   }
+  if (event.kind == PointerEvent::Kind::Cancel) {
+    aux_ = AuxPress{};
+  }
   if (event.kind == PointerEvent::Kind::Up ||
       event.kind == PointerEvent::Kind::Cancel) {
     const bool cancelled = event.kind == PointerEvent::Kind::Cancel;
-    if (!cancelled && press_.undecided()) settleFinger();
-    const Press pressed = press_;
-    press_ = Press{};
-    const bool recentScroll = nowMs_ - pressed.scrollSampleMs < 80;
-    if (!pressed.scrollPart.empty()) paintDirty_ = true;
-    if (!cancelled && pressed.touch && pressed.scroll != 0 &&
-        pressed.moved && recentScroll) {
-      coast_ = {pressed.scroll, pressed.velocityX, pressed.velocityY};
-    }
-    if (pressed.drag != 0) {
-      const float scale = scaleOf(pressed.drag);
-      call(pressed.drag, "onDrag",
-           Json::array({Json{{"phase", "end"},
-                             {"x", (x - pressed.startX) / scale},
-                             {"y", (y - pressed.startY) / scale},
-                             {"touch", pressed.touch}}}));
-    }
-    const Node* found = node(pressed.node);
-    if (found != nullptr && found->type == kBox) {
-      const bool interactive =
-          !flag(*found, "disabled") && !flag(*found, "passThrough");
-      // Let go where the box still answers the pointer, however far the
-      // pointer wandered on the way: the press, unless a scroll or a drag
-      // took it.
-      const bool reached = pressReaches(pressed, x, y);
-      const bool released =
-          !cancelled && interactive && reached && !pressed.givenUp();
-      holdPress(pressed.node, false, released);
-      if (released) {
-        const std::string feedback = textProp(*found, "feedback");
-        if (!feedback.empty() && feedback != "none") {
-          call(0, "__feedback", Json::array({feedback}));
+    const bool ownsPress = cancelled || press_.touch == event.touch;
+    Press pressed;
+    if (ownsPress) {
+      if (!cancelled && press_.undecided()) settleFinger();
+      pressed = press_;
+      press_ = Press{};
+      const bool recentScroll = nowMs_ - pressed.scrollSampleMs < 80;
+      if (!pressed.scrollPart.empty()) paintDirty_ = true;
+      if (!cancelled && pressed.touch && pressed.scroll != 0 &&
+          pressed.moved && recentScroll) {
+        coast_ = {pressed.scroll, pressed.velocityX, pressed.velocityY};
+      }
+      if (pressed.drag != 0) {
+        const float scale = scaleOf(pressed.drag);
+        call(pressed.drag, "onDrag",
+             Json::array({Json{{"phase", "end"},
+                               {"x", (x - pressed.startX) / scale},
+                               {"y", (y - pressed.startY) / scale},
+                               {"touch", pressed.touch}}}));
+      }
+      const Node* found = node(pressed.node);
+      if (found != nullptr && found->type == kBox) {
+        const bool interactive =
+            !flag(*found, "disabled") && !flag(*found, "passThrough");
+        // Let go where the box still answers the pointer, however far the
+        // pointer wandered on the way: the press, unless a scroll or a drag
+        // took it.
+        const bool reached = pressReaches(pressed, x, y);
+        const bool released =
+            !cancelled && interactive && reached && !pressed.givenUp();
+        holdPress(pressed.node, false, released);
+        if (released) {
+          const std::string feedback = textProp(*found, "feedback");
+          if (!feedback.empty() && feedback != "none") {
+            call(0, "__feedback", Json::array({feedback}));
+          }
+          callPress(pressed.node, *found, pressed.touch, &event);
         }
-        callPress(pressed.node, *found, pressed.touch, &event);
       }
     }
     if (surface_ != 0) {
       // A press that began on a control and slid off over the surface is no
       // click on the surface: only its own presses come up on it.
       const bool overCity = overSurface(hitTest(x, y));
-      if (overCity && surfaceDrag_) surfaceEvent("up", event, surface);
-      surfaceEvent("upAnywhere", event, surface);
+      if (!cancelled && overCity && surfaceDrag_) {
+        surfaceEvent("up", event, surface);
+      }
+      Json release = surface;
+      if (cancelled) release["cancelled"] = true;
+      surfaceEvent("upAnywhere", event, release);
       surfaceDrag_ = false;
     }
     // A finger that scrolled, or was cancelled first, leaves nothing hovered.
     const bool fingerInScroll = pressed.touch && pressed.scroll != 0;
     const bool touched = pressed.settled && !pressed.moved;
-    updateHover(fingerInScroll && !touched ? 0 : hitTest(x, y));
+    const bool clearHover =
+        (cancelled && pressed.touch) || (fingerInScroll && !touched);
+    updateHover(clearHover ? 0 : hitTest(x, y));
   }
 }
 

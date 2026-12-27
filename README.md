@@ -131,6 +131,12 @@ your frame. The two threads meet only over immutable data.
 └────────────────────────────────┘      └───────────────────────────────┘
 ```
 
+While you develop, a saved file can change the interface on screen, its state
+kept, as React Native's Fast Refresh does. `tools/refresh_bundle.ts` writes a
+bundle whose modules a running game can replace, and `tools/refresh_program.ts`
+sends it the ones that changed through any call of yours that evaluates
+JavaScript. Players' bundles hold none of this.
+
 A frame of your game looks like this:
 
 ```cpp

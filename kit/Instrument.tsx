@@ -67,6 +67,7 @@ import { InstrumentPlace } from "./instrument_place.ts";
 import type { ViewMemory } from "./instrument_stack.ts";
 import { useNodeHint } from "./useNodeHint.ts";
 import { INSTRUMENT_FOOTER_HEIGHT, WIDGET_WIDTH } from "./tokens.ts";
+import { isTabletopDivision, useViewport } from "./useViewport.ts";
 
 const PANEL_RIGHT = MAP_PANELS_AT_EDGE;
 /** How much of the screen's right edge an instrument covers, in UI points:
@@ -122,15 +123,19 @@ export function Instrument(
 ) {
   const isMapPanel = !inline && !anchor;
   const { folded, unfold } = useMapPanelFold("instrument", isMapPanel);
+  const { viewport, division } = useViewport();
   const top = useContext(MapPanelTop);
   const [headerHeight, setHeaderHeight] = useState<number>(
     HEADER_HEIGHT.compact,
   );
+  const tabletop = isMapPanel && isTabletopDivision(viewport, division);
+  const effectiveTop = tabletop && division ? division.bottom + 8 : top;
+  const maxAvailableWidth = Math.max(200, viewport.width - 2 * PANEL_RIGHT);
   const shell = (
     <Box
       id={id}
       direction="column"
-      width={Math.min(width, WIDGET_WIDTH)}
+      width={Math.min(width, maxAvailableWidth)}
       maxHeight={inline ? undefined : "100%"}
       height={folded ? headerHeight : undefined}
       overflow={folded ? "hidden" : undefined}
@@ -155,7 +160,10 @@ export function Instrument(
     <Layer
       stacking="instrument"
       pinned
-      anchor={{ kind: "screen", ...(anchor ?? { ...MAP_CORNER, top }) }}
+      anchor={{
+        kind: "screen",
+        ...(anchor ?? { ...MAP_CORNER, top: effectiveTop }),
+      }}
       passThrough
     >
       {shell}

@@ -7,6 +7,7 @@ import {
   type GamepadSnapshot,
   resolveActiveGamepadIndex,
 } from "./Gamepad.ts";
+import { createDpadStepper } from "./useGamepad.ts";
 import {
   decodeGamepadSelection,
   getGamepadSelection,
@@ -177,4 +178,14 @@ Deno.test("the manager follows the pad the player reaches for", () => {
     manager.tick();
     assertEquals(manager.getActiveGamepadId(), "xbox");
   });
+});
+
+Deno.test("createDpadStepper fires immediately on rapid taps after release", () => {
+  const step = createDpadStepper();
+  const held = { isPressed: () => true };
+  const released = { isPressed: () => false };
+  assertEquals(step(held, "menu_down", "down"), true);
+  assertEquals(step(held, "menu_down", "down"), false);
+  assertEquals(step(released, "menu_down", "down"), false);
+  assertEquals(step(held, "menu_down", "down"), true);
 });
