@@ -265,7 +265,11 @@ export function dateFormatter(
  * characters; one it lacks sorts by code point, after the ranked ones.
  */
 
-/** Letters a language sorts as their own, just after (+) or before (-) a base. */
+/**
+ * Letters a language sorts as their own: a base, then a + for each place after
+ * it or a - for before it, and a ' where only the accent sets the letter apart
+ * from the one in that place.
+ */
 const LETTER_TAILORINGS: Partial<Record<string, Record<string, string>>> = {
   es: { "ñ": "n+" },
   fi: { "å": "z+", "ä": "z++", "ö": "z+++" },
@@ -279,6 +283,14 @@ const LETTER_TAILORINGS: Partial<Record<string, Record<string, string>>> = {
     "ś": "s+",
     "ź": "z+",
     "ż": "z++",
+  },
+  sv: {
+    "ü": "y'",
+    "å": "z+",
+    "ä": "z++",
+    "æ": "z++'",
+    "ö": "z+++",
+    "ø": "z+++'",
   },
   tr: { "ç": "c+", "ğ": "g+", "ı": "i-", "ö": "o+", "ş": "s+", "ü": "u+" },
 };
@@ -415,14 +427,33 @@ function lowerLetter(character: string, language: string): string {
   return character.toLowerCase();
 }
 
+/** The longest letter of the language's own that starts at `index`. */
+function ownLetterAt(
+  lowers: string[],
+  index: number,
+  tailoring: Record<string, string>,
+): string | undefined {
+  const longestLetter = 3;
+  for (let length = longestLetter; length > 0; length--) {
+    const letter = lowers.slice(index, index + length).join("");
+    if (tailoring[letter]) return letter;
+  }
+  return undefined;
+}
+
 function collationKey(text: string, language: string): CollationKey {
   const key: CollationKey = { primary: [], secondary: [], tertiary: [] };
   const tailoring: Record<string, string> = {
     "ı": "i+",
     ...LETTER_TAILORINGS[language],
   };
+  const characters = Array.from(text.normalize("NFC"));
+  const lowers = characters.map((character) =>
+    lowerLetter(character, language)
+  );
   let previous = "";
-  for (const character of text.normalize("NFC")) {
+  for (let index = 0; index < characters.length; index++) {
+    const character = characters[index]!;
     const vowel = character === "ー" && language === "ja"
       ? kanaVowel(previous)
       : undefined;
@@ -433,7 +464,7 @@ function collationKey(text: string, language: string): CollationKey {
       key.tertiary.push(0);
       continue;
     }
-    const lower = lowerLetter(character, language);
+    const lower = lowers[index]!;
     const caseWeight = character === lower ? 0 : 1;
     // Cyrillic alphabets have distinct letters that NFD would fold together.
     if (/\p{Script=Cyrillic}/u.test(lower) && rankTable(language)?.has(lower)) {
@@ -442,11 +473,18 @@ function collationKey(text: string, language: string): CollationKey {
       key.tertiary.push(caseWeight);
       continue;
     }
-    const tailored = tailoring[lower];
-    if (tailored) {
-      key.primary.push(latinWeight(tailored[0]!, tailored.slice(1)));
-      key.secondary.push(0);
-      key.tertiary.push(caseWeight);
+    const ownLetter = ownLetterAt(lowers, index, tailoring);
+    if (ownLetter) {
+      const end = index + ownLetter.length;
+      const capitals = characters.slice(index, end)
+        .filter((part, offset) => part !== lowers[index + offset]);
+      for (const place of tailoring[ownLetter]!.split(" ")) {
+        const [position, accent] = place.split("'");
+        key.primary.push(latinWeight(position![0]!, position!.slice(1)));
+        key.secondary.push(accent === undefined ? 0 : 1);
+        key.tertiary.push(capitals.length);
+      }
+      index = end - 1;
       continue;
     }
     const expansion = LETTER_EXPANSIONS[lower];

@@ -1406,5 +1406,93 @@
         "expected": "other"
       }
     ]
+  },
+  {
+    "locale": "sv",
+    "number": "1 234 567,89",
+    "money": "−1 234,50 US$",
+    "date": "2025-04-05",
+    "fullDate": "lördag 5 april 2025",
+    "percent": "15,3 %",
+    "plurals": [
+      {
+        "value": 0,
+        "expected": "other"
+      },
+      {
+        "value": 1,
+        "expected": "one"
+      },
+      {
+        "value": 2,
+        "expected": "other"
+      },
+      {
+        "value": 5,
+        "expected": "other"
+      },
+      {
+        "value": 11,
+        "expected": "other"
+      },
+      {
+        "value": 21,
+        "expected": "other"
+      },
+      {
+        "value": 22,
+        "expected": "other"
+      },
+      {
+        "value": 1.5,
+        "expected": "other"
+      },
+      {
+        "value": 1000000,
+        "expected": "other"
+      }
+    ],
+    "ordinals": [
+      {
+        "value": 1,
+        "expected": "one"
+      },
+      {
+        "value": 2,
+        "expected": "one"
+      },
+      {
+        "value": 3,
+        "expected": "other"
+      },
+      {
+        "value": 8,
+        "expected": "other"
+      },
+      {
+        "value": 11,
+        "expected": "other"
+      },
+      {
+        "value": 21,
+        "expected": "one"
+      },
+      {
+        "value": 22,
+        "expected": "one"
+      },
+      {
+        "value": 23,
+        "expected": "other"
+      },
+      {
+        "value": 80,
+        "expected": "other"
+      },
+      {
+        "value": 800,
+        "expected": "other"
+      }
+    ]
   }
 ]

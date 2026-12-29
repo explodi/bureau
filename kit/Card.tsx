@@ -64,8 +64,8 @@ const ROW_METRICS: Record<
   hint: {
     labelWidth: 130,
     figureGap: 15,
-    typeStyle: "ui-12-loose",
-    listStyle: "ui-12-solid",
+    typeStyle: "ui-12-snug",
+    listStyle: "ui-12-snug",
   },
 };
 

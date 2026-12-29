@@ -3791,6 +3791,7 @@ type Language =
   | "pl"
   | "pt"
   | "ru"
+  | "sv"
   | "tr"
   | "uk"
   | "zh"
@@ -3845,6 +3846,7 @@ export const TYPOGRAPHY = {
   pl: typeStyles("pl"),
   pt: typeStyles("pt"),
   ru: typeStyles("ru"),
+  sv: typeStyles("sv"),
   tr: typeStyles("tr"),
   uk: typeStyles("uk"),
   zh: typeStyles("zh"),

@@ -70,6 +70,11 @@ export const COLLATION_CASES: {
     sorted: ["Aalto", "Vaasa", "Wien", "Yö", "Zoo", "Åland", "Ääni", "Öljy"],
   },
   {
+    locale: "sv",
+    input: ["Örebro", "Älvsbyn", "Åre", "Ystad", "Zinkgruvan", "Arvika"],
+    sorted: ["Arvika", "Ystad", "Zinkgruvan", "Åre", "Älvsbyn", "Örebro"],
+  },
+  {
     locale: "de",
     input: ["Zucker", "Äpfel", "Apfel", "Öl", "Ofen", "Straße", "Strasse"],
     sorted: ["Apfel", "Äpfel", "Ofen", "Öl", "Strasse", "Straße", "Zucker"],
