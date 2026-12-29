@@ -27,6 +27,11 @@ function ordinalCategory(language: string, count: number): PluralCategory {
   if (language === "uk") {
     return count % 10 === 3 && count % 100 !== 13 ? "few" : "other";
   }
+  if (language === "sv") {
+    const endsInOneOrTwo = count % 10 === 1 || count % 10 === 2;
+    const isTeen = count % 100 === 11 || count % 100 === 12;
+    return endsInOneOrTwo && !isTeen ? "one" : "other";
+  }
   if (language !== "en") return "other";
   const last = count % 10;
   const lastTwo = count % 100;
@@ -77,7 +82,7 @@ function cardinalCategory(
 
 function ordinalCategories(language: string): PluralCategory[] {
   if (language === "en") return ["few", "one", "two", "other"];
-  if (language === "fr") return ["one", "other"];
+  if (["fr", "sv"].includes(language)) return ["one", "other"];
   if (language === "uk") return ["few", "other"];
   if (language === "it") return ["many", "other"];
   return ["other"];

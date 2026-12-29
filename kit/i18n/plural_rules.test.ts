@@ -40,6 +40,12 @@ Deno.test("Finnish visible fractions and ordinals do not use singular", () => {
   assertEquals(new PluralRules("fi", { type: "ordinal" }).select(1), "other");
 });
 
+Deno.test("Swedish ordinals have a form of their own", () => {
+  assertEquals(new PluralRules("sv", { type: "ordinal" }).select(2), "one");
+  assertEquals(new PluralRules("sv", { type: "ordinal" }).select(12), "other");
+  assertEquals(new PluralRules("sv", { type: "ordinal" }).select(22), "one");
+});
+
 Deno.test("Portuguese region and French zero retain their CLDR rules", () => {
   assertEquals(new PluralRules("pt").select(0), "one");
   assertEquals(new PluralRules("pt-PT").select(0), "other");

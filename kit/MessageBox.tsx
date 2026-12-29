@@ -64,6 +64,9 @@ export type MessageBoxButton = {
   onSelect: () => void;
   /** The key Enter fires and focus starts on. */
   isDefault?: boolean;
+  /** Whether it backs out of the box, which its sound says. Every key but
+   * the default does unless told: a box that rests on Cancel tells. */
+  backsOut?: boolean;
 };
 
 // Alerts interrupt program windows; the saving beat at MODAL+30 still blocks them.
@@ -72,13 +75,16 @@ const MESSAGE_BOX_PRIORITY: number = GamepadPriority.MODAL + 20;
 /** Dialog keys are wider than the kit's 33px minimum; the row spaces them. */
 const ACTION_KEYS = { minWidth: 88, flush: true } as const;
 
+/** How wide a plain box grows. */
+export const MESSAGE_BOX_WIDTH = 500;
+
 /**
  * How wide the box grows: room for a picture beside the message, or for a
- * report to copy, past the plain box's 500px.
+ * report to copy, past the plain box's.
  */
 function widestBox(wide: boolean, details: boolean): number {
   if (details) return 620;
-  return wide ? 560 : 500;
+  return wide ? 560 : MESSAGE_BOX_WIDTH;
 }
 
 /** The severity mark: a glyph on a 32px tile, bevelled in highlight and ink. */
@@ -350,15 +356,15 @@ export function MessageBox(
             )}
             {buttons.map((button, index) => {
               const isDefault = button === defaultButton;
+              const backsOut = button.backsOut ?? !isDefault;
               return (
                 <Button
                   key={index}
                   ref={isDefault ? defaultKeyRef : undefined}
                   variant={button.variant}
                   tone={button.tone}
-                  // The sound follows intent, not colour: the default key
-                  // commits the box, every other key backs out of it.
-                  feedback={isDefault ? "accept" : "cancel"}
+                  // The sound follows intent, not colour.
+                  feedback={backsOut ? "cancel" : "accept"}
                   navigable
                   navigationGrid={gridId}
                   onPress={button.onSelect}

@@ -17,6 +17,7 @@ export const PAD_LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
   ru: "Русский",
   uk: "Українська",
   "zh-TW": "繁體中文",
+  sv: "Svenska",
 };
 
 /**
@@ -77,6 +78,7 @@ export const ACCENT_KEYS: Partial<Record<SupportedLanguage, string[]>> = {
   it: ["àèéìíòóùú"],
   fi: ["åäöšž"],
   nl: ["áéëïóöüèê"],
+  sv: ["åäöé"],
 };
 /** Letters in place of ABC's. */
 export const CYRILLIC_KEYS: Partial<Record<SupportedLanguage, string[]>> = {

@@ -16,6 +16,7 @@ export const SUPPORTED_LANGS = [
   "ru",
   "uk",
   "zh-TW",
+  "sv",
 ] as const;
 
 export type SupportedLanguage = (typeof SUPPORTED_LANGS)[number];

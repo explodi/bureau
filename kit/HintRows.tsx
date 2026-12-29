@@ -15,18 +15,21 @@
  * line, so two suppliers compare at a glance; every other row wraps at the
  * plate's width rather than run out of it, which a refusal in a long language
  * does.
+ *
+ * Every row is `passThrough`, as the plate is: a box takes the pointer back
+ * from the one it stands in, and a drag of the map would end on it.
  */
 import { Children, type ReactNode } from "react";
 import { Box, Text } from "bureau/primitives";
 import { useFiguresWide } from "./figures_wide.ts";
 
 export function HintRows({ children }: { children: ReactNode }) {
-  return <Box direction="column" gap={3}>{children}</Box>;
+  return <Box direction="column" gap={3} passThrough>{children}</Box>;
 }
 
 export function HintLine({ children }: { children: ReactNode }) {
   return (
-    <Box direction="column">
+    <Box direction="column" passThrough>
       <Text typeStyle="ui-15-loose">{children}</Text>
     </Box>
   );
@@ -35,7 +38,7 @@ export function HintLine({ children }: { children: ReactNode }) {
 /** Set apart from its details by a gap alone: the rows under it are dimmer. */
 export function HintHeading({ children }: { children: ReactNode }) {
   return (
-    <Box direction="column" padding={[0, 0, 2, 0]}>
+    <Box direction="column" padding={[0, 0, 2, 0]} passThrough>
       <Text typeStyle="ui-15-loose">{children}</Text>
     </Box>
   );
@@ -45,7 +48,7 @@ export function HintPair(
   { label, children }: { label: ReactNode; children: ReactNode },
 ) {
   return (
-    <Box justify="between" gap={16}>
+    <Box justify="between" gap={16} passThrough>
       <Text typeStyle="ui-14-loose" ink="dark" nowrap>{label}</Text>
       <Text typeStyle="ui-14-loose" nowrap>{children}</Text>
     </Box>
@@ -60,6 +63,7 @@ export function HintWarning({ children }: { children: ReactNode }) {
       direction="column"
       padding={[3, 0, 0, 0]}
       maxWidth={width}
+      passThrough
     >
       <Text typeStyle="ui-14-loose">{children}</Text>
     </Box>
@@ -69,7 +73,7 @@ export function HintWarning({ children }: { children: ReactNode }) {
 /** In the softer ink, held apart from the facts above it. */
 export function HintAction({ children }: { children: ReactNode }) {
   return (
-    <Box direction="column" padding={[3, 0, 0, 0]}>
+    <Box direction="column" padding={[3, 0, 0, 0]} passThrough>
       <Text typeStyle="ui-14-loose" ink="dark">{children}</Text>
     </Box>
   );
@@ -82,7 +86,7 @@ export function HintAction({ children }: { children: ReactNode }) {
  */
 export function HintKeys({ children }: { children: ReactNode }) {
   return (
-    <Box align="center" gap={6}>
+    <Box align="center" gap={6} passThrough>
       {Children.map(
         children,
         (child) => typeof child === "string" ? <Text>{child}</Text> : child,

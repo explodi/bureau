@@ -40,7 +40,7 @@ Deno.test("a missing namespace, missing key and empty translation use English", 
   assertEquals(i18n.t("tools:title"), "Tools");
 });
 
-for (const language of ["fi", "nl", "ru", "uk", "zh-TW"]) {
+for (const language of ["fi", "nl", "ru", "uk", "zh-TW", "sv"]) {
   Deno.test(`${language} uses English until a translation is downloaded`, () => {
     const i18n = createInstance({
       lng: language,
